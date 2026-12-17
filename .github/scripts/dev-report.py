@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Nox の開発レポート (日次 / 週次) を作り、AI レビューを添えて Discord に投稿する。
 
-以前は別リポジトリ (noxitro/discord-dev-report) で GitHub API と GitHub Models を
-使っていたが、次の理由でこちらへ移した。
+以前は別リポジトリで GitHub API と GitHub Models を使っていたが、次の理由でこちらへ
+移した。
   - GitHub Models は 2026-07-30 に提供終了した
   - 別リポジトリだと PAT の期限管理と private の Actions 枠が要る。ここなら
     チェックアウト済みの git を読むだけで済み、公開リポジトリなので実行も無料
