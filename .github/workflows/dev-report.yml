@@ -3,7 +3,7 @@
 #
 # 目的  : main に入ったコミットを毎日 AI にレビューさせ、週に一度は活動を
 #         総括して、Discord に投稿する。中身は .github/scripts/dev-report.py。
-# 経緯  : 以前は別リポジトリ noxitro/discord-dev-report で動かしていたが、
+# 経緯  : 以前は別のリポジトリで動かしていたが、
 #         使っていた GitHub Models が 2026-07-30 に提供終了し、2026-09-06 以降は
 #         毎回失敗していた。ここへ移して、PAT も private の Actions 枠も不要にした。
 # 日程  : 日次 JST 01:07 / 週次 月曜 JST 01:17 (schedule は既定ブランチでしか動かない)。
