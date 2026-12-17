@@ -212,7 +212,7 @@ namespace
 	//	プロセスの実引数には触らないので、実行環境に依存しない。
 	constexpr const nox::char16* k_command_line_args[] = {
 		u"runtime.exe",
-		u"--solution-dir=E:/dev/Nox/runtime/",
+		u"--solution-dir=E:/work/Nox/runtime/",
 		u"--colon-style:value",
 		u"--flag",
 		u"--empty=",
@@ -231,7 +231,7 @@ TEST(KernelBasicTest, CommandLineArgValueDropsSeparator)
 {
 	const auto value = nox::os::TryGetCommandLineArgValue(CommandLineArgs(), u"--solution-dir");
 	ASSERT_TRUE(value.has_value());
-	EXPECT_EQ(*value, std::u16string_view(u"E:/dev/Nox/runtime/"));
+	EXPECT_EQ(*value, std::u16string_view(u"E:/work/Nox/runtime/"));
 
 	const auto colon = nox::os::TryGetCommandLineArgValue(CommandLineArgs(), u"--colon-style");
 	ASSERT_TRUE(colon.has_value());
