@@ -243,3 +243,7 @@ __pycache__/
 # Build Insights の計測ツール (tools/build-insights/build.ps1 が SDK を取得してビルドする)
 /tools/build-insights/.sdk/
 /tools/build-insights/out/
+
+# Doxygen の出力 (リポジトリの直下で doxygen docs/doxygen/runtime/Doxyfile を実行すると作られる)
+/docs/doxygen/runtime/html/
+/docs/doxygen/runtime/latex/
