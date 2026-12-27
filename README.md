@@ -25,6 +25,9 @@ Runtime は現在 Windows のみ実装済みで、Linux / Android / macOS に対
 - **🖥️ 分離型エディタ (WPF)**:
   - Runtime と Editor は TCP/IP で通信する別プロセスです。
   - Runtime がクラッシュしても Editor の編集状態が破損しない、堅牢なワークフローを提供します。
+- **🤖 AI エージェントとの開発 (設計段階)**:
+  - 人間の Editor と AI エージェントが、同じ操作口から同じことをでき、結果を機械的に確かめられるエンジンを目指します。
+  - 画面なしの実行、CLI / MCP からの操作、検証付きのテキストのシーン、入力の録画と再生を予定しています。まだ実装していません（設計は [`docs/ai-operability.md`](docs/ai-operability.md)）。
 
 ## 🛠️ クイックスタート (ビルド)
 

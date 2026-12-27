@@ -168,6 +168,16 @@ AvalonDock は `Dirkster.AvalonDock` (名前空間 `AvalonDock`) を使う。Xce
 - 利用者の System / Logic は全て Update の区間で動く (区間を選ぶ書き方は無い)。
 - 詳細と決めた理由は `docs/runtime-ecs.md`。main の実装はまだこの形に揃っていない。主な差 (`nox::concepts::OrderTarget` が無い、オプションをまだ読まない、など) は同じ文書の冒頭にまとめてあるが、全部ではないので、規則が実装済みかはコードで確かめる。
 
+## AI とヘッドレスの操作環境
+
+人間の Editor と AI エージェントが、同じ操作口から同じことをでき、結果を機械的に確かめられるエンジンにする。設計・理由・作る順番は `docs/ai-operability.md` (まだ実装していない)。機能を足すときは次を守る。
+
+- 新しい操作は、画面なしでも呼べる形で作る。ViewModel の中だけで完結させない。
+- 人の操作を待つ処理 (ダイアログや入力待ち) を runtime に足さない。
+- ウィンドウや GPU が無いと動かない処理を core に足さない。
+- シミュレーションの結果を、実時間・種の決まらない乱数・スレッドの速さ・アドレスの並びに依存させない。
+- 操作や検証のための機能は `NOX_DEVELOP` の中に置き、Master に残さない。runtime に JSON の読み書きを入れない。
+
 ## Editor / Runtime の構成
 
 - Editor と Runtime は別プロセスで、TCP/IP で同期する。Runtime がクラッシュしても Editor の編集状態を壊さない設計を優先する。
