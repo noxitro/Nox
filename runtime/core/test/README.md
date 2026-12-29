@@ -45,8 +45,6 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 | `updater_graph_order_test.cpp` | `RunAfter` / `RunBefore` による実行順と、循環・相手の登録漏れの検出の検証 |
 | `world_test_module.h` | 上のテストが、使う型だけを登録するための module |
 
-旧 ECS (`nox::legacy`) のテスト（`entity_*_test.cpp` / `updater_*.cpp`）はファイルだけ残してあり、ビルドには入れていない。
-
 ## リフレクションのテスト用型について
 
 `reflection_variable_test.cpp` が使う型は

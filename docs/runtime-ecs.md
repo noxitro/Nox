@@ -19,7 +19,7 @@
   - `nox::World` の `CreateEntity()` / `Delete()` / `AddComponent()` / `RemoveComponent()` は、その場で反映する。起動時の読み込みやツールのように、`Update()` の外で使うもので、`Update()` の中から呼ぶとアサートになる。`nox::World&` を受け取る Service が `Update()` の中で構造を変えるときは、`World::GetEntityCommands()` に積む (§8 の「ノードの外のバッファ」)。
   - 1 回の反映の中で同じ Component を外して付け直したら、中身が入れ替わるので、Remove と Add を対で呼ぶ。Add を呼ぶ前に Query から出た entity には、Remove も呼ばない。
   - 同じ段階の中では、ノードごとに、Archetype ができた順・行の順に entity を回す。
-  - エンジンの型は、まだどこからも登録していない (`nox::systems::Camera` と `nox::dev::entity_logics` の 2 つは、登録すれば動く)。旧 ECS (`nox::legacy`) と、それを使うテスト・ベンチマーク・生成器の購読 (`EntityTypeGenerator.cs`) は、ファイルだけ残してビルドから外してある。
+  - エンジンの型は、まだどこからも登録していない (`nox::systems::Camera` と `nox::dev::entity_logics` の 2 つは、登録すれば動く)。型を自動で集める生成器 (`EntityTypeGenerator.cs`) は、この文書の形の型をまだ拾わないので、`Generator.cs` から呼んでいない。
 - 決まっていない点は §10 にまとめる。
 
 ## 1. 名前空間と型の名前
@@ -67,7 +67,7 @@
 - テンプレートでない基底 (`IComponentData` / `EntitySystemBase` / `EntityLogicBase`) は `nox::detail` に置く。利用者が名前を書くことはない。基底の入れ子の名前 (`Register` / `Trigger` / `node_descriptor_v`) は、基底の名前空間に関係なく派生クラスの中からそのまま使える。ただし派生クラス自身がクラステンプレートのとき (基底がテンプレート引数に依存するとき) は、修飾なしでは見つからないので、基底の名前で修飾する。`node_descriptor_v` は名前空間 `nox` にも同じ名前の別のもの (`nox::node_descriptor_v<T, Registers...>`。先頭に型を取る) があり、`nox` の中で修飾しないとそちらに当たる。
 - Service の基底 (`nox::detail::ServiceBase`) と、利用者が継承する `nox::Service<T>` は、Service の書き方を決めるまで今の形のまま (§10)。下の共通の印の基底は継承している。
 - 基底を置く `detail` の名前空間のブロックには、反射の対象外の印 (`IgnoreReflection`) を付けない。Editor のロジックの一覧などで、反射の派生クラスの列挙の起点にするため。
-- Component の基底は `nox::detail::IComponentData`。Component は必ず `nox::Component<T>` を継承し、`IComponentData` を直接継承しない。テスト・ベンチマークと `nox::LocalTransform` で `nox::IComponentData` を直接継承している Component は、`IComponentData` を移すのと同じ変更で `nox::Component<T>` へ直す。名前で参照している所 (`entity_access_legacy.h`、`component_id.h`) も同じ変更で直す。`nox` 直下に `IComponentData` の前方宣言を残さない (`entity_system.h` と `world_legacy.h` にあるものも消す) (残すと `nox::IComponentData` が中身の無い別の型を指し、継承した所はコンパイルエラーに、`std::derived_from<nox::IComponentData>` のような検査は黙って常に偽になる)。
+- Component の基底は `nox::detail::IComponentData`。Component は必ず `nox::Component<T>` を継承し、`IComponentData` を直接継承しない。`nox` 直下に `IComponentData` の前方宣言を置かない (置くと `nox::IComponentData` が中身の無い別の型を指し、継承した所はコンパイルエラーに、`std::derived_from<nox::IComponentData>` のような検査は黙って常に偽になる)。
 - EntitySystem / EntityLogic / Service の基底は、共通の印 `nox::detail::UpdaterNodeOwnerBase` を public に継承する。`RunAfter` / `RunBefore` の相手になれる型 (UpdaterGraph のノードを持つ型) を、コンセプト `nox::concepts::OrderTarget` (`std::derived_from<T, nox::detail::UpdaterNodeOwnerBase>`) で判定するためで、中身も仮想関数も持たない。Component は継承しない (ノードを持たないので相手にならない)。
   - 基底の型そのもの (`nox::EntitySystem<X>` など) もコンセプトを満たしてしまうが、ノードを持たないので §7 の起動の失敗の判定で検出される。
   - 空の基底は 1 本の継承の鎖にする。空の基底を複数並べると、MSVC の ABI (MSVC と ClangCL の両方) では空の基底の最適化が効かず、型が大きくなる。今の `EntitySystemBase` / `EntityLogicBase` / `ServiceBase` は、どれも印の基底を直接継承している。

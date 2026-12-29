@@ -107,7 +107,7 @@ runtime/reflection_generated/gen/RuntimeTypeDB.<Platform>.<Configuration>.bin
 
 ## EntitySystem / EntityLogic の規則
 
-この節の規則は旧 ECS (`nox::legacy`) のもので、旧 ECS をビルドから外したので `Generator.cs` からは呼んでいない。
+この節の規則は、もう無い旧 ECS (`nox::legacy`) のもの。`Generator.cs` からは呼んでいない。
 
 `Generator/EntityTypeGenerator.cs` が持つ規則。基底が `nox::legacy::EntitySystem<` なら System、`nox::legacy::EntityLogic<` なら Logic として扱う (新しい形の `nox::EntitySystem<` / `nox::EntityLogic<` はまだ拾わない)。エラーが 1 つでも出ると生成器は終了コード 1 を返し、ビルドは失敗する。
 
@@ -123,4 +123,4 @@ runtime/reflection_generated/gen/RuntimeTypeDB.<Platform>.<Configuration>.bin
 
 ### 検査しないこと
 
-生成器は「型と属性付きメソッドの数え上げ」だけを行う。更新メソッドのアクセス指定 (private でよい)、引数リストの妥当性、デフォルト構築可能性などは C++ 側の `static_assert` で検査する (`runtime/core/entity_logic_legacy.h` を参照)。
+生成器は「型と属性付きメソッドの数え上げ」だけを行う。更新メソッドのアクセス指定 (private でよい)、引数リストの妥当性、デフォルト構築可能性などは C++ 側の `static_assert` で検査する。
