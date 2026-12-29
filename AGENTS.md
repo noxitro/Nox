@@ -166,7 +166,7 @@ AvalonDock は `Dirkster.AvalonDock` (名前空間 `AvalonDock`) を使う。Xce
 - EntityLogic のメソッドは、自由な名前のメンバ関数を、public で static の `GetNodeDescriptor()` が返す `node_descriptor_v<...>` に `Register<&T::Method, Trigger, Options...>` で並べて登録する。オプションは基底と `Register` の両方に書ける (Add / Remove の `Register` には Query を変えるオプションを書けない)。別々に登録したメソッドの間に順番の保証はない。
 - メソッドの中で使うもの (Component、Service、`EntityCommands&` など) は引数で受け取り、オプションにしない。
 - 利用者の System / Logic は全て Update の区間で動く (区間を選ぶ書き方は無い)。
-- 詳細と決めた理由は `docs/runtime-ecs.md`。main の実装はまだこの形に揃っていない。主な差 (`nox::concepts::OrderTarget` が無い、オプションをまだ読まない、など) は同じ文書の冒頭にまとめてあるが、全部ではないので、規則が実装済みかはコードで確かめる。
+- 詳細と決めた理由は `docs/runtime-ecs.md`。まだ実装していないこと (並列の実行、フレームの区間の分割など) は同じ文書の冒頭にまとめてあるが、全部ではないので、規則が実装済みかはコードで確かめる。
 
 ## AI とヘッドレスの操作環境
 

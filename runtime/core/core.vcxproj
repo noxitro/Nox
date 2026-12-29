@@ -202,6 +202,14 @@
       <SubType>
       </SubType>
     </ClInclude>
+    <ClInclude Include="component_lookup.h">
+      <SubType>
+      </SubType>
+    </ClInclude>
+    <ClInclude Include="entity_commands.h">
+      <SubType>
+      </SubType>
+    </ClInclude>
     <ClInclude Include="entity.h">
       <SubType>
       </SubType>
@@ -417,6 +425,14 @@
       </SubType>
     </ClCompile>
     <ClCompile Include="ecs_definitions.cpp">
+      <SubType>
+      </SubType>
+    </ClCompile>
+    <ClCompile Include="component_lookup.cpp">
+      <SubType>
+      </SubType>
+    </ClCompile>
+    <ClCompile Include="entity_commands.cpp">
       <SubType>
       </SubType>
     </ClCompile>

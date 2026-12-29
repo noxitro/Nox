@@ -39,6 +39,10 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 | `exit_after_frames_test.cpp` | `--exit-after-frames=N` の解析規則の検証 |
 | `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が、`GetExecuteHandler()` の返すラムダの引数 (自分自身・Service・応答) を型から解決することの検証 |
 | `world_service_test.cpp` | `nox::World` が Service を生成し、Init / Update / Terminate を決まった順に呼ぶことの検証 |
+| `world_entity_test.cpp` | entity の生成・破棄と、Component の追加・削除 (中身の引き継ぎ、Chunk をまたぐ行の入れ替え、古いハンドル) の検証 |
+| `world_system_test.cpp` | `EntitySystem` / `EntityLogic` の実行、Add / Remove の呼び方、`EntityCommands` の反映、毎 tick の確保 0 の検証 |
+| `updater_graph_order_test.cpp` | `RunAfter` / `RunBefore` による実行順と、循環・相手の登録漏れの検出の検証 |
+| `world_test_module.h` | 上のテストが、使う型だけを登録するための module |
 
 旧 ECS (`nox::legacy`) のテスト（`entity_*_test.cpp` / `updater_*.cpp`）はファイルだけ残してあり、ビルドには入れていない。
 

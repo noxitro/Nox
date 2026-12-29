@@ -29,10 +29,16 @@ namespace nox
 				service_container_.Register<T>();
 			}
 
+			static_assert(nox::concepts::OrderTarget<T>, "登録できるのは、EntitySystem / EntityLogic / Service だけです");
+
 			// GetNodeDescriptorを持っている
 			if constexpr (requires { T::GetNodeDescriptor(); })
 			{
 				node_descriptors_.emplace_back(&T::GetNodeDescriptor());
+			}
+			else
+			{
+				static_assert(std::derived_from<T, nox::detail::ServiceBase>, "GetNodeDescriptor() をpublicに書いてください");
 			}
 		}
 
