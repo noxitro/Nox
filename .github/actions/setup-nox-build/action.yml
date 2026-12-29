@@ -97,8 +97,7 @@ runs:
     # 配置しないと次の 2 つが起きる。
     #   - reflection_generated/Directory.Build.targets の UsingTask が
     #     bin\CustomTask.dll を読めず MSBuild がエラーになる
-    #   - entity_type_*.g.cpp が生成されず、nox::GetEntitySystemTypes() /
-    #     GetEntityLogicTypes() が未定義のままリンクエラーになる
+    #   - リフレクション情報 (gen/ の *.g.cpp) が生成されず、コンパイルエラーになる
     #     (Exec は Exists 条件付きなので警告止まりで、原因が見えにくい)
     #
     # 手順は手元と同じ startup.ps1 (リポジトリ直下) に一本化してある。

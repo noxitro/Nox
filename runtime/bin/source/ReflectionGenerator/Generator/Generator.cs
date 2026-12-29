@@ -200,22 +200,6 @@ public class Generator
             }
 
 				GenerateDeclaration();
-
-				//  EntitySystem / EntityLogic の購読テーブルを生成する
-				EntityTypeGenerator entityTypeGenerator = new EntityTypeGenerator()
-				{
-					OutputDirectory = _BaseDirectory,
-					Configuration = Configuration,
-					Platform = Platform,
-					ConfigurationDefine = ConfigurationDefine,
-					PlatformDefine = PlatformDefine,
-					AdditionalIncludeStr = _AdditionalModuleIncludeStr,
-				};
-				entityTypeGenerator.Generate(NamespaceDeclList);
-				if (entityTypeGenerator.HasError)
-				{
-					_HasError = true;
-				}
 			}
 
         //  モジュールごとのソースファイルを生成
