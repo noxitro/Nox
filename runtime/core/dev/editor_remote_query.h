@@ -124,7 +124,7 @@ namespace nox::dev::editor_remote
 		template<class U = T>
 		static constexpr bool HasOnExecuteHandler = requires{ &U::GetExecuteHandler; };
 
-	protected:
+	public:
 		/// @brief 受信したときに呼ぶ関数。捕捉なしのラムダから暗黙に変換する
 		struct Handler final
 		{
@@ -137,7 +137,6 @@ namespace nox::dev::editor_remote
 			nox::PlacementObject<nox::dev::editor_remote::Response>(*func)(const nox::dev::editor_remote::QueryBase& query, const nox::World& world, std::span<nox::uint8> response_storage);
 		};
 
-	public:
 		inline nox::PlacementObject<nox::dev::editor_remote::Response> Execute([[maybe_unused]] const nox::World& world, [[maybe_unused]] std::span<nox::uint8> response_storage)const override final
 		{
 			if constexpr (HasOnExecuteHandler<T>)
