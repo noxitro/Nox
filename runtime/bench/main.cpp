@@ -114,10 +114,11 @@ int main(int argc, char** argv)
 	//	一覧を集めて名前順に並べる (出力の並びを登録順やリンク順に左右させない)
 	std::array<const nox::bench::Definition*, kMaxBenchmarkCount> definitions{};
 	size_t definition_count = 0u;
-	const std::array<std::span<const nox::bench::Definition>, 3> groups{
+	const std::array<std::span<const nox::bench::Definition>, 4> groups{
 		nox::bench::GetJobBenchmarks(),
 		nox::bench::GetMemoryBenchmarks(),
 		nox::bench::GetKernelBenchmarks(),
+		nox::bench::GetWorldBenchmarks(),
 	};
 	for (const std::span<const nox::bench::Definition> group : groups)
 	{
@@ -164,12 +165,14 @@ int main(int argc, char** argv)
 	//	ただしメモリプロファイラは切る。有効だと確保のたびにスタックを採取し、確保の多いベンチの時間が大きく歪む。
 	nox::memory::Initialize(std::numeric_limits<nox::int32>::max(), false);
 	nox::reflection::Initialize();
+	nox::World::GlobalInitialize();
 
 	const int exit_code = nox::bench::RunBenchmarks(
 		std::span<const nox::bench::Definition* const>(definitions.data(), definition_count),
 		options,
 		output_path);
 
+	nox::World::GlobalTerminate();
 	nox::reflection::Finalize();
 	nox::memory::ReleaseBootMemory();
 	nox::memory::Finialize();	//	綴りは Finialize (nox_memory.h)。これ以降の確保はアサートになる

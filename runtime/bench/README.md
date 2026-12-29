@@ -9,11 +9,12 @@ GitHub Pages の結果ページ (`tools/bench-site`) に積んでいく。
 | グループ | 例 | 見どころ |
 |---|---|---|
 | `job` | Dispatch + Wait の往復、1024 ジョブの分配 | ワーカーの起こし方で桁が変わる |
+| `ecs` | EntitySystem / EntityLogic の列挙、`GetComponent`、entity の生成と破棄 | 列挙がただの配列 (`ecs/array_baseline`) にどこまで近いか。落ち着いた後の確保は 0 回 |
 | `memory` | `nox::memory::Allocate` / グローバル new / CRT malloc | 確保 1 回の値段 |
 | `container` | `nox::Vector` / `StackAllocVector` / `FixedVector` | 確保 0 回の書き方がいくら得か。参照越しの vector へ積むと MSVC で遅くなる落とし穴も並べてある |
 | `string` / `delegate` / `math` / `lock` | 書式化、CRC32、UTF 変換、delegate 呼び出し、Vec3、SRWLOCK | 基盤部品 |
 
-`ecs` のグループ (`bench_ecs.cpp`) は旧 ECS を測るものなので、ビルドから外してある。新しい ECS のベンチは同じグループ名で足す。
+`ecs` のグループは `bench_world.cpp` にある。`bench_ecs.cpp` は旧 ECS を測るものなので、ビルドから外してある。
 
 一覧は `bench_test.exe --list` で出る。ベンチの名前 (`job/dispatch_wait/4` など) は履歴と
 結果ページをつなぐキーなので、一度決めたら変えない。

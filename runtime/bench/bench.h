@@ -191,6 +191,9 @@ namespace nox::bench
 	/// @brief JobSystem のベンチ一覧
 	[[nodiscard]] std::span<const nox::bench::Definition> GetJobBenchmarks()noexcept;
 
+	/// @brief ECS のベンチ一覧 (bench_world.cpp)
+	[[nodiscard]] std::span<const nox::bench::Definition> GetWorldBenchmarks()noexcept;
+
 	/// @brief 指定したベンチを全部走らせ、結果を JSON で書き出す
 	/// @return プロセスの終了コード (0: 成功 / 1: 出力失敗 / 3: 確保回数の予算超過)
 	[[nodiscard]] int RunBenchmarks(
