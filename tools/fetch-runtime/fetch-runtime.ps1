@@ -54,7 +54,7 @@ if (-not $repo) { Fail 'gh でリポジトリを特定できない (gh auth logi
 # 各行は "mode type sha<TAB>name"、末尾に改行を 1 つ付けて sha256 し、先頭 40 桁を使う。
 function Get-RuntimeKey
 {
-	$exclude = '^(Editor|docs|LICENSE|tools|\.claude|\.editorconfig|\.gitignore|\.githooks-allow|\.git-blame-ignore-revs|\.gitleaks\.toml|startup\.ps1|[^/]*\.md)$'
+	$exclude = '^(Editor|docs|LICENSE|tools|\.claude|\.editorconfig|\.gitignore|\.githooks-allow|\.git-blame-ignore-revs|\.gitleaks\.toml|startup\.bat|[^/]*\.md)$'
 	$toolsExclude = '^(bench-site|ci-try|fetch-runtime|git-hooks)$'
 	$lines = @()
 	foreach ($line in (& git -C $root ls-tree HEAD))

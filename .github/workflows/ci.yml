@@ -14,7 +14,7 @@
 #         をリンクする。runtime.exe がリンクする reflection_generated には
 #         テスト用の型が入らないので、構成によらずテストと本体が分かれている。
 #         前準備は .github/actions/setup-nox-build に切り出してある。
-#         生成器 (runtime/bin/source) を変えた push では Generator diff ジョブも走り、
+#         生成器 (runtime/bin/source と startup.ps1) を変えた push では Generator diff ジョブも走り、
 #         変える前の生成器と生成物 (生成コードと RuntimeTypeDB) を比べる (ジョブのコメント)。
 #         MSVC の 3 ジョブは Build runtime.slnx を C++ Build Insights で計測し、
 #         build-insights ジョブが重いヘッダ・テンプレート・関数のレポートにする
@@ -898,7 +898,7 @@ jobs:
           path: ci-runtime-verified
           key: nox-runtime-v2-${{ env.NOX_RUNTIME_KEY }}-${{ matrix.compiler }}-${{ matrix.configuration }}
 
-      # main の成果物を手元へ取れるように残す (tools/fetch-runtime.ps1 が取りに来る)。
+      # main の成果物を手元へ取れるように残す (tools/fetch-runtime/fetch-runtime.ps1 が取りに来る)。
       # runtime_key を同梱し、手元のツリーと食い違えばスクリプトが警告する。
       # FlaUI の結果によらず runtime 側の検証が通った時点のものを上げる。
       - name: Write runtime key file
