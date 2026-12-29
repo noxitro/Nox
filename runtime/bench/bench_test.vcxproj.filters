@@ -22,9 +22,6 @@
     <ClCompile Include="bench.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="bench_ecs.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="bench_job.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

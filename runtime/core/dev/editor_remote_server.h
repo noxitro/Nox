@@ -16,6 +16,7 @@
 namespace nox
 {
 	class Object;
+	class ServiceContainer;
 }
 
 namespace nox::dev::net
@@ -60,9 +61,9 @@ namespace nox::dev::editor_remote
 				owner_.OnServerDisconnected(context);
 			}
 
-			void OnServerReceive(nox::legacy::World& world) override
+			void OnServerReceive() override
 			{
-				owner_.OnServerReceive(world);
+				owner_.OnServerReceive();
 			}
 		private:
 			EditorRemoteServer& owner_;
@@ -85,16 +86,26 @@ namespace nox::dev::editor_remote
 		nox::Object* FindRemoteInstance(nox::int64 instance_id)const noexcept;
 		void	CollectRemoteInstances(std::function<void(nox::int64, const nox::Object&)> evaluate)const;
 	private:
-		/// @brief main threadから呼び出される更新処理
+		void	Init(nox::dev::net::SocketScheduler& socket_scheduler);
+
+		/// @brief		main threadから呼び出される更新処理。受信済みのQuery / Responseを実行する
+		/// @param services	QueryのOnExecute()へ渡すServiceの取得元
+		void	Update(const nox::ServiceContainer& services);
+		void	Terminate();
+
 		void	Shutdown();
 
 		void	OnServerConnected(const nox::dev::net::ConnectionContext& context);
 		void	OnServerDisconnected([[maybe_unused]] const nox::dev::net::ConnectionContext& context);
-		void	OnServerReceive(nox::legacy::World& world);
-		void UpdateReceive(nox::legacy::World& world);
+		/// @brief ソケットの監視スレッドから呼び出される。受信バッファへ積むだけで、実行はUpdateで行う
+		void	OnServerReceive();
+		void	UpdateReceive(const nox::ServiceContainer& services);
 	public:
+		static constexpr PhaseInit kPhaseInit{ &EditorRemoteServer::Init };
+		static constexpr PhaseUpdate kPhaseUpdate{ &EditorRemoteServer::Update };
+		static constexpr PhaseTerminate kPhaseTerminate{ &EditorRemoteServer::Terminate };
 
-		static const NodeDescriptor& GetNodeDescriptor()noexcept;
+		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 	private:
 		ServerEventHandler event_handler_;
 		nox::dev::net::Server server_;

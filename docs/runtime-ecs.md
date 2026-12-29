@@ -13,7 +13,7 @@
   - EntitySystem / EntityLogic の基底は `nox::detail::EntitySystemBase` / `nox::detail::EntityLogicBase` へ移してあり (§1)、`nox::concepts::EntitySystem` もそれを参照している。
   - オプションの解析、private への格納、private メソッドの検出は未実装。印の型は宣言だけで、基底と `Register` のどちらに書いたオプションもまだ読まれない。
   - §3 の「1 つも定義していなければコンパイルエラー」と、§4 の登録する翻訳単位での検査も未実装。`NOX_ECS_DECLARE_VERIFY` は friend を宣言せず、`StaticDeclareVerify()` を呼ぶだけ。`Register` の `Trigger` も記述子 (`NodeMethod`) にはまだ入らない (`RegisterTraits` はメソッド名だけを埋める)。
-  - 新しい形で書いてあるのは `nox::systems::Camera` (`nox::EntitySystem`) と `nox::dev::entity_logics` の 2 つ (`nox::EntityLogic`) だけで、テストとベンチマークの System / Logic は `nox::legacy::EntitySystem` / `nox::legacy::EntityLogic` のまま。新しい形の型は、まだどこからも登録されない (生成器の購読 (`EntityTypeGenerator.cs`) が拾うのは legacy の基底を継承した型だけで、`WorldRegistery` に登録しているのは Service だけ)。
+  - 新しい形で書いてあるのは `nox::systems::Camera` (`nox::EntitySystem`) と `nox::dev::entity_logics` の 2 つ (`nox::EntityLogic`) だけ。旧 ECS (`nox::legacy`) と、それを使うテスト・ベンチマーク・生成器の購読 (`EntityTypeGenerator.cs`) はビルドから外してある。新しい形の型は、まだどこからも登録されない (`WorldRegistery` に登録しているのは Service だけ)。
   - EntityLogic の `GetNodeDescriptor()` は本体をヘッダに書いている (`dev_entity_logics.h`)。クラステンプレートでないので、`node_descriptor_v<...>` はクラスの定義を読む全ての翻訳単位で実体化される。オプションの解析を足すと、§3「基底はオプションを持つだけ」と §7 の「相手の種類の検査は登録する翻訳単位で、完全型が揃ってから行う」「相手は前方宣言でよい」が EntityLogic では成り立たない (§10)。Service は本体を .cpp に書いている (`asset_manager.cpp`)。
   - Component の基底は `nox::detail::IComponentData` へ移してあり (§1)、core・テスト・ベンチマークの Component は `final` で `nox::Component<T>` を継承している。`nox` 直下の前方宣言は残っていない。`RunAfter` / `RunBefore` の相手を表す共通の印の基底 `nox::detail::UpdaterNodeOwnerBase` はあるが、コンセプト `nox::concepts::OrderTarget` (§1) は無く、`RunAfter` / `RunBefore` は相手を検査していない。
 - 決まっていない点は §10 にまとめる。

@@ -16,11 +16,6 @@ namespace nox::dev::editor_remote
 
 namespace nox
 {
-	namespace legacy
-	{
-		class World;
-	}
-
 	namespace util
 	{
 		/// @brief uriをnative pathに変換する

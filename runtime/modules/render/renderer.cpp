@@ -39,7 +39,8 @@ nox::render::Renderer::Renderer():
 
 nox::render::Renderer::~Renderer()
 {
-	delete device_;
+	//	基底は仮想デストラクタを持たないので、実際の型で破棄する
+	delete &Device<nox::render::Device>();
 }
 
 void nox::render::Renderer::Init()

@@ -7,7 +7,6 @@
 #include	"core_module.h"
 
 #include	"world_registery.h"
-#include	"world_legacy.h"
 #include	"garbage_collector.h"
 #include	"asset_manager.h"
 #include	"scene_manager.h"

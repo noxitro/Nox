@@ -6,11 +6,45 @@
 #include	"pch.h"
 #include	"scene_manager.h"
 
-#include	"world_legacy.h"
+#include	"node_descriptor.h"
 #include	"scene_view.h"
+
+nox::uint32 nox::ResolveExitAfterFrames(const std::span<const nox::char16* const> command_line_args)noexcept
+{
+	static constexpr std::u16string_view kExitAfterFramesKey = u"--exit-after-frames";
+
+	const std::optional<std::u16string_view> value =
+		nox::os::TryGetCommandLineArgValue(command_line_args, kExitAfterFramesKey);
+	if ((value.has_value() == false) || (value->empty() == true))
+	{
+		//	指定が無い、または "--exit-after-frames" / "--exit-after-frames=" だけ。自動では終了しない。
+		return 0u;
+	}
+
+	//	10進の非負整数だけを受ける。ヒープも例外も使わないので自前で読む。
+	nox::uint32 parsed = 0u;
+	for (const nox::char16 character : *value)
+	{
+		if ((character < u'0') || (character > u'9'))
+		{
+			//	数字でない文字が混ざっていたら指定そのものを無視する。
+			//	打ち間違いで即座に終了するより、終了しない方が CI の制限時間で気付ける。
+			return 0u;
+		}
+		parsed = (parsed * 10u) + static_cast<nox::uint32>(character - u'0');
+		if (parsed > nox::kMaxExitAfterFrames)
+		{
+			//	方針ではなく桁あふれ対策。ここで打ち切らないとuint32を回り込む。
+			return nox::kMaxExitAfterFrames;
+		}
+	}
+	return parsed;
+}
 
 nox::SceneManager::SceneManager()noexcept:
 	main_scene_view_(nullptr),
+	exit_after_frames_(nox::ResolveExitAfterFrames(nox::os::GetCommandLineArgList())),
+	frame_count_(0u),
 	close_requested_(false)
 {
 
@@ -21,7 +55,7 @@ nox::SceneManager::~SceneManager()
 
 }
 
-void	nox::SceneManager::Initialize(nox::legacy::World& world)
+void	nox::SceneManager::Init()
 {
 
 	//	windowを生成
@@ -36,21 +70,19 @@ void	nox::SceneManager::Initialize(nox::legacy::World& world)
 		main_scene_view_->MakeWindow(desc);
 
 		//	studio modeならウィンドウを表示しない
-		if (!world.IsStudioMode())
+		if (nox::os::ContainsCommandLineArgKey(u"--studio") == false)
 		{
 			main_scene_view_->GetWindow().Show();
 		}
 	}
 }
 
-void	nox::SceneManager::Update(nox::legacy::World& world)
+void	nox::SceneManager::Update()
 {
 	//	--exit-after-frames=N (CI のスモーク実行用)。N フレーム目にメインウィンドウを閉じる。
 	//	ユーザーがウィンドウを閉じたときと同じ経路 (WM_CLOSE → WM_DESTROY → WM_QUIT) で終わるので、
 	//	Terminate フェーズから reflection / memory の終了処理まで、普段の終了と同じ順に通る。
-	//	フレーム数は World::Update がこのフェーズの後に数えるので、N 回目の呼び出しでは N - 1 になっている。
-	const nox::uint32 exit_after_frames = world.GetExitAfterFrames();
-	if ((exit_after_frames != 0u) && (close_requested_ == false) && ((world.GetFrameCount() + 1u) >= exit_after_frames))
+	if ((exit_after_frames_ != 0u) && (close_requested_ == false) && (++frame_count_ >= exit_after_frames_))
 	{
 		if (main_scene_view_ != nullptr)
 		{
@@ -60,17 +92,16 @@ void	nox::SceneManager::Update(nox::legacy::World& world)
 	}
 }
 
-void	nox::SceneManager::Finalize([[maybe_unused]] nox::legacy::World& world)
+void	nox::SceneManager::Terminate()
 {
 	nox::util::SafeDelete(main_scene_view_);
 }
 
-std::span<const nox::SystemBase::PhaseRegister> nox::SceneManager::GetPhaseRegisterList()const noexcept
+const nox::NodeDescriptor& nox::SceneManager::GetNodeDescriptor()noexcept
 {
-	static constexpr auto table = {
-		PhaseRegister(k_phase_init),
-		PhaseRegister(k_phase_update),
-		PhaseRegister(k_phase_terminal)
-	};
-	return table;
+	return node_descriptor_v<
+		Register<kPhaseInit>,
+		Register<kPhaseUpdate>,
+		Register<kPhaseTerminate>
+	>;
 }

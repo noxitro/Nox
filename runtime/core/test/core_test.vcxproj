@@ -20,24 +20,17 @@
     <ClInclude Include="test_reflection.h" />
     <ClInclude Include="test_types.h" />
     <ClInclude Include="delegate_test.h" />
-    <ClInclude Include="entity_ecs_test.h" />
     <ClInclude Include="reflection_variable_test_types.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="core_self_test.cpp" />
     <ClCompile Include="delegate_test.cpp" />
-    <ClCompile Include="entity_command_buffer_test.cpp" />
-    <ClCompile Include="entity_ecs_test.cpp" />
     <ClCompile Include="job_system_test.cpp" />
     <ClCompile Include="test_reflection.cpp" />
-    <ClCompile Include="entity_command_playback_test.cpp" />
     <ClCompile Include="job_system_dispatch_test.cpp" />
-    <ClCompile Include="entity_structural_change_test.cpp" />
     <ClCompile Include="reflection_variable_test.cpp" />
-    <ClCompile Include="updater_graph_layering_test.cpp" />
-    <ClCompile Include="updater_graph_benchmark.cpp" />
-    <ClCompile Include="updater_worker_count_test.cpp" />
     <ClCompile Include="exit_after_frames_test.cpp" />
+    <ClCompile Include="editor_remote_query_test.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>

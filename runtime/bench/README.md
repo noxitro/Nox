@@ -8,13 +8,14 @@ GitHub Pages の結果ページ (`tools/bench-site`) に積んでいく。
 
 | グループ | 例 | 見どころ |
 |---|---|---|
-| `ecs` | クエリ列挙、Chunk 並列列挙、ランダムアクセス、Archetype 移動、遅延生成 | フレームごとに効く本体 |
 | `job` | Dispatch + Wait の往復、1024 ジョブの分配 | ワーカーの起こし方で桁が変わる |
 | `memory` | `nox::memory::Allocate` / グローバル new / CRT malloc | 確保 1 回の値段 |
 | `container` | `nox::Vector` / `StackAllocVector` / `FixedVector` | 確保 0 回の書き方がいくら得か。参照越しの vector へ積むと MSVC で遅くなる落とし穴も並べてある |
 | `string` / `delegate` / `math` / `lock` | 書式化、CRC32、UTF 変換、delegate 呼び出し、Vec3、SRWLOCK | 基盤部品 |
 
-一覧は `bench_test.exe --list` で出る。ベンチの名前 (`ecs/query_iterate/10k` など) は履歴と
+`ecs` のグループ (`bench_ecs.cpp`) は旧 ECS を測るものなので、ビルドから外してある。新しい ECS のベンチは同じグループ名で足す。
+
+一覧は `bench_test.exe --list` で出る。ベンチの名前 (`job/dispatch_wait/4` など) は履歴と
 結果ページをつなぐキーなので、一度決めたら変えない。
 
 ## 計測のしかた
@@ -58,7 +59,7 @@ GitHub のホストランナーは実行ごとに CPU の型番が変わるこ�
 ```cmd
 msbuild runtime\bench\bench_test.vcxproj -p:Configuration=Release -p:Platform=x64 -p:SolutionDir=%CD%\runtime\ -p:SolutionName=runtime -p:SolutionPath=%CD%\runtime\runtime.slnx -p:BuildProjectReferences=false -m
 runtime\build\runtime\x64\Release\bench_test.exe --out bench.json
-runtime\build\runtime\x64\Release\bench_test.exe --out bench.json --filter ecs/
+runtime\build\runtime\x64\Release\bench_test.exe --out bench.json --filter job/
 ```
 
 結果は JSON (`nox-bench-raw/1`) でファイルに書く。標準出力にはエンジンのログが出るので混ぜない。

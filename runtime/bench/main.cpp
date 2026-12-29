@@ -114,8 +114,7 @@ int main(int argc, char** argv)
 	//	一覧を集めて名前順に並べる (出力の並びを登録順やリンク順に左右させない)
 	std::array<const nox::bench::Definition*, kMaxBenchmarkCount> definitions{};
 	size_t definition_count = 0u;
-	const std::array<std::span<const nox::bench::Definition>, 4> groups{
-		nox::bench::GetEcsBenchmarks(),
+	const std::array<std::span<const nox::bench::Definition>, 3> groups{
 		nox::bench::GetJobBenchmarks(),
 		nox::bench::GetMemoryBenchmarks(),
 		nox::bench::GetKernelBenchmarks(),
