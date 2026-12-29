@@ -5,7 +5,10 @@
 #if NOX_DEVELOP
 #include	"remote_log.g.h"
 
-void nox::dev::editor_remote::SendLog::OnExecute()const
+auto nox::dev::editor_remote::SendLog::GetExecuteHandler()noexcept -> Handler
 {
+	return []()
+	{
+	};
 }
 #endif // NOX_DEVELOP

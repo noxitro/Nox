@@ -279,41 +279,60 @@ nox::World::World():
 
 nox::World::~World()
 {
+	updater_graph_.Execute(nox::UpdaterGraph::Stage::Terminate);
+
 	std::destroy_at(reinterpret_cast<nox::World::Archetype*>(empty_archetype_buffer_.data()));
 }
 
 void nox::World::Init()
 {
-	nox::StackAllocVector<const nox::NodeDescriptor*, 512> node_descriptors;
-	nox::WorldRegistery registery(node_descriptors.GetContainer());
+	nox::Vector<const nox::reflection::Type*> module_types;
 
 	//	TODO:全moduleを収集してるので、今後直す
 	nox::reflection::ForeachDerivedClassInfoList(
 		nox::reflection::Typeof<nox::EngineModule>(),
-		[&node_descriptors ,&registery](const nox::reflection::ClassInfo& class_info)
+		[&module_types](const nox::reflection::ClassInfo& class_info)
 		{
-			//alignas(nox::EngineModule) std::array<std::byte, 256> buffer{};
-
-			auto* const module = static_cast<nox::EngineModule*>(class_info.GetType().CreateObject());
-			NOX_ASSERT(module != nullptr, u8"EngineModuleの生成に失敗しました: {0}", class_info.GetFullName());
-
-			module->Register(registery);
-			//	updatergraphへ追加
-
-			delete module;
-
-			node_descriptors.GetContainer().clear();
+			module_types.emplace_back(&class_info.GetType());
 		});
+
+	Init(module_types);
 }
 
 void nox::World::Init(const std::span<const nox::reflection::Type* const> module_types)
 {
-	return;
+	//	1つのmoduleが登録できる数。伸ばすと確保し直した分だけバッファを使い切るので、最初に取っておく。
+	//	デバッグ版の標準ライブラリは管理用の小さな領域も同じバッファから取るので、少し余裕を持たせる
+	static constexpr std::size_t kMaxNodeDescriptorCount = 256u;
+	nox::StackAllocVector<const nox::NodeDescriptor*, kMaxNodeDescriptorCount * sizeof(const nox::NodeDescriptor*) + 64u> node_descriptors;
+	node_descriptors->reserve(kMaxNodeDescriptorCount);
+	nox::WorldRegistery registery(node_descriptors.GetContainer(), service_container_);
+
+	for (const nox::reflection::Type* const module_type : module_types)
+	{
+		auto* const module = static_cast<nox::EngineModule*>(module_type->CreateObject());
+		NOX_ASSERT(module != nullptr, u8"EngineModuleの生成に失敗しました: {0}", module_type->GetTypeName());
+
+		module->Register(registery);
+		updater_graph_.Add(node_descriptors.GetContainer());
+
+		delete module;
+
+		node_descriptors->clear();
+	}
+
+	if (updater_graph_.Build(*this, service_container_) == false)
+	{
+		//	宣言の誤りなので、理由をログに残して起動をやめる
+		std::abort();
+	}
+
+	updater_graph_.Execute(nox::UpdaterGraph::Stage::Init);
 }
 
 void nox::World::Update()
 {
-
+	updater_graph_.Execute(nox::UpdaterGraph::Stage::Update);
 }
 
 nox::Entity nox::World::CreateEntity()

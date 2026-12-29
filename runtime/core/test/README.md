@@ -37,7 +37,8 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 | `core_self_test.cpp` | 同ディレクトリの `NOX_ASSERT` ベースのセルフテスト（`delegate_test.cpp` / `job_system_test.cpp` / `test_reflection.cpp`）を gtest のケースとして走らせる |
 | `reflection_variable_test.cpp` | `nox::reflection::VariableInfo` の getter / setter / アドレス取得の回帰テスト |
 | `exit_after_frames_test.cpp` | `--exit-after-frames=N` の解析規則の検証 |
-| `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が `OnExecute()` の引数 (Service と応答) を型から解決することの検証 |
+| `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が、`GetExecuteHandler()` の返すラムダの引数 (自分自身・Service・応答) を型から解決することの検証 |
+| `world_service_test.cpp` | `nox::World` が Service を生成し、Init / Update / Terminate を決まった順に呼ぶことの検証 |
 
 旧 ECS (`nox::legacy`) のテスト（`entity_*_test.cpp` / `updater_*.cpp`）はファイルだけ残してあり、ビルドには入れていない。
 

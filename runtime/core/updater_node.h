@@ -5,9 +5,26 @@
 ///	@brief	UpdaterGraphのノード記述(System/Logic/Service共通)
 #pragma once
 
+namespace nox
+{
+	class World;
+}
+
 namespace nox::detail
 {
 	struct UpdaterNodeOwnerBase {};
+
+	class ServiceBase;
+
+	/// @brief 参照・ポインタ・constを外した、引数の中身の型
+	template<class Arg>
+	using argument_value_t = std::remove_const_t<std::remove_pointer_t<std::remove_reference_t<Arg>>>;
+
+	/// @brief Serviceを受け取る引数か (参照なら必須、ポインタなら無いときにnullptrを渡す)
+	template<class Arg>
+	inline constexpr bool is_service_argument_v =
+		(std::is_lvalue_reference_v<Arg> || std::is_pointer_v<Arg>) &&
+		std::derived_from<nox::detail::argument_value_t<Arg>, nox::detail::ServiceBase>;
 }
 
 namespace nox
@@ -99,9 +116,11 @@ namespace nox::detail::updater_graph
 			Self,
 			Service,
 			Component,
+			/// @brief World全体。Editorとの橋渡しのように、Worldを丸ごと触る処理だけが使う
+			World,
 		};
 
-		/// @brief 修飾のない型情報
+		/// @brief 修飾のない型情報。Worldならnullptr
 		const nox::reflection::Type* type;
 		/// @brief 非constの書き込み可能
 		bool is_write : 1;
@@ -132,6 +151,9 @@ namespace nox::detail::updater_graph
 		void(*invoke)(void* owner, void* const* args, nox::detail::updater_graph::NodeFrameContext& frame);
 
 		nox::detail::updater_graph::NodeTrigger trigger;
+
+		/// @brief 引数の情報。invokeのargsと同じ並び
+		std::span<const nox::detail::updater_graph::NodeAccess> accesses;
 	};
 
 	/// @brief 

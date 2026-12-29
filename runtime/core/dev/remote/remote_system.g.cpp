@@ -203,16 +203,4 @@ void nox::dev::editor_remote::EndSyncQuery::OnDeserialize(nox::dev::editor_remot
 {
 	reader.Read(remote_instance_id_);
 }
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AssetConvertQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMainSceneView>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::SyncQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AddEntityNodeQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AddComponentQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::DestroyEntityNodeQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AutoSyncQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::InvokeRuntimeActionQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRuntimeDependencyGraphQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery>;
-template class nox::dev::editor_remote::Query<nox::dev::editor_remote::EndSyncQuery>;
 #endif	//	NOX_DEVELOP

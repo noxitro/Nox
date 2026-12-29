@@ -30,6 +30,7 @@
     <ClCompile Include="job_system_dispatch_test.cpp" />
     <ClCompile Include="reflection_variable_test.cpp" />
     <ClCompile Include="exit_after_frames_test.cpp" />
+    <ClCompile Include="world_service_test.cpp" />
     <ClCompile Include="editor_remote_query_test.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="pch.cpp">

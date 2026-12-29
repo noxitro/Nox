@@ -4,23 +4,31 @@
 ///	@file	world_registery.h
 ///	@brief	world_registery
 #pragma once
+#include	"service.h"
+#include	"service_container.h"
 
 namespace nox
 {
 	struct NodeDescriptor;
 	/// @brief		NodeDescriptorの収集
-	/// @details	EntitySytem, EntityLogic, Serviceの登録を行う
+	/// @details	EntitySytem, EntityLogic, Serviceの登録を行う。Serviceはここで生成する
 	class WorldRegistery final
 	{
 	public:
-		inline constexpr explicit WorldRegistery(nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors)noexcept
+		inline constexpr explicit WorldRegistery(nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors, nox::ServiceContainer& service_container)noexcept
 			: node_descriptors_(node_descriptors)
+			, service_container_(service_container)
 		{
 		}
 
 		template<class T> 
 		inline void Register()
 		{
+			if constexpr (std::derived_from<T, nox::detail::ServiceBase>)
+			{
+				service_container_.Register<T>();
+			}
+
 			// GetNodeDescriptorを持っている
 			if constexpr (requires { T::GetNodeDescriptor(); })
 			{
@@ -38,5 +46,6 @@ namespace nox
 
 	private:
 		nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors_;
+		nox::ServiceContainer& service_container_;
 	};
 }

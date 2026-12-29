@@ -31,7 +31,7 @@ namespace nox::dev::editor_remote
 			path_ = s;
 		}
 
-		void OnExecute(nox::dev::editor_remote::ConvertResponse& response)const;
+		static Handler GetExecuteHandler()noexcept;
 	private:
 		nox::BasicFixedString<nox::char8, 256> path_;
 	};

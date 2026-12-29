@@ -44,16 +44,28 @@ namespace nox
 		World();
 		~World();
 
+		/// @brief 全てのmoduleを登録して、Serviceを初期化する
 		void Init();
+		/// @brief 指定したmoduleだけを登録して、Serviceを初期化する
 		void Init(const std::span<const nox::reflection::Type*const> module_types);
 		template<class... ModuleTypes>
 		void Init()
 		{
-			constexpr std::array<const nox::reflection::Type*, sizeof...(ModuleTypes)> module_types{ nox::reflection::Typeof<ModuleTypes>()... };
+			constexpr std::array<const nox::reflection::Type*, sizeof...(ModuleTypes)> module_types{ &nox::reflection::Typeof<ModuleTypes>()... };
 			Init(module_types);
 		}
 
+		/// @brief 1 tick 分だけ進める
 		void Update();
+
+		/// @brief		Serviceを取得する
+		/// @details	エンジン内部用。Service / System / Logic のメソッドでは、使うServiceを引数で受け取ること
+		/// @return 登録されていなければnullptr
+		template<std::derived_from<nox::detail::ServiceBase> T>
+		inline T* GetService()const noexcept
+		{
+			return service_container_.Get<T>();
+		}
 
 		nox::Entity CreateEntity();
 		void Delete(nox::Entity entity);

@@ -31,15 +31,15 @@ Nox は、性能に加えて、**AI エージェントとの開発で最大限�
 | 項目 | 今の状態 | 場所 |
 |---|---|---|
 | ウィンドウ | 必ず作る。`--studio` は表示しないだけ | `runtime/core/scene_manager.cpp` |
-| メインスレッド | `nox::os::Update()` を待たずに呼び続けるので、フレームの合間も CPU を使う | `runtime/core/world_legacy.cpp` の `Run` |
+| メインスレッド | ウィンドウのメッセージを処理するだけ。`World` は別のスレッドで動く | `runtime/core/entry_point.cpp` |
 | 終了 | ウィンドウを閉じるメッセージが起点。`--exit-after-frames=N` も同じ経路 | 同上、`scene_manager.cpp` |
 | 終了コード | `nox::EntryPoint` の戻り値を使わず、常に 0 を返す | `runtime/main.cpp` |
 | アサート | `_wassert` を呼ぶ。Windows サブシステムなので、既定ではダイアログが出て人の操作を待つ | `runtime/kernel/assertion.cpp` |
 | 待ち受け | 開発ビルドは常にポート 86 で、全てのアドレスから、認証なしで受け付ける。接続は 1 つ | `runtime/core/dev/editor_remote_server.cpp`、`dev/net/server.cpp` |
-| Query の実行 | 受信スレッドがそのまま `World` に対して実行するので、フレームの処理と同時に走りうる | `editor_remote_server.cpp` の `OnServerReceive` |
+| Query の実行 | 受信スレッドは溜めるだけで、実行は `World::Update` の中 (`EditorRemoteServer` の `PhaseUpdate`)。区間にはまだ分かれていない | `editor_remote_server.cpp` の `Update` |
 | 応答の大きさ | 一覧は 3072 文字の固定長の文字列で、入りきらない分は落とす | `dev/remote/remote_system.cpp` |
 | entity の操作 | 追加・削除・Component の追加の Query は、中身がコメントアウトされている | 同上 |
-| 時間 | 実時間で進み、経過時間を System / Logic へ渡していない | `world_legacy.cpp` の `Update` |
+| 時間 | `World::Update` 1 回が 1 tick (1/60 秒)。経った実時間の分だけ呼び、遅れは 4 tick まで取り戻す。tick の時刻を渡す Service はまだ無い | `entry_point.cpp` の `RunWorld` |
 | 乱数 | スレッドごとの生成器を `std::random_device` で初期化する | `runtime/kernel/random.cpp` |
 | 入力 | `hid` モジュールは枠だけ | `runtime/modules/hid/` |
 | 描画 | `Renderer` の処理は空で、デバイスの初期化も呼ばれない | `runtime/modules/render/` |

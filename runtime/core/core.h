@@ -19,6 +19,8 @@
 #include	"entity_system.h"
 #include	"local_transform.h"
 #include	"log_id.h"
+#include	"service.h"
+#include	"world.h"
 #include	"world_registery.h"
 
 //	editor_remote

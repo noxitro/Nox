@@ -2,7 +2,7 @@
 //	SPDX-License-Identifier: MIT
 
 ///	@file	editor_remote_query_test.cpp
-///	@brief	nox::dev::editor_remote::Query<T> が OnExecute() の引数を型から解決することの検証。
+///	@brief	nox::dev::editor_remote::Query<T> が GetExecuteHandler() の返すラムダの引数を型から解決することの検証。
 ///	@details	通信はせず、受信側が呼ぶ Execute() を直接呼ぶ。
 #include	"pch.h"
 
@@ -40,33 +40,55 @@ namespace
 		bool is_unregistered_service_null = false;
 	};
 
-	/// @brief 参照・ポインタ・応答を混ぜて受け取る
+	/// @brief 自分自身・参照・ポインタ・応答を混ぜて受け取る
 	class MixedQuery final : public nox::dev::editor_remote::Query<MixedQuery>
 	{
 		NOX_DECLARE_OBJECT(MixedQuery, nox::dev::editor_remote::Query<MixedQuery>);
 	public:
-		void OnExecute(UnregisteredService* unregistered_service, TestResponse& response, const TestService& service)const
-		{
-			response.value = service.value;
-			response.is_unregistered_service_null = unregistered_service == nullptr;
-		}
+		static Handler GetExecuteHandler()noexcept;
+
+		nox::int32 offset = 0;
 	};
+
+	auto MixedQuery::GetExecuteHandler()noexcept -> Handler
+	{
+		return [](UnregisteredService* unregistered_service, TestResponse& response, const MixedQuery& query, const TestService& service)
+		{
+			response.value = service.value + query.offset;
+			response.is_unregistered_service_null = unregistered_service == nullptr;
+		};
+	}
 
 	/// @brief Serviceだけを受け取り、応答を返さない
 	class NoResponseQuery final : public nox::dev::editor_remote::Query<NoResponseQuery>
 	{
 		NOX_DECLARE_OBJECT(NoResponseQuery, nox::dev::editor_remote::Query<NoResponseQuery>);
 	public:
-		void OnExecute(TestService& service)const
-		{
-			++service.value;
-		}
+		static Handler GetExecuteHandler()noexcept;
 	};
 
-	/// @brief OnExecuteを持たない (送信専用)
+	auto NoResponseQuery::GetExecuteHandler()noexcept -> Handler
+	{
+		return [](TestService& service)
+		{
+			++service.value;
+		};
+	}
+
+	/// @brief GetExecuteHandlerを持たない (送信専用)
 	class SendOnlyQuery final : public nox::dev::editor_remote::Query<SendOnlyQuery>
 	{
 		NOX_DECLARE_OBJECT(SendOnlyQuery, nox::dev::editor_remote::Query<SendOnlyQuery>);
+	};
+
+	class TestModule final : public nox::EngineModule
+	{
+		NOX_DECLARE_OBJECT(TestModule, nox::EngineModule);
+	public:
+		void Register(nox::WorldRegistery& registery)const override
+		{
+			registery.Register<TestService>();
+		}
 	};
 
 	class EditorRemoteQueryTest : public ::testing::Test
@@ -74,16 +96,10 @@ namespace
 	protected:
 		EditorRemoteQueryTest()
 		{
-			services_.Register<TestService>();
+			world_.Init<TestModule>();
 		}
 
-		~EditorRemoteQueryTest()override
-		{
-			//	ServiceContainerは登録したServiceを破棄しない
-			delete services_.Get<TestService>();
-		}
-
-		nox::ServiceContainer services_;
+		nox::World world_;
 		alignas(alignof(nox::Object)) std::array<nox::uint8, nox::dev::editor_remote::QueryBase::kResponseStorageSize> storage_{};
 	};
 }
@@ -91,15 +107,16 @@ namespace
 ///	@brief	引数の順番によらず、型に合ったものが渡り、応答は渡したバッファの中に作られる。
 TEST_F(EditorRemoteQueryTest, ResolvesArgumentsByType)
 {
-	services_.Get<TestService>()->value = 42;
+	world_.GetService<TestService>()->value = 42;
 
-	const MixedQuery query;
-	const nox::PlacementObject<nox::dev::editor_remote::Response> result = query.Execute(services_, storage_);
+	MixedQuery query;
+	query.offset = 100;
+	const nox::PlacementObject<nox::dev::editor_remote::Response> result = query.Execute(world_, storage_);
 
 	const nox::dev::editor_remote::Response* const response = result;
 	ASSERT_NE(response, nullptr);
 	EXPECT_EQ(static_cast<const void*>(response), static_cast<const void*>(storage_.data()));
-	EXPECT_EQ(static_cast<const TestResponse*>(response)->value, 42);
+	EXPECT_EQ(static_cast<const TestResponse*>(response)->value, 142);
 	EXPECT_TRUE(static_cast<const TestResponse*>(response)->is_unregistered_service_null);
 }
 
@@ -107,17 +124,17 @@ TEST_F(EditorRemoteQueryTest, ResolvesArgumentsByType)
 TEST_F(EditorRemoteQueryTest, ReturnsNullWithoutResponseArgument)
 {
 	const NoResponseQuery query;
-	const nox::PlacementObject<nox::dev::editor_remote::Response> result = query.Execute(services_, storage_);
+	const nox::PlacementObject<nox::dev::editor_remote::Response> result = query.Execute(world_, storage_);
 
 	EXPECT_EQ(static_cast<const nox::dev::editor_remote::Response*>(result), nullptr);
-	EXPECT_EQ(services_.Get<TestService>()->value, 1);
+	EXPECT_EQ(world_.GetService<TestService>()->value, 1);
 }
 
-///	@brief	OnExecuteを書かなければ、何もしない。
-TEST_F(EditorRemoteQueryTest, DoesNothingWithoutOnExecute)
+///	@brief	GetExecuteHandlerを書かなければ、何もしない。
+TEST_F(EditorRemoteQueryTest, DoesNothingWithoutExecuteHandler)
 {
 	const SendOnlyQuery query;
-	const nox::PlacementObject<nox::dev::editor_remote::Response> result = query.Execute(services_, storage_);
+	const nox::PlacementObject<nox::dev::editor_remote::Response> result = query.Execute(world_, storage_);
 
 	EXPECT_EQ(static_cast<const nox::dev::editor_remote::Response*>(result), nullptr);
 }

@@ -12,7 +12,12 @@
   - `runtime/core/entity_system.h` には `nox::EntitySystem<T, Options...>` の宣言が、`runtime/core/updater_node.h` には印の型 (`nox::RequireComponents` / `nox::ExcludeComponents` / `nox::RunAfter` / `nox::RunBefore`) があるが、`nox::EntitySystem` の Doxygen の説明は位置で決まる旧い形 (ExtraRequiredComponents / AfterSystems / BeforeSystems) のまま。
   - EntitySystem / EntityLogic の基底は `nox::detail::EntitySystemBase` / `nox::detail::EntityLogicBase` へ移してあり (§1)、`nox::concepts::EntitySystem` もそれを参照している。
   - オプションの解析、private への格納、private メソッドの検出は未実装。印の型は宣言だけで、基底と `Register` のどちらに書いたオプションもまだ読まれない。
-  - §3 の「1 つも定義していなければコンパイルエラー」と、§4 の登録する翻訳単位での検査も未実装。`NOX_ECS_DECLARE_VERIFY` は friend を宣言せず、`StaticDeclareVerify()` を呼ぶだけ。`Register` の `Trigger` も記述子 (`NodeMethod`) にはまだ入らない (`RegisterTraits` はメソッド名だけを埋める)。
+  - §3 の「1 つも定義していなければコンパイルエラー」と、§4 の登録する翻訳単位での検査も未実装。`NOX_ECS_DECLARE_VERIFY` は friend を宣言せず、`StaticDeclareVerify()` を呼ぶだけ。記述子 (`NodeMethod`) に呼び出し口と引数の情報が入るのは Service だけで、System / Logic はメソッド名と `Trigger` だけを持つ (実行はまだできない)。
+  - Service のメソッドは動く。`nox::World::Init()` が module の Service を生成し、`nox::UpdaterGraph` が次の順で直列に呼ぶ。Service の書き方そのものはまだ決めていない (§10) ので、今の実装の動きとして書いておく。
+    - 引数に書けるのは、Service の参照 (必須) かポインタ (無ければ `nullptr`) と `nox::World&` だけ。`nox::World&` は、Editor との橋渡しのように World を丸ごと触る処理だけが使う。
+    - `PhaseInit`: 引数に受け取る Service を先に初期化する。決まらない所は型名の順。循環していれば起動を失敗させる。
+    - `PhaseUpdate`: 型名の順、同じ型の中はメソッド名の順。区間 (§2) にはまだ分かれておらず、全て 1 tick に 1 回呼ぶ。
+    - `PhaseTerminate`: 初期化の逆順。Service の破棄は、全ての `PhaseTerminate` が終わってから行う。
   - 新しい形で書いてあるのは `nox::systems::Camera` (`nox::EntitySystem`) と `nox::dev::entity_logics` の 2 つ (`nox::EntityLogic`) だけ。旧 ECS (`nox::legacy`) と、それを使うテスト・ベンチマーク・生成器の購読 (`EntityTypeGenerator.cs`) はビルドから外してある。新しい形の型は、まだどこからも登録されない (`WorldRegistery` に登録しているのは Service だけ)。
   - EntityLogic の `GetNodeDescriptor()` は本体をヘッダに書いている (`dev_entity_logics.h`)。クラステンプレートでないので、`node_descriptor_v<...>` はクラスの定義を読む全ての翻訳単位で実体化される。オプションの解析を足すと、§3「基底はオプションを持つだけ」と §7 の「相手の種類の検査は登録する翻訳単位で、完全型が揃ってから行う」「相手は前方宣言でよい」が EntityLogic では成り立たない (§10)。Service は本体を .cpp に書いている (`asset_manager.cpp`)。
   - Component の基底は `nox::detail::IComponentData` へ移してあり (§1)、core・テスト・ベンチマークの Component は `final` で `nox::Component<T>` を継承している。`nox` 直下の前方宣言は残っていない。`RunAfter` / `RunBefore` の相手を表す共通の印の基底 `nox::detail::UpdaterNodeOwnerBase` はあるが、コンセプト `nox::concepts::OrderTarget` (§1) は無く、`RunAfter` / `RunBefore` は相手を検査していない。

@@ -16,7 +16,7 @@
 namespace nox
 {
 	class Object;
-	class ServiceContainer;
+	class World;
 }
 
 namespace nox::dev::net
@@ -89,8 +89,8 @@ namespace nox::dev::editor_remote
 		void	Init(nox::dev::net::SocketScheduler& socket_scheduler);
 
 		/// @brief		main threadから呼び出される更新処理。受信済みのQuery / Responseを実行する
-		/// @param services	QueryのOnExecute()へ渡すServiceの取得元
-		void	Update(const nox::ServiceContainer& services);
+		/// @param world	Queryが使うServiceの取得元
+		void	Update(nox::World& world);
 		void	Terminate();
 
 		void	Shutdown();
@@ -99,7 +99,7 @@ namespace nox::dev::editor_remote
 		void	OnServerDisconnected([[maybe_unused]] const nox::dev::net::ConnectionContext& context);
 		/// @brief ソケットの監視スレッドから呼び出される。受信バッファへ積むだけで、実行はUpdateで行う
 		void	OnServerReceive();
-		void	UpdateReceive(const nox::ServiceContainer& services);
+		void	UpdateReceive(const nox::World& world);
 	public:
 		static constexpr PhaseInit kPhaseInit{ &EditorRemoteServer::Init };
 		static constexpr PhaseUpdate kPhaseUpdate{ &EditorRemoteServer::Update };

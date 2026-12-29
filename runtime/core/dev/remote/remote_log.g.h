@@ -27,7 +27,7 @@ namespace nox::dev::editor_remote
 		SendLog(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		void OnExecute()const;
+		static Handler GetExecuteHandler()noexcept;
 
 		inline LogLevel GetLevel()const noexcept
 		{
@@ -75,7 +75,6 @@ namespace nox::dev::editor_remote
 		std::u8string_view call_stack_ {};
 		std::u8string_view channel_ {};
 	};
-	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::SendLog>;
 
 }
 #endif	//	NOX_DEVELOP

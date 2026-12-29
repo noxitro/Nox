@@ -12,7 +12,7 @@
 #include	"editor_remote_query.h"
 #include	"net/dev_net_log_id.h"
 #include	"../node_descriptor.h"
-#include	"../service_container.h"
+#include	"../world.h"
 #include	"../log_service.h"
 #include	"../object.h"
 #include	"remote/remote_system.g.h"
@@ -117,15 +117,15 @@ void nox::dev::editor_remote::EditorRemoteServer::Terminate()
 	Shutdown();
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::Update(const nox::ServiceContainer& services)
+void	nox::dev::editor_remote::EditorRemoteServer::Update(nox::World& world)
 {
 	if (main_client_.socket.IsValid())
 	{
-		UpdateReceive(services);
+		UpdateReceive(world);
 	}
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(const nox::ServiceContainer& services)
+void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(const nox::World& world)
 {
 	if (reader_.GetReceivedSize() <= 0)
 	{
@@ -135,8 +135,8 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(const nox::Servi
 	//	どちらのバッファにも nox::Object の派生 (Query / Response) を配置構築するので、
 	//	nox::Object のアラインメント (alignas(16)) に揃える。std::max_align_t は x64 Windows では 8 しかなく、
 	//	MSVC はたまたま 16 に揃えるが ClangCL では 8 になり、応答の構築でアサートに掛かっていた。
-	alignas(alignof(nox::Object)) std::array<nox::uint8, 1024> entity_buffer{ 0 };
-	alignas(alignof(nox::Object)) std::array<nox::uint8, nox::dev::editor_remote::QueryBase::kResponseStorageSize> response_storage{ 0 };
+	alignas(alignof(nox::Object)) std::array<nox::uint8, nox::dev::editor_remote::QueryBase::kQueryStorageSize> entity_buffer;
+	alignas(alignof(nox::Object)) std::array<nox::uint8, nox::dev::editor_remote::QueryBase::kResponseStorageSize> response_storage;
 		std::array<nox::char8, 256> entity_name_buffer{};
 
     NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_reader_));
@@ -201,7 +201,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(const nox::Servi
 
 			//	レスポンス生成
 			{
-				nox::PlacementObject<nox::dev::editor_remote::Response> response = query.Execute(services, response_storage);
+				nox::PlacementObject<nox::dev::editor_remote::Response> response = query.Execute(world, response_storage);
 				if (response != nullptr)
 				{
                     NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_writer_));

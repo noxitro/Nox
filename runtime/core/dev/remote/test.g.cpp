@@ -26,7 +26,10 @@ void nox::dev::editor_remote::ConvertQuery::OnDeserialize(SocketStreamReader& re
 	reader.Read(path_);
 }
 
-void nox::dev::editor_remote::ConvertQuery::OnExecute([[maybe_unused]] nox::dev::editor_remote::ConvertResponse& response)const
+auto nox::dev::editor_remote::ConvertQuery::GetExecuteHandler()noexcept -> Handler
 {
+	return []([[maybe_unused]] nox::dev::editor_remote::ConvertResponse& response)
+	{
+	};
 }
 #endif	//	NOX_DEVELOP
