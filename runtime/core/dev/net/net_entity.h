@@ -7,11 +7,6 @@
 #include "dev_net_definition.h"
 #include "../../object.h"
 
-namespace nox::legacy
-{
-	class World;
-}
-
 namespace nox::dev::net
 {
 	std::expected<void, nox::dev::net::SocketIoError> ReceiveAll(

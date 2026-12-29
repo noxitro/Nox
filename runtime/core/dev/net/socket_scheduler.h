@@ -36,29 +36,10 @@ namespace nox::dev::net
 		void	UnregisterEntity(nox::dev::net::Client& entity);
 
 	private:
-		void	Initialize(nox::legacy::World& world);
-		void	Finalize(nox::legacy::World& world);
 
-		void	UpdateTask(nox::legacy::World& world);
 		void	DoConnectionServerClient();
-
-		std::span<const nox::SystemBase::PhaseRegister>	GetPhaseRegisterList()const noexcept override;
 	public:
-		static constexpr SystemPhaseInit k_phase_init{
-			&SocketScheduler::Initialize,
-			NOX_U8_NAMEOF_FUNCTION(&SocketScheduler::Initialize)
-		};
-
-		static constexpr SystemPhaseUpdate k_phase_socket_update{
-			&SocketScheduler::UpdateTask,
-			NOX_U8_NAMEOF_FUNCTION(&SocketScheduler::UpdateTask)
-		};
-
-		static constexpr SystemPhaseTerminate k_phase_terminate{
-			&SocketScheduler::Finalize,
-			NOX_U8_NAMEOF_FUNCTION(&SocketScheduler::Finalize)
-		};
-
+		
 	private:
 		nox::Vector<std::reference_wrapper<Server>>	server_list_;
 		nox::Vector<std::tuple<std::reference_wrapper<Server>, bool>> pending_server_list_;

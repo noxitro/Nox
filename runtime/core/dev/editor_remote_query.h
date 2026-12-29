@@ -19,18 +19,29 @@ namespace nox::dev::editor_remote
 	struct IRecvOnlyQueryTag {};
 
 	class Response;
-	class Query : public nox::dev::editor_remote::EditorRemoteEntity
+	class QueryBase : public nox::dev::editor_remote::EditorRemoteEntity
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::Query, nox::dev::editor_remote::EditorRemoteEntity);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::QueryBase, nox::dev::editor_remote::EditorRemoteEntity);
 	public:
-		inline constexpr Query()noexcept {}
-		inline constexpr ~Query() override {}
+		inline constexpr QueryBase()noexcept {}
+		inline constexpr ~QueryBase() override {}	
 
-		/// @brief Queryを受信した時に実行される
-		/// @param world ワールドインスタンス
-		/// @param buffer Responseを作成するためのバッファ　配置newを使用してResponseを作成すること
-		/// @return 
-		inline constexpr virtual nox::PlacementObject<Response> Execute(nox::legacy::World&, [[maybe_unused]] std::span<nox::uint8> buffer)const { return nullptr; }
+		virtual void Execute()const = 0;
 	};
+
+	/// @brief 継承先でOnExecuteを実装すると呼ばれる
+	/// @tparam T 
+	template<class T>
+	class Query : public nox::dev::editor_remote::QueryBase
+	{
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::Query, nox::dev::editor_remote::QueryBase);
+	public:
+
+		inline void Execute()const override final
+		{
+			//	T::OnExecute()の引数を解析して実行する
+		}
+	};
+
 }
 #endif // NOX_DEVELOP

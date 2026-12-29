@@ -173,10 +173,6 @@
       <SubType>
       </SubType>
     </ClInclude>
-    <ClInclude Include="archetype.h">
-      <SubType>
-      </SubType>
-    </ClInclude>
     <ClInclude Include="entity_access_legacy.h">
       <SubType>
       </SubType>
@@ -473,10 +469,6 @@
       </SubType>
     </ClCompile>
     <ClCompile Include="entity.cpp">
-      <SubType>
-      </SubType>
-    </ClCompile>
-    <ClCompile Include="archetype.cpp">
       <SubType>
       </SubType>
     </ClCompile>

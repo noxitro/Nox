@@ -78,6 +78,7 @@ namespace nox::detail::updater_graph
 {
 	enum class NodeTrigger : nox::uint8
 	{
+		/// @brief 毎フレーム実行
 		Update,
 		Add,
 		Remove,

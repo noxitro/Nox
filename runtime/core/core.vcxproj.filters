@@ -177,9 +177,6 @@
     <ClInclude Include="entity_access_legacy.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="archetype.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
     <ClInclude Include="entity_query_legacy.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
@@ -279,9 +276,6 @@
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="component_type.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="archetype.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="entity_system.cpp">

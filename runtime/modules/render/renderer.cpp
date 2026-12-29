@@ -7,38 +7,59 @@
 #include	"renderer.h"
 
 #include	"render_device.h"
-#include	"detail/render_device_factory.h"
+#include	"definition.h"
+
+#if NOX_RENDER_DX12
+#include	"detail/device_dx12.h"
+#endif // NOX_RENDER_DX12
 
 namespace nox::render
 {
-	
+	namespace
+	{
+		using Device =
+#if NOX_RENDER_DX12
+			nox::render::detail::DeviceDX12;
+#else
+			void;
+#endif // NOX_RENDER_DX12
+	}
+}
+
+template<>
+inline nox::render::Device& nox::render::Renderer::Device()const noexcept
+{
+	return *static_cast<nox::render::Device*>(device_);
 }
 
 nox::render::Renderer::Renderer():
-	render_device_(nox::render::detail::CreateRenderDevice())
+	device_(new nox::render::Device())
 {
 }
 
 nox::render::Renderer::~Renderer()
 {
-	delete render_device_;
-	render_device_ = nullptr;
+	delete device_;
 }
 
-inline constexpr nox::render::RenderDevice& nox::render::Renderer::GetDevice()const noexcept
-{
-	return *render_device_;
-}
-
-void nox::render::Renderer::Init(nox::legacy::World& world)
+void nox::render::Renderer::Init()
 {
 }
 
-void nox::render::Renderer::Update(nox::legacy::World& world)
+void nox::render::Renderer::Update()
 {
 }
 
-void nox::render::Renderer::Terminate(nox::legacy::World& world)
+void nox::render::Renderer::Terminate()
 {
 
+}
+
+const nox::NodeDescriptor& nox::render::Renderer::GetNodeDescriptor()noexcept
+{
+	return node_descriptor_v<
+		Register<kPhaseInit>,
+		Register<kPhaseUpdate>,
+		Register<kPhaseTerminate>
+	>;
 }

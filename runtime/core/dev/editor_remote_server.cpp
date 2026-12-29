@@ -59,7 +59,7 @@ nox::dev::editor_remote::EditorRemoteServer::~EditorRemoteServer()
 	impl_ = nullptr;
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::SendQuery(nox::dev::editor_remote::Query& query, std::function<void(const nox::dev::editor_remote::Response&)> callback)
+void	nox::dev::editor_remote::EditorRemoteServer::SendQuery(nox::dev::editor_remote::QueryBase& query, std::function<void(const nox::dev::editor_remote::Response&)> callback)
 {
 	const nox::uint32 query_id = nox::atomic::Increment(query_id_counter_);
 
@@ -86,23 +86,6 @@ void	nox::dev::editor_remote::EditorRemoteServer::SendBuffer(std::span<const nox
 	}
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::Start(nox::legacy::World& world)
-{
-    const bool started = server_.Startup(nox::dev::net::Server::InitializeContext{
-		.max_connection = 1,
-		.port = 86,
-		});
-
-	if (started && socket_scheduler_ == nullptr)
-	{
-		socket_scheduler_ = world.FindSystem<nox::dev::net::SocketScheduler>();
-		NOX_ASSERT(socket_scheduler_ != nullptr, u"SocketSchedulerが登録されていません");
-		if (socket_scheduler_ != nullptr)
-		{
-			socket_scheduler_->RegisterEntity(server_);
-		}
-	}
-}
 
 void nox::dev::editor_remote::EditorRemoteServer::Shutdown()
 {
@@ -158,7 +141,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 		}
 
 		const nox::reflection::ClassInfo*const class_info = nox::reflection::FindClassInfo(entity_full_name);
-		NOX_ASSERT(class_info != nullptr, u"不明なEntity:{0}", entity_full_name);
+		NOX_ASSERT(class_info != nullptr, u8"不明なEntity:{0}", entity_full_name);
 
 		bool is_heap_entity = false;
 		nox::dev::editor_remote::EditorRemoteEntity* entity = static_cast<nox::dev::editor_remote::EditorRemoteEntity*>(class_info->GetType().CreateObject(entity_buffer));
@@ -167,7 +150,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 			entity = static_cast<nox::dev::editor_remote::EditorRemoteEntity*>(class_info->GetType().CreateObject());
 			is_heap_entity = true;
 		}
-		NOX_ASSERT(entity != nullptr, u"EditorIpcEntityの生成に失敗:{0}", entity_full_name);
+		NOX_ASSERT(entity != nullptr, u8"EditorIpcEntityの生成に失敗:{0}", entity_full_name);
 
 		NOX_LOCAL_SCOPE(nox::util::ScopeExit([entity, is_heap_entity]() {
 			if (is_heap_entity)
@@ -214,7 +197,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 		}
 		else
 		{
-			NOX_ASSERT(false, u"不明な型:{0}", entity_full_name);
+			NOX_ASSERT(false, u8"不明な型:{0}", entity_full_name);
 		}
 	}
 }
