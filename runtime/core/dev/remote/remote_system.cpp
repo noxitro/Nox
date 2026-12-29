@@ -4,7 +4,6 @@
 #include	"pch.h"
 #if NOX_DEVELOP
 #include	"remote_system.g.h"
-#include	"../../world_legacy.h"
 #include	"../../attribute_dev_common.h"
 #include	"../../component.h"
 #include	"../../scene_manager.h"
@@ -49,29 +48,23 @@ namespace
 	}
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::AssetConvertQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::AssetConvertQuery::OnExecute()const
 {
-	return nullptr;
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::GetMainSceneView::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::GetMainSceneView::OnExecute(nox::SceneManager& scene_manager, nox::dev::editor_remote::SceneViewInfo& response)const
 {
-	auto scene_view_info = nox::PlacementObject<nox::dev::editor_remote::SceneViewInfo>::Construct(storage);
-	nox::SceneManager& scene_manager = world.GetSystem<nox::SceneManager>();
 	auto& scene_view = scene_manager.GetMainSceneView();
 	auto window_handle = scene_view.GetWindow().GetNativeHandle();
 
-	scene_view_info->SetMainWindowHandle(reinterpret_cast<nox::intptr>(window_handle));
-	return scene_view_info;
+	response.SetMainWindowHandle(reinterpret_cast<nox::intptr>(window_handle));
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::SyncQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::SyncQuery::OnExecute(nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::SyncResponse& response)const
 {
-	nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
 	const nox::int64 remote_instance_id = GetRemoteInstanceId();
 	NOX_ASSERT(remote_instance_id > 0, u8"Editor owned remote instance id must be positive. id:{0}", remote_instance_id);
-	auto response = nox::PlacementObject<nox::dev::editor_remote::SyncResponse>::Construct(storage);
-	response->SetRemoteInstanceId(remote_instance_id);
+	response.SetRemoteInstanceId(remote_instance_id);
 
 	if (nox::Object* const registered_object = server.FindRemoteInstance(remote_instance_id))
 	{
@@ -80,17 +73,17 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 		if (managed_object != nullptr)
 		{
 			nox::dev::editor_remote::SetPropertiesFromBytes(GetPropertyByteBuffer(), *managed_object);
-			response->SetApplied(true);
+			response.SetApplied(true);
 		}
-		return response;
+		return;
 	}
 
 	const nox::reflection::ClassInfo* const class_info = nox::reflection::FindClassInfo(GetFqn());
 	NOX_ASSERT(class_info != nullptr, u8"SyncQuery unknown type: {0}", GetFqn());
 	if (class_info == nullptr)
 	{
-		response->SetApplied(false);
-		return response;
+		response.SetApplied(false);
+		return;
 	}
 
 	nox::IntrusivePtr<nox::Object> object;
@@ -110,8 +103,8 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 
 	if (object == nullptr)
 	{
-		response->SetApplied(false);
-		return response;
+		response.SetApplied(false);
+		return;
 	}
 
 	/*if (nox::Node* const node = nox::reflection::AsCast<nox::Node*>(object.Get()))
@@ -121,11 +114,10 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 
 	nox::dev::editor_remote::SetPropertiesFromBytes(GetPropertyByteBuffer(), *object.Get());
 	server.RegisterEditorOwnedRemoteInstance(*object.Get(), remote_instance_id);
-	response->SetApplied(true);
-	return response;
+	response.SetApplied(true);
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::AddEntityNodeQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::AddEntityNodeQuery::OnExecute()const
 {
 	//nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
 	//nox::SceneNode& main_scene = world.GetSystem<nox::SceneManager>().GetMainScene();
@@ -165,10 +157,9 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 	//main_scene.AddEntity(*entity_node, parent);
 	//response->SetAttached(true);
 	//return response;
-	return {};
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::AddComponentQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::AddComponentQuery::OnExecute()const
 {
 	/*nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
 	const nox::int64 remote_instance_id = GetRemoteInstanceId();
@@ -219,10 +210,9 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 	nox::dev::editor_remote::SetPropertiesFromBytes(GetPropertyByteBuffer(), *component);
 	response->SetAdded(component->IsValid());
 	return response;*/
-	return {};
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::DestroyEntityNodeQuery::Execute(nox::legacy::World& world, std::span<nox::uint8>)const
+void nox::dev::editor_remote::DestroyEntityNodeQuery::OnExecute()const
 {
 	/*nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
 	nox::Object* const object = server.FindRemoteInstance(GetRemoteInstanceId());
@@ -242,49 +232,43 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 	world.GetSystem<nox::SceneManager>().GetMainScene().RemoveEntity(*entity_node);
 	server.UnregisterRemoteInstance(GetRemoteInstanceId());
 	return nullptr;*/
-	return {};
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::AutoSyncQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::AutoSyncQuery::OnExecute(const nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::AutoSyncResponse& response)const
 {
-	nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
-	auto response = nox::PlacementObject<nox::dev::editor_remote::AutoSyncResponse>::Construct(storage);
-	response->SetRemoteInstanceId(GetRemoteInstanceId());
+	response.SetRemoteInstanceId(GetRemoteInstanceId());
 
 	nox::Object* const object = server.FindRemoteInstance(GetRemoteInstanceId());
 	nox::Object* const managed_object = object != nullptr ? static_cast<nox::Object*>(object) : nullptr;
 	if (managed_object == nullptr)
 	{
-		response->SetExists(false);
-		return response;
+		response.SetExists(false);
+		return;
 	}
 
 	std::array<nox::uint8, 2048> property_byte_buffer{};
 	(void)nox::dev::editor_remote::GetPropertiesBytes(property_byte_buffer, *managed_object);
-	response->SetExists(true);
-	response->SetPropertyByteBuffer(property_byte_buffer);
-	return response;
+	response.SetExists(true);
+	response.SetPropertyByteBuffer(property_byte_buffer);
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::InvokeRuntimeActionQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::InvokeRuntimeActionQuery::OnExecute(const nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::InvokeRuntimeActionResponse& response)const
 {
-	nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
-	auto response = nox::PlacementObject<nox::dev::editor_remote::InvokeRuntimeActionResponse>::Construct(storage);
-	response->SetRemoteInstanceId(GetRemoteInstanceId());
+	response.SetRemoteInstanceId(GetRemoteInstanceId());
 
 	nox::Object* const object = server.FindRemoteInstance(GetRemoteInstanceId());
 	if (object == nullptr)
 	{
-		response->SetInvoked(false);
-		return response;
+		response.SetInvoked(false);
+		return;
 	}
 
 	const nox::reflection::ClassInfo* const class_info = nox::reflection::FindClassInfo(object->GetType());
 	NOX_ASSERT(class_info != nullptr, u8"Action invoke target type is not registered. id:{0}", GetRemoteInstanceId());
 	if (class_info == nullptr)
 	{
-		response->SetInvoked(false);
-		return response;
+		response.SetInvoked(false);
+		return;
 	}
 
 	for (const nox::reflection::FunctionInfo& function_info : class_info->GetFunctionList())
@@ -298,8 +282,8 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 			function_info.IsNoReturn() == false)
 		{
 			NOX_ASSERT(false, u8"Invalid inspector action function: {0}", GetFunctionFullName());
-			response->SetInvoked(false);
-			return response;
+			response.SetInvoked(false);
+			return;
 		}
 
 		std::optional<std::monostate> invoke_result;
@@ -312,29 +296,22 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 			std::array<void*, 1> args = { object };
 			invoke_result = static_cast<const nox::reflection::detail::FunctionInfoImpl<void>&>(function_info).InvokeImpl(args);
 		}
-		response->SetInvoked(invoke_result.has_value());
-		return response;
+		response.SetInvoked(invoke_result.has_value());
+		return;
 	}
 
 	NOX_ASSERT(false, u8"Inspector action function was not found: {0}", GetFunctionFullName());
-	response->SetInvoked(false);
-	return response;
+	response.SetInvoked(false);
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::GetRuntimeDependencyGraphQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::GetRuntimeDependencyGraphQuery::OnExecute(nox::dev::editor_remote::RuntimeDependencyGraphResponse& response)const
 {
-	auto response = nox::PlacementObject<nox::dev::editor_remote::RuntimeDependencyGraphResponse>::Construct(storage);
-#if !NOX_MASTER
-	response->SetGraphText(world.BuildRuntimeDependencyGraphText());
-#endif // !NOX_MASTER
-	return response;
+	//	TODO: 新しい nox::UpdaterGraph の中身ができたら、そこから組み立てる
+	response.SetGraphText(u8"");
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery::OnExecute(const nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::RemoteInstanceSnapshotResponse& response)const
 {
-	auto response = nox::PlacementObject<nox::dev::editor_remote::RemoteInstanceSnapshotResponse>::Construct(storage);
-	nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
-
 	std::u8string text;
 	text.reserve(3072);
 	std::array<char, 512> line{};
@@ -358,14 +335,11 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 			}
 		});
 
-	response->SetSnapshotText(text);
-	return response;
+	response.SetSnapshotText(text);
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery::Execute(nox::legacy::World&, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery::OnExecute(nox::dev::editor_remote::MemoryProfilerSnapshotResponse& response)const
 {
-	auto response = nox::PlacementObject<nox::dev::editor_remote::MemoryProfilerSnapshotResponse>::Construct(storage);
-
 	std::u8string allocation_text;
 	allocation_text.reserve(3072);
 	std::array<char, 512> line{};
@@ -426,13 +400,11 @@ nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote:
 	AppendAscii(text, line.data(), summary_length);
 	text += allocation_text;
 
-	response->SetSnapshotText(text);
-	return response;
+	response.SetSnapshotText(text);
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response>	nox::dev::editor_remote::EndSyncQuery::Execute(nox::legacy::World& world, std::span<nox::uint8> storage)const
+void nox::dev::editor_remote::EndSyncQuery::OnExecute()const
 {
-	return nullptr;
 }
 
 #endif // NOX_DEVELOP

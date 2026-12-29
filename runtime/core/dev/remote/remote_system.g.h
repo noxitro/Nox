@@ -9,17 +9,29 @@
 #include	"../editor_remote_query.h"
 #include	"../editor_remote_response.h"
 
+// forward declaration for OnExecute arguments
+namespace nox { class SceneManager; }
+namespace nox::dev::editor_remote { class SceneViewInfo; }
+namespace nox::dev::editor_remote { class EditorRemoteServer; }
+namespace nox::dev::editor_remote { class SyncResponse; }
+namespace nox::dev::editor_remote { class AutoSyncResponse; }
+namespace nox::dev::editor_remote { class InvokeRuntimeActionResponse; }
+namespace nox::dev::editor_remote { class RuntimeDependencyGraphResponse; }
+namespace nox::dev::editor_remote { class RemoteInstanceSnapshotResponse; }
+namespace nox::dev::editor_remote { class MemoryProfilerSnapshotResponse; }
+// end forward declaration
+
 namespace nox::dev::editor_remote
 {
 	/// @brief リソースコンバートリクエスト
-	class AssetConvertQuery final : public nox::dev::editor_remote::Query
+	class AssetConvertQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::AssetConvertQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AssetConvertQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AssetConvertQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::AssetConvertQuery>);
 	public:
 		AssetConvertQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute()const;
 
 		inline std::u8string_view GetUri()const noexcept
 		{
@@ -34,17 +46,19 @@ namespace nox::dev::editor_remote
 	private:
 		nox::U8FixedString<256> uri_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AssetConvertQuery>;
 
 	/// @brief MainSceneViewを取得する
-	class GetMainSceneView final : public nox::dev::editor_remote::Query
+	class GetMainSceneView final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMainSceneView>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetMainSceneView, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetMainSceneView, nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMainSceneView>);
 	public:
 		GetMainSceneView()noexcept{}
 		inline constexpr void OnSerialize(nox::dev::editor_remote::SocketStreamWriter&)override {}
 		inline constexpr void OnDeserialize(nox::dev::editor_remote::SocketStreamReader&)override {}
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(nox::SceneManager& scene_manager, nox::dev::editor_remote::SceneViewInfo& response)const;
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMainSceneView>;
 
 	/// @brief SceneView情報
 	class SceneViewInfo final : public nox::dev::editor_remote::Response
@@ -70,14 +84,14 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief nox::Objectの同期Query
-	class SyncQuery final : public nox::dev::editor_remote::Query
+	class SyncQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::SyncQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::SyncQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::SyncQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::SyncQuery>);
 	public:
 		SyncQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::SyncResponse& response)const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -114,6 +128,7 @@ namespace nox::dev::editor_remote
 		nox::U8FixedString<512> fqn_ {};
 		std::array<nox::uint8, 2048> property_byte_buffer_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::SyncQuery>;
 
 	/// @brief nox::Objectの同期結果
 	class SyncResponse final : public nox::dev::editor_remote::Response
@@ -150,14 +165,14 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief Hierarchy EntityNode追加Query
-	class AddEntityNodeQuery final : public nox::dev::editor_remote::Query
+	class AddEntityNodeQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::AddEntityNodeQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AddEntityNodeQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AddEntityNodeQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::AddEntityNodeQuery>);
 	public:
 		AddEntityNodeQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute()const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -194,6 +209,7 @@ namespace nox::dev::editor_remote
 		nox::int64 parent_remote_instance_id_ {};
 		nox::U8FixedString<256> name_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AddEntityNodeQuery>;
 
 	/// @brief Hierarchy EntityNode追加Response
 	class AddEntityNodeResponse final : public nox::dev::editor_remote::Response
@@ -241,14 +257,14 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief Hierarchy Component追加Query
-	class AddComponentQuery final : public nox::dev::editor_remote::Query
+	class AddComponentQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::AddComponentQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AddComponentQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AddComponentQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::AddComponentQuery>);
 	public:
 		AddComponentQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute()const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -296,6 +312,7 @@ namespace nox::dev::editor_remote
 		nox::U8FixedString<512> component_type_fqn_ {};
 		std::array<nox::uint8, 2048> property_byte_buffer_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AddComponentQuery>;
 
 	/// @brief Hierarchy Component追加Response
 	class AddComponentResponse final : public nox::dev::editor_remote::Response
@@ -343,14 +360,14 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief Hierarchy EntityNode破棄Query
-	class DestroyEntityNodeQuery final : public nox::dev::editor_remote::Query
+	class DestroyEntityNodeQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::DestroyEntityNodeQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::DestroyEntityNodeQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::DestroyEntityNodeQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::DestroyEntityNodeQuery>);
 	public:
 		DestroyEntityNodeQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute()const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -365,16 +382,17 @@ namespace nox::dev::editor_remote
 	private:
 		nox::int64 remote_instance_id_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::DestroyEntityNodeQuery>;
 
 	/// @brief Inspector Auto-Sync Query
-	class AutoSyncQuery final : public nox::dev::editor_remote::Query
+	class AutoSyncQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::AutoSyncQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AutoSyncQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::AutoSyncQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::AutoSyncQuery>);
 	public:
 		AutoSyncQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(const nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::AutoSyncResponse& response)const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -389,6 +407,7 @@ namespace nox::dev::editor_remote
 	private:
 		nox::int64 remote_instance_id_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::AutoSyncQuery>;
 
 	/// @brief Inspector Auto-Sync Response
 	class AutoSyncResponse final : public nox::dev::editor_remote::Response
@@ -436,14 +455,14 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief Inspector Action関数実行Query
-	class InvokeRuntimeActionQuery final : public nox::dev::editor_remote::Query
+	class InvokeRuntimeActionQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::InvokeRuntimeActionQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::InvokeRuntimeActionQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::InvokeRuntimeActionQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::InvokeRuntimeActionQuery>);
 	public:
 		InvokeRuntimeActionQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(const nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::InvokeRuntimeActionResponse& response)const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -469,6 +488,7 @@ namespace nox::dev::editor_remote
 		nox::int64 remote_instance_id_ {};
 		nox::U8FixedString<512> function_full_name_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::InvokeRuntimeActionQuery>;
 
 	/// @brief Inspector Action関数実行Response
 	class InvokeRuntimeActionResponse final : public nox::dev::editor_remote::Response
@@ -505,15 +525,16 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief Runtime依存グラフ取得Query
-	class GetRuntimeDependencyGraphQuery final : public nox::dev::editor_remote::Query
+	class GetRuntimeDependencyGraphQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRuntimeDependencyGraphQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetRuntimeDependencyGraphQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetRuntimeDependencyGraphQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRuntimeDependencyGraphQuery>);
 	public:
 		GetRuntimeDependencyGraphQuery()noexcept{}
 		inline constexpr void OnSerialize(nox::dev::editor_remote::SocketStreamWriter&)override {}
 		inline constexpr void OnDeserialize(nox::dev::editor_remote::SocketStreamReader&)override {}
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(nox::dev::editor_remote::RuntimeDependencyGraphResponse& response)const;
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRuntimeDependencyGraphQuery>;
 
 	/// @brief Runtime依存グラフ取得Response
 	class RuntimeDependencyGraphResponse final : public nox::dev::editor_remote::Response
@@ -539,15 +560,16 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief RemoteInstance管理状態取得Query
-	class GetRemoteInstanceSnapshotQuery final : public nox::dev::editor_remote::Query
+	class GetRemoteInstanceSnapshotQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery>);
 	public:
 		GetRemoteInstanceSnapshotQuery()noexcept{}
 		inline constexpr void OnSerialize(nox::dev::editor_remote::SocketStreamWriter&)override {}
 		inline constexpr void OnDeserialize(nox::dev::editor_remote::SocketStreamReader&)override {}
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(const nox::dev::editor_remote::EditorRemoteServer& server, nox::dev::editor_remote::RemoteInstanceSnapshotResponse& response)const;
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetRemoteInstanceSnapshotQuery>;
 
 	/// @brief RemoteInstance管理状態取得Response
 	class RemoteInstanceSnapshotResponse final : public nox::dev::editor_remote::Response
@@ -573,15 +595,16 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief MemoryProfilerスナップショット取得Query
-	class GetMemoryProfilerSnapshotQuery final : public nox::dev::editor_remote::Query
+	class GetMemoryProfilerSnapshotQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery>);
 	public:
 		GetMemoryProfilerSnapshotQuery()noexcept{}
 		inline constexpr void OnSerialize(nox::dev::editor_remote::SocketStreamWriter&)override {}
 		inline constexpr void OnDeserialize(nox::dev::editor_remote::SocketStreamReader&)override {}
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute(nox::dev::editor_remote::MemoryProfilerSnapshotResponse& response)const;
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::GetMemoryProfilerSnapshotQuery>;
 
 	/// @brief MemoryProfilerスナップショット取得Response
 	class MemoryProfilerSnapshotResponse final : public nox::dev::editor_remote::Response
@@ -607,14 +630,13 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief Runtime側RemoteObject破棄通知Query
-	class RuntimeObjectDestroyedQuery final : public nox::dev::editor_remote::Query
+	class RuntimeObjectDestroyedQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::RuntimeObjectDestroyedQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::RuntimeObjectDestroyedQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::RuntimeObjectDestroyedQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::RuntimeObjectDestroyedQuery>);
 	public:
 		RuntimeObjectDestroyedQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		inline constexpr nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8>)const override { return nullptr; }
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -631,14 +653,14 @@ namespace nox::dev::editor_remote
 	};
 
 	/// @brief nox::Objectの同期完了通知Query
-	class EndSyncQuery final : public nox::dev::editor_remote::Query
+	class EndSyncQuery final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::EndSyncQuery>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::EndSyncQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::EndSyncQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::EndSyncQuery>);
 	public:
 		EndSyncQuery(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute()const;
 
 		inline nox::int64 GetRemoteInstanceId()const noexcept
 		{
@@ -653,6 +675,7 @@ namespace nox::dev::editor_remote
 	private:
 		nox::int64 remote_instance_id_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::EndSyncQuery>;
 
 }
 #endif	//	NOX_DEVELOP

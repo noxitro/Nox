@@ -11,9 +11,17 @@
 
 namespace nox::dev::editor_remote
 {
-	class ConvertQuery : public nox::dev::editor_remote::Query
+	class ConvertResponse : public nox::dev::editor_remote::Response
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::ConvertQuery, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::ConvertResponse, nox::dev::editor_remote::Response);
+	public:
+		inline constexpr void OnSerialize(SocketStreamWriter&)override {}
+		inline constexpr void OnDeserialize(SocketStreamReader&)override {}
+	};
+
+	class ConvertQuery : public nox::dev::editor_remote::Query<nox::dev::editor_remote::ConvertQuery>
+	{
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::ConvertQuery, nox::dev::editor_remote::Query<nox::dev::editor_remote::ConvertQuery>);
 	public:
 		inline constexpr ConvertQuery() {}
 		void OnSerialize(SocketStreamWriter&)override;
@@ -23,19 +31,9 @@ namespace nox::dev::editor_remote
 			path_ = s;
 		}
 
-		nox::PlacementObject<Response> Execute(nox::legacy::World&, std::span<nox::uint8> buffer)const override;
+		void OnExecute(nox::dev::editor_remote::ConvertResponse& response)const;
 	private:
 		nox::BasicFixedString<nox::char8, 256> path_;
-	};
-
-	class ConvertResponse : public nox::dev::editor_remote::Response
-	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::ConvertResponse, nox::dev::editor_remote::Response);
-	public:
-		inline constexpr void OnSerialize(SocketStreamWriter&)override {}
-		inline constexpr void OnDeserialize(SocketStreamReader&)override {}
-	
-	private:
 	};
 }
 #endif // NOX_DEVELOP

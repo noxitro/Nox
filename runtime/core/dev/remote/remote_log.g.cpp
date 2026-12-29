@@ -21,4 +21,5 @@ void nox::dev::editor_remote::SendLog::OnDeserialize(nox::dev::editor_remote::So
 {
 	NOX_ASSERT(false, u8"送信専用Queryです");
 }
+template class nox::dev::editor_remote::Query<nox::dev::editor_remote::SendLog>;
 #endif	//	NOX_DEVELOP

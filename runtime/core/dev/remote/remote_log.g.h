@@ -12,9 +12,9 @@
 namespace nox::dev::editor_remote
 {
 	/// @brief ログ送信
-	class SendLog final : public nox::dev::editor_remote::Query
+	class SendLog final : public nox::dev::editor_remote::Query<nox::dev::editor_remote::SendLog>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::SendLog, nox::dev::editor_remote::Query);
+		NOX_DECLARE_OBJECT(nox::dev::editor_remote::SendLog, nox::dev::editor_remote::Query<nox::dev::editor_remote::SendLog>);
 	public:
 		enum class LogLevel : nox::uint8
 		{
@@ -27,7 +27,7 @@ namespace nox::dev::editor_remote
 		SendLog(){}
 		void OnSerialize(nox::dev::editor_remote::SocketStreamWriter& writer)override;
 		void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;
-		nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;
+		void OnExecute()const;
 
 		inline LogLevel GetLevel()const noexcept
 		{
@@ -75,6 +75,7 @@ namespace nox::dev::editor_remote
 		std::u8string_view call_stack_ {};
 		std::u8string_view channel_ {};
 	};
+	extern template class nox::dev::editor_remote::Query<nox::dev::editor_remote::SendLog>;
 
 }
 #endif	//	NOX_DEVELOP
