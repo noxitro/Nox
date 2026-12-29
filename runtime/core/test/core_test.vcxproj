@@ -33,6 +33,7 @@
     <ClCompile Include="world_service_test.cpp" />
     <ClCompile Include="world_entity_test.cpp" />
     <ClCompile Include="world_system_test.cpp" />
+    <ClCompile Include="world_random_test.cpp" />
     <ClCompile Include="updater_graph_order_test.cpp" />
     <ClCompile Include="editor_remote_query_test.cpp" />
     <ClCompile Include="main.cpp" />
