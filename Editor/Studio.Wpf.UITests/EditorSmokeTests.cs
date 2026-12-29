@@ -428,6 +428,64 @@ public sealed class EditorSmokeTests
 	}
 
 	/// <summary>
+	/// 診断ビューの自動更新 (Runtime へ 1 秒ごとに Query を送るタイマー) が、
+	/// AutoRefresh が有効で、View が見えていて、破棄されていない間だけ動くことを確かめる。
+	/// </summary>
+	/// <remarks>
+	/// 閉じたドキュメントや裏に回ったタブで送り続けないための約束。View が見えた瞬間の取得 (Refresh) は
+	/// Runtime のセッションを読むので、ここでは AutoRefresh を切ってから見せて通らないようにする。
+	/// </remarks>
+	[Fact]
+	public void DiagnosticsAutoRefreshRunsOnlyWhileViewIsVisible()
+	{
+		using (Core.UI.ViewModels.MemoryProfilerViewModel memoryProfiler = new())
+		{
+			AssertRefreshTimerFollowsView(memoryProfiler, value => memoryProfiler.AutoRefresh = value);
+		}
+
+		using (Core.UI.ViewModels.RemoteInstanceManagerViewModel remoteInstances = new())
+		{
+			AssertRefreshTimerFollowsView(remoteInstances, value => remoteInstances.AutoRefresh = value);
+		}
+	}
+
+	private static void AssertRefreshTimerFollowsView<TViewModel>(TViewModel viewModel, Action<bool> setAutoRefresh)
+		where TViewModel : NoxUI.ViewModelBase, NoxUI.IViewVisibilityAware
+	{
+		FieldInfo timerField = typeof(TViewModel).GetField("_RefreshTimer", BindingFlags.NonPublic | BindingFlags.Instance)
+			?? throw new InvalidOperationException($"{typeof(TViewModel).FullName} に _RefreshTimer が無い。テストを実装に合わせること。");
+		System.Windows.Threading.DispatcherTimer timer = (System.Windows.Threading.DispatcherTimer)timerField.GetValue(viewModel)!;
+
+		// 作っただけでは送らない (View が見えるまで待つ)
+		Assert.False(timer.IsEnabled);
+
+		setAutoRefresh(false);
+		viewModel.OnViewVisibilityChanged(true);
+		Assert.False(timer.IsEnabled);
+
+		setAutoRefresh(true);
+		Assert.True(timer.IsEnabled);
+
+		// 裏に回った・閉じた
+		viewModel.OnViewVisibilityChanged(false);
+		Assert.False(timer.IsEnabled);
+
+		setAutoRefresh(false);
+		viewModel.OnViewVisibilityChanged(true);
+		setAutoRefresh(true);
+		Assert.True(timer.IsEnabled);
+
+		// 破棄した後は、見え直しても自動更新を入れ直しても動かない
+		viewModel.Dispose();
+		Assert.False(timer.IsEnabled);
+		viewModel.OnViewVisibilityChanged(false);
+		viewModel.OnViewVisibilityChanged(true);
+		setAutoRefresh(false);
+		setAutoRefresh(true);
+		Assert.False(timer.IsEnabled);
+	}
+
+	/// <summary>
 	/// Editor と runtime.exe が TCP で繋がり、往復が成立することを確かめる。
 	/// </summary>
 	/// <remarks>

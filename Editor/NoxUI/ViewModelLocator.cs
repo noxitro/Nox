@@ -17,6 +17,7 @@ namespace NoxUI;
 	///   例: Core.UI.Views.HierarchyView → Core.UI.ViewModels.HierarchyViewModel
 	/// 解決は <see cref="ServiceLocator.GetOrCreate"/> に委ねるので、DI に登録して
 	/// あればそれが、無ければコンストラクタ注入だけで新規生成される。
+	/// ViewModel が <see cref="IViewVisibilityAware"/> を実装していれば、View の表示状態の変化も知らせる。
 	/// </summary>
 	public static class ViewModelLocator
 	{
@@ -55,7 +56,26 @@ namespace NoxUI;
 				throw new InvalidOperationException($"{view.GetType().FullName} に対応する ViewModel が見つからない。規約 (Views→ViewModels、+ViewModel) を確認すること。");
 			}
 
-			view.DataContext = ServiceLocator.GetOrCreate(viewModelType);
+			object viewModel = ServiceLocator.GetOrCreate(viewModelType);
+			view.DataContext = viewModel;
+			if (viewModel is IViewVisibilityAware visibilityAware)
+			{
+				// 結線し直されたときに二重に購読しないよう、外してから付ける
+				view.IsVisibleChanged -= OnViewIsVisibleChanged;
+				view.IsVisibleChanged += OnViewIsVisibleChanged;
+				if (view.IsVisible)
+				{
+					visibilityAware.OnViewVisibilityChanged(true);
+				}
+			}
+		}
+
+		private static void OnViewIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+		{
+			if (sender is FrameworkElement { DataContext: IViewVisibilityAware visibilityAware })
+			{
+				visibilityAware.OnViewVisibilityChanged((bool)e.NewValue);
+			}
 		}
 
 		private static Type? ResolveViewModelType(Type viewType)
