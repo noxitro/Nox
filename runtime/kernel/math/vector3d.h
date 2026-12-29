@@ -27,7 +27,7 @@ namespace nox
 			_ValueType y;
 			_ValueType z;
 		private:
-			const _ValueType _padding = 0;
+			_ValueType _padding = 0;
 		public:
 			[[nodiscard]]	inline	static	constexpr	Vector3D<_ValueType>	Zero()noexcept { return Vector3D<_ValueType>(); }
 			[[nodiscard]]	inline	static	constexpr	Vector3D<_ValueType>	One()noexcept { return Vector3D<_ValueType>(1, 1, 1); }
@@ -48,8 +48,7 @@ namespace nox
 			[[nodiscard]]	constexpr explicit Vector3D(const _ValueType(&ary)[3])noexcept :
 				x(ary[0]), y(ary[1]), z(ary[2]) {}
 
-			[[nodiscard]]	constexpr	Vector3D(const Vector3D& _v)noexcept :
-				x(_v.x), y(_v.y), z(_v.z) {}
+			[[nodiscard]]	constexpr	Vector3D(const Vector3D&)noexcept = default;
 
 
 			//!<@brief	Vector2D<_ValueType>へのキャスト
@@ -78,7 +77,7 @@ namespace nox
 			//------------------------------------------------------
 			[[nodiscard]]	constexpr inline bool operator == (const Vector3D& _v) const noexcept { return x == _v.x && y == _v.y && z == _v.z; }
 
-			constexpr inline Vector3D& operator = (const Vector3D& _v)noexcept { x = _v.x; y = _v.y; z = _v.z; return *this; }
+			constexpr inline Vector3D& operator = (const Vector3D&)noexcept = default;
 			constexpr inline Vector3D& operator += (const Vector3D& _v)noexcept { x += _v.x; y += _v.y; z += _v.z; return *this; }
 			constexpr inline Vector3D& operator -= (const Vector3D& _v)noexcept { x -= _v.x; y -= _v.y; z -= _v.z; return *this; }
 			constexpr inline Vector3D& operator *= (_ValueType _v)noexcept { x *= _v; y *= _v; z *= _v; return *this; }
@@ -96,4 +95,7 @@ namespace nox
 
 	using Vec3 = nox::detail::Vector3D<nox::float_t>;
 	using Vec3d = nox::detail::Vector3D<nox::double_t>;
+
+	//	Componentの列として、memcpyで移せるようにしておく
+	static_assert(std::is_trivially_copyable_v<nox::Vec3>);
 }

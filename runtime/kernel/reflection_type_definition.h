@@ -119,6 +119,9 @@ namespace nox::reflection
 		Interface = 1 << 14,
 
 		TrivialCopyable = 1 << 15,
+
+		/// @brief 非staticのメンバ変数も仮想関数も持たない空のクラス
+		Empty = 1 << 16,
 	};
 
 	/// @brief アクセスレベル
