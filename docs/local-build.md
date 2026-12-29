@@ -17,13 +17,13 @@
 msbuild runtime\runtime.slnx /p:Configuration=Debug /p:Platform=x64 /p:PlatformToolset=v145 /p:CL_MPCount=4 /m:2 /low /nr:false /v:minimal /nologo
 ```
 
-テストのプロジェクトは `runtime.slnx` のビルドの後に、`.github/workflows/ci.yml` の Build test projects と同じ引数で建てる。並列数の引数は上と同じものを足す。
+テストのプロジェクトは `runtime.slnx` のビルドの後に、`runtime/kernel/test/README.md` の「コマンドラインでのビルド」の手順 (`.github/workflows/ci.yml` の Build test projects と同じ引数) で建てる。そのとき `-m` を外し、上の例の `/p:PlatformToolset=v145 /p:CL_MPCount=4 /m:2 /low /nr:false` を付ける。
 
 この範囲を超えるもの (全構成のビルド、ベンチマークの計測など) は、ユーザーが明示的に頼んだときだけ行う。
 
 ## ワークツリーでビルドする
 
-- `OutDir` は `$(SolutionDir)build\` なのでワークツリーごとに独立する。
+- `OutDir` / `IntDir` は `$(SolutionDir)build\` の下なのでワークツリーごとに独立する。
 - vcpkg は環境変数 `NOX_VCPKG_INSTALLED_DIR` でメインのチェックアウトのものを共有できる。
 - 生成器のバイナリ (`runtime/bin/`) は `.gitignore` 済みでワークツリーには無いので、ワークツリーで `startup.ps1` を実行して建てる。メインのチェックアウトからコピーすると、ワークツリー側のソースのほうが新しい扱いになり、ビルド時の鮮度検査 (`NoxCheckCodeGenerator`) で止まる。
 

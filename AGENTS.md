@@ -32,8 +32,8 @@
 - 落ちたらログ (`gh run view <run-id> --log-failed` など) を読み、直して push し直す。
 - runtime に効く入力が検証済みの run と同じ push (Editor だけの変更など) では、runtime の 6 構成のビルドとテストを飛ばし、キャッシュした `runtime.exe` と TypeDB で Editor と FlaUI だけを走らせる。判定は `ci.yml` の plan ジョブ。FlaUI だけ落ちて直すときは「Re-run all jobs」を使う。
 - 文書だけの変更 (`.md`・`docs/` など。除外の一覧は `ci.yml` の plan ジョブ) で、それ以外が CI gate まで通った run と同じなら、Windows のジョブを飛ばして CI gate だけ緑にする。File format の検査は走る。
-- 生成器 (`runtime/bin/source`) を変えた push では、Generator diff ジョブが変える前の生成器と同じソースを解析させ、生成物 (生成コードと RuntimeTypeDB) を 3 構成で比べる。差分があっても落ちず、警告とジョブの Summary に出る (全差分はアーティファクト `generator-diff-<構成>`)。意図した差分かを読んで確かめ、PR に書く。基準は main との分岐点。main にまだ入っていない PR の上に積んだときなどは、HEAD のコミットメッセージの最後の段落に `Generator-Diff-Base: <SHA 40 桁かブランチ名>` の行を書いて選ぶ。
-- ルールセットの必須チェックには `CI gate` を登録する。CI gate は plan / build / editor の結果を集約するジョブ。
+- 生成器 (`runtime/bin/source` と、それを建てる `startup.ps1`) を変えた push では、Generator diff ジョブが変える前の生成器と同じソースを解析させ、生成物 (生成コードと RuntimeTypeDB) を 3 構成で比べる。差分があっても落ちず、警告とジョブの Summary に出る (全差分はアーティファクト `generator-diff-<構成>`)。意図した差分かを読んで確かめ、PR に書く。基準は main との分岐点。main にまだ入っていない PR の上に積んだときなどは、HEAD のコミットメッセージの最後の段落に `Generator-Diff-Base: <SHA 40 桁かブランチ名>` の行を書いて選ぶ。
+- ルールセットの必須チェックには `CI gate` を登録する。CI gate は plan / build / editor / generator-diff の結果を集約するジョブ (generator-diff は走ったときだけ成功を求める)。
 - テストは `runtime/core/test/` と `runtime/kernel/test/` (GoogleTest)。reflection / delegate / 型システム / メモリ管理を重点に書く。
 - ベンチマークは `runtime/bench/`。1 op あたりの確保回数が予算 (`alloc_budget`) を超えると CI が落ちる。詳細は `runtime/bench/README.md`。
 - Editor の見た目や操作は UI テストで拾いきれないので、Windows 上で手動確認する。
@@ -43,6 +43,7 @@
 - CIビルド成功 (エラー 0)
 - 全テストが PASS
 - File format の検査が通る
+- Secret scan の検査が通る
 - `runtime.exe` がクラッシュせず起動・終了する (CI が全構成で確かめる)
 - `git status` に意図しない変更がない
 
@@ -71,15 +72,15 @@ ClangCL は必須ゲート。MSVC が見逃す非適合を実際に拾ってい�
 
 現在は Windows のみ実装済み (Linux / Android / macOS ではまだビルド・実行できない)。Runtime は Linux / Android / macOS への対応を予定しているので、Windows 専用を前提にした設計をしない。POSIX の API (BSD ソケット、pthread、ファイル記述子など) も共通の前提にせず、OS 固有の型やヘッダーは実装ファイルに閉じ込め、公開ヘッダーへ持ち込まない。OS の機能の初期化は、設定とメモリをアプリから渡せる形にする。
 
-配信やオンライン機能のプラットフォーム (Steam など) との連携は、OS の抽象化とは別の層 (`network` モジュールなど) で扱う。
+配信やオンライン機能のプラットフォーム (Steam など) との連携は、OS の抽象化とは別の層 (今は無い `network` モジュールなど。kernel の `network.h` はソケットの抽象化で、こちらとは別) で扱う。
 
-ビルドには Visual Studio (C++ ワークロード) と .NET SDK を使う。
+ビルドには Visual Studio (C++ ワークロード)、.NET SDK、vcpkg (manifest モード。依存はリポジトリ直下の `vcpkg.json`) を使う。
 
 ### Runtime (C++)
 
 `runtime/runtime.slnx`。
 
-- `PlatformToolset` / `CharacterSet` は `runtime/Directory.Build.props` で一括管理し、vcxproj には書かない (VS のプロパティページで変えると書き戻されるので、その行は消す)。
+- `PlatformToolset` / `CharacterSet` は `runtime/Directory.Build.props` で一括管理し、vcxproj には書かない (VS のプロパティページで変えると書き戻されるので、その行は消す)。`runtime/bin/source` の生成器とサンプルは例外で、vcxproj に書く。
 - `property_sheet/*.props` は `Microsoft.Cpp.props` の後に読まれるため、ツールセットを置いても切り替わらない。コンパイラ・リンカの設定はこちらに置く。
 
 ### ReflectionGenerator (C#)
@@ -90,7 +91,7 @@ C++ ビルドの前に、`runtime/bin/source` のコード生成器 (CustomTask�
 ./startup.ps1
 ```
 
-生成器のソースが配置済みのバイナリより新しいと、`reflection_generated` のビルドがエラー (`NoxCheckCodeGenerator`) で止まる。そのときは `startup.ps1` を実行し直す。
+生成器のソースが `startup.ps1` の最後の実行 (`runtime/bin/startup.stamp`) より新しいか、stamp が無いと、`reflection_generated` と `reflection_generated_test` のビルドがエラー (`NoxCheckCodeGenerator`) で止まる。そのときは `startup.ps1` を実行し直す。
 
 ### Editor (WPF)
 
@@ -130,7 +131,7 @@ AvalonDock は `Dirkster.AvalonDock` (名前空間 `AvalonDock`) を使う。Xce
 
 ### 他プロジェクトのヘッダのインクルード
 
-依存先のプロジェクト (kernel / reflection / core / render / sound など) は、C# のプロジェクト参照のように「参照したら全部見える」ものとして扱う。依存はファイル単位ではなくプロジェクト単位で管理する。各 module の作業者が、依存先のどのヘッダが要るかを都度意識しなくて済むようにするためと、依存先のプロジェクトが増えたときに、それを使う全ファイルへ include を書き足さずに済むようにするため。Google の「使うものを直接 include する」方針より優先する。
+依存先のプロジェクト (kernel / reflection / core / render / hid など) は、C# のプロジェクト参照のように「参照したら全部見える」ものとして扱う。依存はファイル単位ではなくプロジェクト単位で管理する。各 module の作業者が、依存先のどのヘッダが要るかを都度意識しなくて済むようにするためと、依存先のプロジェクトが増えたときに、それを使う全ファイルへ include を書き足さずに済むようにするため。Google の「使うものを直接 include する」方針より優先する。
 
 - 依存先は、その代表ヘッダ (`kernel/kernel.h`、`reflection/reflection.h`、`core/core.h` など) だけを、各プロジェクトの `pch.h` から include する。個別のヘッダ (`kernel/vector.h` など) やサブフォルダ (`kernel/memory/` など) は直接 include しない。代表ヘッダも `pch.h` 以外 (ヘッダや `.cpp`) からは include しない。
 - 依存先に、外から使いたいのに代表ヘッダに載っていないものがあれば、個別に include せず代表ヘッダへ足す。
@@ -176,21 +177,21 @@ AI エージェントとの開発で最大限の効果を発揮することを�
 - 人の操作を待つ処理 (ダイアログや入力待ち) を runtime に足さない。
 - ウィンドウや GPU が無いと動かない処理を core に足さない。
 - シミュレーションの結果を、実時間・種の決まらない乱数・スレッドの速さ・アドレスの並びに依存させない。
-- 操作や検証のための機能は `NOX_DEVELOP` の中に置き、Master に残さない。runtime に JSON の読み書きを入れない。
+- 操作や検証のための機能 (操作口・問い合わせ・録画・状態ハッシュ) は `NOX_DEVELOP` の中に置き、Master に残さない。無人実行の入口 (`--headless`・`--exit-after-frames`・終了コード) だけは、CI が Master でも動かすので全構成に置く。runtime に JSON の読み書きを入れない。
 
 ## Editor / Runtime の構成
 
 - Editor と Runtime は別プロセスで、TCP/IP で同期する。Runtime がクラッシュしても Editor の編集状態を壊さない設計を優先する。
 - 通信は共通のバイナリプロトコルに集約し、Query / Response と RemoteObject 同期を基本単位にする。
 - RemoteInstanceId は、Editor 側で作った RemoteObject が正、Runtime 側で作ったものが負。
-- Editor 上の RuntimeObject は Runtime インスタンスの仮想表現で、必要なときに `Sync` を明示的に呼んで Runtime 側へ実体化・同期する。
-- 自動同期・モニター同期は通信と CPU のコストが高いので、Inspector 表示中など必要な範囲に限る。連続フレーム中の不要な送信も避ける。
+- Editor 上の RuntimeObject は Runtime インスタンスの仮想表現で、必要なときに `Sync` を明示的に呼んで Runtime 側へ実体化・同期する (今は Runtime 側で実体化する処理が止まっていて、`SyncQuery` は `Applied=false` を返す)。
+- 自動で送り続ける同期 (Inspector の Auto-Sync、Memory Profiler などの Auto Refresh) は通信と CPU のコストが高いので、Inspector 表示中など必要な範囲に限る。連続フレーム中の不要な送信も避ける。
 
 ## ViewModel / コマンド規約
 
 - ViewModel の基底は `NoxUI.ViewModelBase`、コマンドは `NoxUI.ViewModelCommand`。ViewModel でない通知オブジェクト (サービス等) の基底は `NoxUI.ObservableBase`。
 - CommunityToolkit.Mvvm への依存は NoxUI に閉じ込め、他のプロジェクトから `CommunityToolkit.*` を直接参照しない。
-- DI は `Microsoft.Extensions.DependencyInjection`。登録は `App.ConfigureServices` と各 `Core.UI.EntryBase.RegisterTypes`、View と ViewModel の結線は `noxui:ViewModelLocator.AutoWireViewModel="True"` (規約: `Views.X` → `ViewModels.XViewModel`)。
+- DI は `Microsoft.Extensions.DependencyInjection`。登録は `App.ConfigureServices` と各 `Core.UI.EntryBase.RegisterTypes`、View と ViewModel の結線は `noxui:ViewModelLocator.AutoWireViewModel="True"` (規約: `Views.XView` → `ViewModels.XViewModel`。ViewModel は View と同じアセンブリに置く)。
 - `NoxUI.ServiceLocator` は XAML 生成の View と引数なしコンストラクタが要る場所だけで使う。コンストラクタ注入で済むところでは使わない。
 
 ## WPF テーマ適用規約
@@ -199,4 +200,4 @@ AI エージェントとの開発で最大限の効果を発揮することを�
 - 色は必ず `Nox.Brush.*` への `DynamicResource` で指定する (背景・境界線・前景色・ホバー・選択状態)。View / Control で色値 (`#RRGGBB` など) を直書きしたり `SolidColorBrush` を生成したりしない。ViewModel / code-behind でも `SystemColors.*Brush`・`Brushes.*`・`new SolidColorBrush(...)` で UI 色を返さない。
 - 例外: `Themes/*.xaml` などテーマ定義ファイルでの `Color` / `SolidColorBrush` リソース定義。
 - `ContextMenu` などポップアップ系は、ポップアップ側のリソーススコープで `SystemColors.*BrushKey` を明示的に上書きする (白いシステム既定色へ戻るのを防ぐ)。
-- `ToolTip` / `ComboBox` / `ContextMenu` / `MenuItem` / `TreeViewItem` など既定テンプレートに戻りやすいコントロールは、グローバルまたは既存のテーマスタイルを `BasedOn` で継承する。`MenuItem` を既定テンプレートのまま足さない。
+- `ToolTip` / `ComboBox` / `ContextMenu` / `MenuItem` / `TreeViewItem` など既定テンプレートに戻りやすいコントロールは、グローバルまたは既存のテーマスタイルを `BasedOn` で継承する。`MenuItem` はテーマの全体スタイル (色と余白を決める。テンプレートは WPF の既定のまま) を外して足さない。

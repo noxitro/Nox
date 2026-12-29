@@ -16,6 +16,7 @@
   - 新しい形で書いてあるのは `nox::systems::Camera` (`nox::EntitySystem`) と `nox::dev::entity_logics` の 2 つ (`nox::EntityLogic`) だけで、テストとベンチマークの System / Logic は `nox::legacy::EntitySystem` / `nox::legacy::EntityLogic` のまま。新しい形の型は、まだどこからも登録されない (生成器の購読 (`EntityTypeGenerator.cs`) が拾うのは legacy の基底を継承した型だけで、`WorldRegistery` に登録しているのは Service だけ)。
   - EntityLogic の `GetNodeDescriptor()` は本体をヘッダに書いている (`dev_entity_logics.h`)。クラステンプレートでないので、`node_descriptor_v<...>` はクラスの定義を読む全ての翻訳単位で実体化される。オプションの解析を足すと、§3「基底はオプションを持つだけ」と §7 の「相手の種類の検査は登録する翻訳単位で、完全型が揃ってから行う」「相手は前方宣言でよい」が EntityLogic では成り立たない (§10)。Service は本体を .cpp に書いている (`asset_manager.cpp`)。
   - Component の基底は `nox::detail::IComponentData` へ移してあり (§1)、core・テスト・ベンチマークの Component は `final` で `nox::Component<T>` を継承している。`nox` 直下の前方宣言は残っていない。`RunAfter` / `RunBefore` の相手を表す共通の印の基底 `nox::detail::UpdaterNodeOwnerBase` はあるが、コンセプト `nox::concepts::OrderTarget` (§1) は無く、`RunAfter` / `RunBefore` は相手を検査していない。
+  - 構造変更を積む `nox::EntityCommands` (§8) は無い。あるのは legacy の System が使う `nox::legacy::EntityCommands` (`entity_commands_legacy.h`) だけ。
 - 決まっていない点は §10 にまとめる。
 
 ## 1. 名前空間と型の名前
@@ -355,5 +356,5 @@ entity の生成・破棄、Component の追加・削除は、`nox::EntityComman
 - Remove のメソッドが `EntityCommands&` に積んだ構造変更をいつ反映するか (同じ反映に含めるか、次の区間の末尾に回すか、Remove のメソッドでは受け取れないようにするか)。
 - EntityLogic を、その World で登録していないときの扱い (データとして付けられるが動かない、にするか)。
 - 旧名を残す属性の形 (名前空間や型名を変えたときの読み替え)。
-- 既存の型の置き場所。`nox::GarbageCollector` / `nox::dev::net::SocketScheduler` / render モジュールの `Renderer` などは §1 の規則 (`services` の名前空間に置く) に沿っていない。Service へ移すときに名前空間を移すか。core の Component `nox::LocalTransform` も `nox::components` に置いていない (Editor が `Editor/Core/SceneHierarchyManager.cs` で完全修飾名 `"nox::LocalTransform"` を定数で持っているので、移すなら一緒に直す)。保存データに載る前に決める。
+- 既存の型の置き場所。`nox::Service<T>` を継承した `nox::AssetManager` / `nox::dev::editor_remote::EditorRemoteServer` / `nox::render::Renderer` と、legacy の `nox::GarbageCollector` / `nox::dev::net::SocketScheduler` などは §1 の規則 (`services` の名前空間に置く) に沿っていない。名前空間を移すか。保存データに載る前に決める。core の Component は `nox::components` (`LocalPosition` / `LocalRotation` / `LocalScale`) へ移したが、Editor は `Editor/Core/SceneHierarchyManager.cs` で旧い完全修飾名 `"nox::LocalTransform"` を定数で持ったままになっている。
 - Chunk 並列の構造変更 (§8) を実装する時期。
