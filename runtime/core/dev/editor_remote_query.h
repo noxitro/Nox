@@ -5,35 +5,14 @@
 ///	@brief	editor_remote_query
 #pragma once
 #if NOX_DEVELOP
-#include	"editor_remote_entity.h"
-#include	"editor_remote_response.h"
+#include	"editor_remote_query_base.h"
 #include	"../service.h"
-#include	"../world.h"
 
 namespace nox::dev::editor_remote
 {
 	/// @brief 受信専用Queryタグ
 	/// @details SendQuery不可
 	struct IRecvOnlyQueryTag {};
-
-	class QueryBase : public nox::dev::editor_remote::EditorRemoteEntity
-	{
-		NOX_DECLARE_OBJECT(nox::dev::editor_remote::QueryBase, nox::dev::editor_remote::EditorRemoteEntity);
-	public:
-		/// @brief 受信したQueryを配置するバッファのサイズ。これを超えるQueryはコンパイルエラーになる
-		static constexpr std::size_t kQueryStorageSize = 4096;
-		/// @brief Execute()へ渡す応答用バッファのサイズ。これを超える応答はコンパイルエラーになる
-		static constexpr std::size_t kResponseStorageSize = 4096;
-
-		inline constexpr QueryBase()noexcept {}
-		inline constexpr ~QueryBase() override {}
-
-		/// @brief 受信したQueryを実行する
-		/// @param world ハンドラへ渡すServiceの取得元
-		/// @param response_storage 応答を配置するバッファ。kResponseStorageSize以上で、nox::Objectのアラインメントに揃えること
-		/// @return 応答。返すものが無ければnullptr
-		virtual nox::PlacementObject<nox::dev::editor_remote::Response> Execute(const nox::World& world, std::span<nox::uint8> response_storage)const = 0;
-	};
 
 	namespace detail
 	{
@@ -63,7 +42,8 @@ namespace nox::dev::editor_remote
 		{
 			if constexpr (nox::detail::is_service_argument_v<Arg>)
 			{
-				value = world.GetService<nox::detail::argument_value_t<Arg>>();
+				using ServiceType = nox::detail::argument_value_t<Arg>;
+				value = static_cast<ServiceType*>(nox::detail::FindService(world, nox::reflection::Typeof<ServiceType>()));
 				return std::is_pointer_v<Arg> || value != nullptr;
 			}
 			else

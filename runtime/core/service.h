@@ -58,6 +58,10 @@ namespace nox
 			template<class Func>
 			PhaseTerminate(Func) -> PhaseTerminate<Func>;
 		};
+
+		/// @brief Worldの定義を読まずに、登録したServiceを引く。ヘッダのテンプレートから使う
+		/// @return 登録されていなければnullptr
+		[[nodiscard]] nox::detail::ServiceBase* FindService(const nox::World& world, const nox::reflection::Type& type)noexcept;
 	}
 
 	template<class T>

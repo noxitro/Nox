@@ -12,9 +12,12 @@ namespace nox
 		class ServiceBase;
 	}
 
+	class WorldRegistery;
+
 	/// @brief 登録したServiceを所有する。破棄するときに、登録と逆の順でServiceを破棄する
 	class ServiceContainer final
 	{
+		friend class nox::WorldRegistery;
 	public:
 		ServiceContainer()noexcept = default;
 		ServiceContainer(const ServiceContainer&)noexcept = delete;
