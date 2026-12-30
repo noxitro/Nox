@@ -8,7 +8,6 @@
 
 #include	"world_registery.h"
 #include	"garbage_collector.h"
-#include	"asset_manager.h"
 #include	"scene_manager.h"
 
 #if NOX_DEVELOP

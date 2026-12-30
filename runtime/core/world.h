@@ -93,6 +93,10 @@ namespace nox
 		{
 			return service_container_.Get<T>();
 		}
+		inline nox::detail::ServiceBase* GetService(const nox::reflection::Type& type)const noexcept
+		{
+			return service_container_.Get(type);
+		}
 
 		//	CreateEntity() / Delete() / AddComponent() / RemoveComponent() は、その場で反映する。
 		//	entityを回している最中に構造を変えられないので、Update() の中からは呼べない。Update() の中では、

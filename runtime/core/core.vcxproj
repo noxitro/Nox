@@ -87,6 +87,10 @@
       <SubType>
       </SubType>
     </ClInclude>
+    <ClInclude Include="dev\editor_remote_query_base.h">
+      <SubType>
+      </SubType>
+    </ClInclude>
     <ClInclude Include="dev\editor_remote_response.h">
       <SubType>
       </SubType>
@@ -349,6 +353,10 @@
       </SubType>
     </ClCompile>
     <ClCompile Include="dev\editor_remote_query.cpp">
+      <SubType>
+      </SubType>
+    </ClCompile>
+    <ClCompile Include="dev\editor_remote_query_base.cpp">
       <SubType>
       </SubType>
     </ClCompile>

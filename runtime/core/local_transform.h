@@ -4,7 +4,6 @@
 /// @file	local_transform.h
 /// @brief	local_transform
 #pragma once
-#include	"component.h"
 
 namespace nox
 {

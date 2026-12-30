@@ -4,11 +4,16 @@
 ///	@file	world_registery.h
 ///	@brief	world_registery
 #pragma once
-#include	"service.h"
-#include	"service_container.h"
+#include	"updater_node.h"
 
 namespace nox
 {
+	namespace detail
+	{
+		class ServiceBase;
+	}
+
+	class ServiceContainer;
 	struct NodeDescriptor;
 	/// @brief		NodeDescriptorの収集
 	/// @details	EntitySytem, EntityLogic, Serviceの登録を行う。Serviceはここで生成する
@@ -26,7 +31,7 @@ namespace nox
 		{
 			if constexpr (std::derived_from<T, nox::detail::ServiceBase>)
 			{
-				service_container_.Register<T>();
+				RegisterService(nox::reflection::Typeof<T>(), *new T(), [](nox::detail::ServiceBase& service) { delete static_cast<T*>(&service); });
 			}
 
 			static_assert(nox::concepts::OrderTarget<T>, "登録できるのは、EntitySystem / EntityLogic / Service だけです");
@@ -48,7 +53,9 @@ namespace nox
 			(Register<Types>(), ...); 
 		}
 	private:
-		
+		/// @brief 生成したServiceを、型を消してServiceContainerへ渡す
+		/// @param destroy Serviceを元の型で破棄する関数
+		void RegisterService(const nox::reflection::Type& type, nox::detail::ServiceBase& service, void(*destroy)(nox::detail::ServiceBase&));
 
 	private:
 		nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors_;

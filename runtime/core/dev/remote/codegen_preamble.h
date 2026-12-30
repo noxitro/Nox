@@ -6,4 +6,3 @@
 #pragma once
 #include	"../socket_stream_writer.h"
 #include	"../socket_stream_reader.h"
-#include	"../../scene_view.h"

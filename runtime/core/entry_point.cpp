@@ -9,7 +9,6 @@
 //#include	"application.h"
 #include	"world.h"
 #include	"log_id.h"
-#include	"log_service.h"
 
 namespace
 {

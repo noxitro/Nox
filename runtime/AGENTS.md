@@ -55,6 +55,20 @@ C++ ビルドの前に、`runtime/bin/source` のコード生成器 (CustomTask�
 - 確保する標準のコンテナは `nox::Vector` や `nox::UnorderedMap` などの別名で書く (テストとベンチマークを除く)。
 - 行長の上限は設けない (目安 120 桁)。
 - コメントは日本語の Doxygen 形式 (`/// @brief` など) でよい。
+- 前方宣言を積極的に使う (次の節)。
+
+### 前方宣言
+
+ヘッダに書いた include は、そのヘッダを読む全ての翻訳単位のビルド時間に効く。同じプロジェクトの型は、前方宣言で足りるなら include せず、前方宣言する。
+
+- ヘッダで include してよいのは、そのヘッダが定義の中身を使うときだけ。基底クラス、値で持つメンバ、inline 関数の本体で中身に触る型、マクロ・concept・別名など。
+- ポインタや参照のメンバ、関数の宣言の引数と戻り値 (値渡しも含む) は、前方宣言で足りる。enum も、基底型を書けば前方宣言できる (`enum class ComponentId : nox::uint16;`)。
+- 定義は、使う `.cpp` で include する。ほかのヘッダが連鎖して読み込むものに頼らない。
+- 前方宣言で済ませるために、毎フレーム通る inline 関数を `.cpp` へ移さない。実行時の性能を優先する。
+- テンプレートの中でも、型引数に依らない式 (`world.GetService<T>()` の `world` など) は、書いた所で定義が要る。その部分を普通の関数に切り出し、ヘッダには宣言だけを置く (`nox::detail::FindService`)。
+- リフレクションの生成コードは、メンバ関数の引数などの定義を要求する。前方宣言に変えた型のヘッダは、プロジェクトの代表ヘッダ (`core.h` など) から、Master でも読めるように載せる。
+- 標準ライブラリの型と、依存先のプロジェクトの型 (代表ヘッダから PCH に入っている) は、前方宣言しない。
+- 使わなくなった include は消す。
 
 ### 他プロジェクトのヘッダのインクルード
 
@@ -68,7 +82,7 @@ C++ ビルドの前に、`runtime/bin/source` のコード生成器 (CustomTask�
 - 例外は OS の API を包むヘッダ (`kernel/win64_api.h` / `kernel/win64_socket.h`) と、OS・外部ライブラリのヘッダ (`<d3d12.h>`、`<gtest/gtest.h>` など)。
 - 例外は PCH を使わない翻訳単位 (`test_support/test_new_delete.cpp`)。必要な標準ヘッダを直接 include する。
 - 例外は ReflectionGenerator の解析の起点 `reflection_generated/reflect.cpp` と `reflection_generated_test/reflect.cpp`。PCH なしで単独で解析されるので、代表ヘッダを直接 include する。同じプロジェクトの `pch.h` も、生成コードが `pch.h` しか見ないので、解析の起点と同じもの (`reflection/reflection_generated_register.h`、テスト版は `core/test/test_types.h`) を直接 include する。
-- プロジェクト内のヘッダ同士 (core の中で `archetype.h` を読むなど) は、従来どおり必要なものを直接 include する。
+- プロジェクト内のヘッダ同士 (core の中で `archetype.h` を読むなど) は、定義が要るものだけを直接 include する (「前方宣言」の節)。
 
 ### module のプロジェクト
 

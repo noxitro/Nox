@@ -8,7 +8,6 @@
 #include	"socket_stream_reader.h"
 
 #include	"editor_remote_server.h"
-#include	"attribute_common.h"
 #include	"socket_stream_utility.h"
 #include	"../object.h"
 

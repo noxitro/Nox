@@ -5,7 +5,6 @@
 ///	@brief	engine_module
 #pragma once
 #include	"object.h"
-#include	"system_phase_type.h"
 
 namespace nox
 {

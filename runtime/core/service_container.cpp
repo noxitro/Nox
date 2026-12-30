@@ -5,7 +5,6 @@
 ///	@brief	service_container
 #include	"pch.h"
 #include	"service_container.h"
-#include	"service.h"
 
 nox::ServiceContainer::~ServiceContainer()
 {
