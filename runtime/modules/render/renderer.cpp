@@ -27,36 +27,36 @@ namespace nox::render
 }
 
 template<>
-inline nox::render::Device& nox::render::Renderer::Device()const noexcept
+inline nox::render::Device& nox::render::services::Renderer::Device()const noexcept
 {
 	return *static_cast<nox::render::Device*>(device_);
 }
 
-nox::render::Renderer::Renderer():
+nox::render::services::Renderer::Renderer():
 	device_(new nox::render::Device())
 {
 }
 
-nox::render::Renderer::~Renderer()
+nox::render::services::Renderer::~Renderer()
 {
 	//	基底は仮想デストラクタを持たないので、実際の型で破棄する
 	delete &Device<nox::render::Device>();
 }
 
-void nox::render::Renderer::Init()
+void nox::render::services::Renderer::Init()
 {
 }
 
-void nox::render::Renderer::Update()
+void nox::render::services::Renderer::Update()
 {
 }
 
-void nox::render::Renderer::Terminate()
+void nox::render::services::Renderer::Terminate()
 {
 
 }
 
-const nox::NodeDescriptor& nox::render::Renderer::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::render::services::Renderer::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<kPhaseInit>,

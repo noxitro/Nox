@@ -18,7 +18,7 @@ namespace nox
 	class World;
 }
 
-namespace nox::dev::net
+namespace nox::dev::services
 {
 	class SocketScheduler;
 }
@@ -38,7 +38,10 @@ namespace nox::dev::editor_remote
 		/// @brief RemoteObjectとEditorObjectを双方向で反映
 		TwoWay
 	};
+}
 
+namespace nox::dev::services
+{
 	class EditorRemoteServer final : public nox::Service<EditorRemoteServer>
 	{
 		NOX_ECS_DECLARE_VERIFY(EditorRemoteServer);
@@ -85,7 +88,7 @@ namespace nox::dev::editor_remote
 		nox::Object* FindRemoteInstance(nox::int64 instance_id)const noexcept;
 		void	CollectRemoteInstances(std::function<void(nox::int64, const nox::Object&)> evaluate)const;
 	private:
-		void	Init(nox::dev::net::SocketScheduler& socket_scheduler);
+		void	Init(nox::dev::services::SocketScheduler& socket_scheduler);
 
 		/// @brief		main threadから呼び出される更新処理。受信済みのQuery / Responseを実行する
 		/// @param world	Queryが使うServiceの取得元
@@ -113,7 +116,7 @@ namespace nox::dev::editor_remote
 		nox::UnorderedMap<nox::uint32, std::function<void(const nox::dev::editor_remote::Response&)>> response_dict_;
 		nox::dev::editor_remote::SocketStreamWriter writer_;
 		nox::dev::editor_remote::SocketStreamReader reader_;
-		nox::dev::net::SocketScheduler* socket_scheduler_;
+		nox::dev::services::SocketScheduler* socket_scheduler_;
 
 		/// @brief TODO:	現状は1つだけ対応
 		nox::dev::net::ConnectionContext main_client_;
@@ -129,7 +132,7 @@ namespace nox::dev::editor_remote
 		nox::UnorderedMap<const nox::Object*, nox::int64> remote_instance_id_dict_;
 
 		NOX_ATTR(nox::reflection::attr::IgnoreReflection())
-		nox::dev::editor_remote::EditorRemoteServer::Impl* impl_;
+		nox::dev::services::EditorRemoteServer::Impl* impl_;
 	};
 }
 #endif // NOX_DEVELOP

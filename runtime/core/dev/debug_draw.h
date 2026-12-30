@@ -7,7 +7,7 @@
 #include	"../service.h"
 #include	"../ecs_definitions.h"
 
-namespace nox::dev
+namespace nox::dev::services
 {
 	class DebugDraw final : public nox::Service<DebugDraw>
 	{

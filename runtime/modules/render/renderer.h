@@ -7,6 +7,11 @@
 
 namespace nox::render
 {
+	class RenderDeviceBase;
+}
+
+namespace nox::render::services
+{
 	class Renderer final : public nox::Service<Renderer>
 	{
 		NOX_ECS_DECLARE_VERIFY(Renderer);
@@ -31,6 +36,6 @@ namespace nox::render
 		T& Device()const noexcept;
 
 	private:
-		class RenderDeviceBase*const device_;
+		nox::render::RenderDeviceBase*const device_;
 	};
 }

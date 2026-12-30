@@ -9,7 +9,7 @@
 #include	"node_descriptor.h"
 #include	"object.h"
 
-namespace nox
+namespace nox::services
 {
 	class GarbageCollector::Impl
 	{
@@ -20,24 +20,24 @@ namespace nox
 	};
 }
 
-void	nox::GarbageCollector::Register(nox::Object& managed_object)
+void	nox::services::GarbageCollector::Register(nox::Object& managed_object)
 {
 	NOX_LOCAL_SCOPE(nox::ScopedLock{ impl_->mutex_ });
 	impl_->managed_objects_.emplace_back(managed_object);
 }
 
-void	nox::GarbageCollector::Init()
+void	nox::services::GarbageCollector::Init()
 {
 	impl_ = new Impl();
 }
 
-void	nox::GarbageCollector::Terminate()
+void	nox::services::GarbageCollector::Terminate()
 {
 	delete impl_;
 	impl_ = nullptr;
 }
 
-void	nox::GarbageCollector::Update()
+void	nox::services::GarbageCollector::Update()
 {
 	if (impl_->destroy_objects_.size() > 0)
 	{
@@ -57,7 +57,7 @@ void	nox::GarbageCollector::Update()
 	impl_->managed_objects_.erase(result.begin(), result.end());
 }
 
-const nox::NodeDescriptor& nox::GarbageCollector::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::services::GarbageCollector::GetNodeDescriptor()noexcept
 {
 	//	自分の Register(Object&) に隠れるので、基底の Register は修飾して書く
 	return node_descriptor_v<

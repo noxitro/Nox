@@ -8,19 +8,19 @@
 
 #include	"../node_descriptor.h"
 
-void nox::dev::DebugDraw::Init()
+void nox::dev::services::DebugDraw::Init()
 {
 }
 
-void nox::dev::DebugDraw::Update()
+void nox::dev::services::DebugDraw::Update()
 {
 }
 
-void nox::dev::DebugDraw::Terminate()
+void nox::dev::services::DebugDraw::Terminate()
 {
 }
 
-const nox::NodeDescriptor& nox::dev::DebugDraw::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::dev::services::DebugDraw::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<kPhaseInit>,

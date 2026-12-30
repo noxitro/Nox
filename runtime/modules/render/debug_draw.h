@@ -15,13 +15,16 @@ namespace nox::render::debug
 		ZTest,
 		ZWrite,
 	};
+}
 
+namespace nox::render::services
+{
 	class DebugDraw final : public nox::Service<DebugDraw>
 	{
 		NOX_ECS_DECLARE_VERIFY(DebugDraw);
 	public:
 
-		void DrawLine(const nox::Float3& start, const nox::Float3& end, nox::Color color, DebugDrawOption option = DebugDrawOption::None);
+		void DrawLine(const nox::Float3& start, const nox::Float3& end, nox::Color color, nox::render::debug::DebugDrawOption option = nox::render::debug::DebugDrawOption::None);
 
 	private:
 		void Init();

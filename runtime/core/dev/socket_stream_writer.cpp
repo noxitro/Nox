@@ -52,7 +52,7 @@ namespace nox::dev::editor_remote
 	}
 }
 
-nox::dev::editor_remote::SocketStreamWriter::SocketStreamWriter(nox::dev::editor_remote::EditorRemoteServer& server) noexcept :
+nox::dev::editor_remote::SocketStreamWriter::SocketStreamWriter(nox::dev::services::EditorRemoteServer& server) noexcept :
 	server_(server),
 	position_(k_header_reserve_size),
 	buffer_{ 0 }

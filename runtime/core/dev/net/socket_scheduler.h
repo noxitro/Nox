@@ -11,7 +11,10 @@ namespace nox::dev::net
 {
 	class Server;
 	class Client;
+}
 
+namespace nox::dev::services
+{
 	class SocketScheduler final : public nox::Service<SocketScheduler>
 	{
 		NOX_ECS_DECLARE_VERIFY(SocketScheduler);
@@ -41,10 +44,10 @@ namespace nox::dev::net
 
 		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 	private:
-		nox::Vector<std::reference_wrapper<Server>>	server_list_;
-		nox::Vector<std::tuple<std::reference_wrapper<Server>, bool>> pending_server_list_;
+		nox::Vector<std::reference_wrapper<nox::dev::net::Server>>	server_list_;
+		nox::Vector<std::tuple<std::reference_wrapper<nox::dev::net::Server>, bool>> pending_server_list_;
 
-		nox::Vector<std::reference_wrapper<Client>>	client_list_;
+		nox::Vector<std::reference_wrapper<nox::dev::net::Client>>	client_list_;
 
 		nox::Thread thread_;
 		nox::Mutex mutex_server_list_;

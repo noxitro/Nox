@@ -9,19 +9,19 @@
 #if NOX_DEVELOP
 #include	"renderer.h"
 
-void nox::render::debug::DebugDraw::Init()
+void nox::render::services::DebugDraw::Init()
 {
 }
 
-void nox::render::debug::DebugDraw::Update()
+void nox::render::services::DebugDraw::Update()
 {
 }
 
-void nox::render::debug::DebugDraw::Terminate()
+void nox::render::services::DebugDraw::Terminate()
 {
 }
 
-const nox::NodeDescriptor& nox::render::debug::DebugDraw::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::render::services::DebugDraw::GetNodeDescriptor()noexcept
 {
 	//	TODO: Renderer との前後関係は RunAfter / RunBefore で書く
 	return node_descriptor_v<
@@ -31,7 +31,7 @@ const nox::NodeDescriptor& nox::render::debug::DebugDraw::GetNodeDescriptor()noe
 	>;
 }
 
-void nox::render::debug::DebugDraw::DrawLine(const nox::Float3& start, const nox::Float3& end, nox::Color color, nox::render::debug::DebugDrawOption option)
+void nox::render::services::DebugDraw::DrawLine(const nox::Float3& start, const nox::Float3& end, nox::Color color, nox::render::debug::DebugDrawOption option)
 {
 
 }

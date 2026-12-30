@@ -18,7 +18,10 @@ namespace nox
 	/// @param command_line_args コマンドライン引数の列
 	/// @return 終了するまでのフレーム数。0 なら自動では終了しない
 	[[nodiscard]] nox::uint32 ResolveExitAfterFrames(std::span<const nox::char16* const> command_line_args)noexcept;
+}
 
+namespace nox::services
+{
 	class SceneManager final : public nox::Service<SceneManager>
 	{
 		NOX_ECS_DECLARE_VERIFY(SceneManager);

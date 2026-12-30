@@ -11,7 +11,6 @@
 - EntitySystem と EntityLogic は、この文書の形で動く (`nox::World::Update()` が、Add → 毎フレーム → Remove → 構造変更の反映の順に進める)。実装を直すときは、この文書を正とする。まだ実装していないことと、この文書で決めていない所の今の動きは次のとおり。
   - 全て直列に実行する。引数から衝突を判定して並列に回す処理は、まだ無い。
   - フレームの区間 (§2) は、まだ Update の 1 つだけ。Service の `PhaseUpdate` は、全て毎フレームの段階のノードとして、EntitySystem / EntityLogic と一緒に並べる。
-  - 本番の Service は、まだ §1 の `services` の名前空間へ移していない (今は `nox::AssetManager` や `nox::render::Renderer` など)。
   - Service のメソッドは次のように動く。Service の書き方そのものはまだ決めていない (§10)。
     - 引数に書けるのは、Service の参照 (必須) かポインタ (無ければ `nullptr`) と `nox::World&` だけ。`nox::World&` は、Editor との橋渡しのように World を丸ごと触る処理だけが使う。
     - `PhaseInit`: 引数に受け取る Service を先に初期化する。決まらない所は型名の順。循環していれば起動を失敗させる。
