@@ -7,8 +7,13 @@
 #include	"updater_node.h"
 #include	"entity.h"
 #include	"component.h"
-#include	"component_lookup.h"
 #include	"ecs_definitions.h"
+
+namespace nox
+{
+	template<class T>
+	class ComponentLookup;
+}
 
 namespace nox::detail
 {

@@ -7,7 +7,6 @@
 #if NOX_DEVELOP
 #include	"editor_remote_entity.h"
 
-#include	"editor_remote_client.h"
 #include	"socket_stream_writer.h"
 #include	"socket_stream_reader.h"
 

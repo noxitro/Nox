@@ -5,13 +5,12 @@
 #if NOX_DEVELOP
 #include	"remote_system.g.h"
 #include	"../../attribute_dev_common.h"
-#include	"../../component.h"
 #include	"../../scene_manager.h"
 #include	"../../scene_view.h"
+#include	"../../world.h"
 #include	"../editor_remote_server.h"
 #include	"../net/dev_net_log_id.h"
 #include	"../socket_stream_utility.h"
-#include	"../../asset_manager.h"
 
 namespace
 {

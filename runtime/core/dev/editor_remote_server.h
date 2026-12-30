@@ -6,7 +6,6 @@
 #pragma once
 #if NOX_DEVELOP
 #include	"net/server.h"
-#include	"net/client.h"
 #include	"../service.h"
 #include	"../ecs_definitions.h"
 

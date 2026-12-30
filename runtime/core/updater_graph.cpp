@@ -7,7 +7,6 @@
 #include	"updater_graph.h"
 
 #include	"node_descriptor.h"
-#include	"service.h"
 #include	"service_container.h"
 #include	"log_id.h"
 #include	"world.h"

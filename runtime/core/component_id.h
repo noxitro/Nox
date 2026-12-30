@@ -4,7 +4,6 @@
 ///	@file	component_id.h
 ///	@brief	component_id
 #pragma once
-#include	"component.h"
 
 namespace nox
 {
@@ -19,6 +18,7 @@ namespace nox::detail
 	nox::ComponentId GetComponentId(const nox::reflection::Type& type)noexcept;
 	nox::ComponentId AssignComponentId(const nox::reflection::Type& type)noexcept;
 
+	struct IComponentData;
 	class EntityLogicBase;
 
 	/// @brief entityに付けられる型 (ComponentとEntityLogic) のidを取得する。Archetypeの列として持てない型はコンパイルエラーになる

@@ -4,7 +4,7 @@
 ///	@file	world_registery.h
 ///	@brief	world_registery
 #pragma once
-#include	"service.h"
+#include	"updater_node.h"
 #include	"service_container.h"
 
 namespace nox
