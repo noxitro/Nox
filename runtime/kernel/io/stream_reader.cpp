@@ -31,7 +31,8 @@ void nox::io::SpanStreamReader::Read(std::span<std::byte> dest)
 
 nox::io::FileSpanStreamReader::FileSpanStreamReader(const std::u8string_view path)
 {
-	NOX_ASSERT(file_.Open(path, u8"rb"), u8"failed to open file: {0}", path);
+	[[maybe_unused]] const bool is_opened = file_.Open(path, u8"rb");
+	NOX_ASSERT(is_opened, u8"failed to open file: {0}", path);
 }
 
 void nox::io::FileSpanStreamReader::Read(std::span<std::byte> dest)
