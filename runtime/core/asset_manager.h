@@ -8,7 +8,7 @@
 #include	"ecs_definitions.h"
 
 #if NOX_DEVELOP
-namespace nox::dev::editor_remote
+namespace nox::dev::services
 {
 	class EditorRemoteServer;
 }
@@ -60,7 +60,7 @@ namespace nox::services
 	private:
 		void Init();
 #if NOX_DEVELOP
-		void UpdateSendConvertQuery(nox::dev::editor_remote::EditorRemoteServer& server);
+		void UpdateSendConvertQuery(nox::dev::services::EditorRemoteServer& server);
 #endif // NOX_DEVELOP
 
 		void Terminate();

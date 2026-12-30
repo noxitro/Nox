@@ -16,7 +16,7 @@ namespace nox
 	namespace
 	{
 		inline void SendLogToServer(
-			nox::dev::editor_remote::EditorRemoteServer& server,
+			nox::dev::services::EditorRemoteServer& server,
 			const std::u8string_view message,
 			const std::u8string_view callstack,
 			const std::u8string_view channel,
@@ -41,7 +41,7 @@ nox::LogService::LogService():
 
 }
 
-void nox::LogService::AttachServer(nox::dev::editor_remote::EditorRemoteServer& server)
+void nox::LogService::AttachServer(nox::dev::services::EditorRemoteServer& server)
 {
 	{
 		NOX_LOCAL_SCOPE(nox::ScopedWriteLock(rw_lock_));

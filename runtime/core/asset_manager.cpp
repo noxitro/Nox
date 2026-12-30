@@ -100,7 +100,7 @@ const nox::NodeDescriptor& nox::services::AssetManager::GetNodeDescriptor()noexc
 		Register<kInit>,
 #if NOX_DEVELOP
 		Register<kUpdateSendConvertQuery
-		//, nox::RunAfter<nox::dev::editor_remote::EditorRemoteServer::kReceive>
+		//, nox::RunAfter<nox::dev::services::EditorRemoteServer::kReceive>
 		>,
 #endif // NOX_DEVELOP
 
@@ -147,7 +147,7 @@ void nox::services::AssetManager::Init()
 }
 
 #if NOX_DEVELOP
-void nox::services::AssetManager::UpdateSendConvertQuery(nox::dev::editor_remote::EditorRemoteServer& server)
+void nox::services::AssetManager::UpdateSendConvertQuery(nox::dev::services::EditorRemoteServer& server)
 {
 	if (send_query_queue_.empty() == true)
 	{

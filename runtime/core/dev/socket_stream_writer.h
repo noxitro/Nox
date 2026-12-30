@@ -15,16 +15,19 @@ namespace nox
 	class Object;
 }
 
-namespace nox::dev::editor_remote
+namespace nox::dev::services
 {
 	class EditorRemoteServer;
+}
 
+namespace nox::dev::editor_remote
+{
 	class SocketStreamWriter 
 	{
 	private:
 		static constexpr nox::uint32 k_buffer_size = 5096;
 	public:
-		explicit SocketStreamWriter(nox::dev::editor_remote::EditorRemoteServer& server) noexcept;
+		explicit SocketStreamWriter(nox::dev::services::EditorRemoteServer& server) noexcept;
 
 		inline constexpr SocketStreamWriter(const SocketStreamWriter&) = delete;
 		inline constexpr SocketStreamWriter(SocketStreamWriter&&) noexcept = delete;
@@ -74,7 +77,7 @@ namespace nox::dev::editor_remote
 		nox::uint32 WriteLeb128ToEnd(nox::uint64 length);
 
 	private:
-		nox::dev::editor_remote::EditorRemoteServer& server_;
+		nox::dev::services::EditorRemoteServer& server_;
 		nox::uint32 position_;
 		std::array<nox::uint8, k_buffer_size> buffer_;
 	};

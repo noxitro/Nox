@@ -15,10 +15,13 @@ namespace nox
 	class Object;
 }
 
-namespace nox::dev::editor_remote
+namespace nox::dev::services
 {
 	class EditorRemoteServer;
+}
 
+namespace nox::dev::editor_remote
+{
 	class SocketStreamReader
 	{
 	private:
@@ -26,7 +29,7 @@ namespace nox::dev::editor_remote
 		/// @details	リングバッファとして使用するバッファのサイズ（2^n必須）
 		static constexpr nox::uint32 k_buffer_size = 65536;
 	public:
-		inline constexpr explicit SocketStreamReader(nox::dev::editor_remote::EditorRemoteServer& server)noexcept :
+		inline constexpr explicit SocketStreamReader(nox::dev::services::EditorRemoteServer& server)noexcept :
 			server_(server),
 			buffer_{ 0 },
 			recv_pos_(0),
@@ -91,7 +94,7 @@ namespace nox::dev::editor_remote
 	private:
 
 	private:
-		nox::dev::editor_remote::EditorRemoteServer& server_;
+		nox::dev::services::EditorRemoteServer& server_;
 		/// @brief 受信バッファ
 		std::array<nox::uint8, k_buffer_size> buffer_;
 		/// @brief 受信済み位置

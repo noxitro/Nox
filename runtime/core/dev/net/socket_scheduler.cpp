@@ -25,16 +25,16 @@ namespace nox::dev::net
 
 }
 
-nox::dev::net::SocketScheduler::SocketScheduler() :
+nox::dev::services::SocketScheduler::SocketScheduler() :
 	is_kill_(false)
 {
 }
 
-nox::dev::net::SocketScheduler::~SocketScheduler()
+nox::dev::services::SocketScheduler::~SocketScheduler()
 {
 }
 
-void	nox::dev::net::SocketScheduler::Init()
+void	nox::dev::services::SocketScheduler::Init()
 {
 	const nox::os::network::Error error = nox::os::network::Initialize();
 	NOX_ASSERT(error == nox::os::network::Error::None, u8"network::Initialize failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(error)));
@@ -47,7 +47,7 @@ void	nox::dev::net::SocketScheduler::Init()
 		});
 }
 
-void	nox::dev::net::SocketScheduler::Terminate()
+void	nox::dev::services::SocketScheduler::Terminate()
 {
 	is_kill_.store(true, std::memory_order_relaxed);
 	thread_.Wait();
@@ -56,7 +56,7 @@ void	nox::dev::net::SocketScheduler::Terminate()
 
 }
 
-void	nox::dev::net::SocketScheduler::UpdateTask()
+void	nox::dev::services::SocketScheduler::UpdateTask()
 {
 	while (is_kill_.load(std::memory_order_relaxed) == false)
 	{
@@ -74,7 +74,7 @@ void	nox::dev::net::SocketScheduler::UpdateTask()
 				else
 				{
 					auto it = std::ranges::find_if(server_list_,
-						[&server_ref](const std::reference_wrapper<Server>& r)noexcept
+						[&server_ref](const std::reference_wrapper<nox::dev::net::Server>& r)noexcept
 						{
 							return std::addressof(r.get()) == std::addressof(server_ref.get());
 						});
@@ -138,26 +138,26 @@ void	nox::dev::net::SocketScheduler::UpdateTask()
 	}
 }
 
-void	nox::dev::net::SocketScheduler::DoConnectionServerClient()
+void	nox::dev::services::SocketScheduler::DoConnectionServerClient()
 {
 }
 
-void	nox::dev::net::SocketScheduler::RegisterEntity(Server& entity)
+void	nox::dev::services::SocketScheduler::RegisterEntity(nox::dev::net::Server& entity)
 {
 	NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_server_list_));
 	pending_server_list_.emplace_back(std::make_tuple(std::ref(entity), true));
 }
 
-void	nox::dev::net::SocketScheduler::RegisterEntity(Client&)
+void	nox::dev::services::SocketScheduler::RegisterEntity(nox::dev::net::Client&)
 {
 }
 
-void	nox::dev::net::SocketScheduler::UnregisterEntity(nox::dev::net::Server& entity)
+void	nox::dev::services::SocketScheduler::UnregisterEntity(nox::dev::net::Server& entity)
 {
 	NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_server_list_));
 
 	auto it = std::ranges::find_if(server_list_,
-		[&entity](const std::reference_wrapper<Server>& r)noexcept
+		[&entity](const std::reference_wrapper<nox::dev::net::Server>& r)noexcept
 		{
 			return std::addressof(r.get()) == std::addressof(entity);
 		});
@@ -168,12 +168,12 @@ void	nox::dev::net::SocketScheduler::UnregisterEntity(nox::dev::net::Server& ent
 	}
 }
 
-void	nox::dev::net::SocketScheduler::UnregisterEntity(Client&)
+void	nox::dev::services::SocketScheduler::UnregisterEntity(nox::dev::net::Client&)
 {
 
 }
 
-const nox::NodeDescriptor& nox::dev::net::SocketScheduler::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::dev::services::SocketScheduler::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<kPhaseInit>,

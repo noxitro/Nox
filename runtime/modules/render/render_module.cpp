@@ -21,6 +21,6 @@ void nox::render::RenderModule::Register(nox::WorldRegistery& registry)const
 {
 	registry.Register<nox::render::services::Renderer>();
 #if NOX_DEVELOP
-//	registry.Register<nox::render::debug::DebugDraw>();
+//	registry.Register<nox::render::services::DebugDraw>();
 #endif // NOX_DEVELOP
 }
