@@ -665,7 +665,8 @@ nox::StlU16String	nox::unicode::ConvertU16String(std::u32string_view str_view)
     const size_t length = GetUTF16Length(str_view);
     nox::StlU16String result(length, '0');
 
-    NOX_ASSERT(ConvertStringImpl(EncodeUTF16<char16>, str_view, length, std::span<char16>(result)) == true, u8"");
+    [[maybe_unused]] const bool is_converted = ConvertStringImpl(EncodeUTF16<char16>, str_view, length, std::span<char16>(result));
+    NOX_ASSERT(is_converted, u8"");
 
     return result;
 }
