@@ -32,6 +32,32 @@ namespace nox
 			_Max
 		};
 
+#if NOX_DEVELOP
+		/// @brief Editorなどへ見せるための、実行順のグラフ
+		struct OrderGraph final
+		{
+			struct Node final
+			{
+				const nox::reflection::Type* type;
+				std::string_view method_name;
+				nox::UpdaterGraph::Stage stage;
+				/// @brief 先に実行するものをたどった深さ。段階をまたいで増えていくので、そのまま表示の列に使える
+				nox::uint32 layer;
+			};
+
+			/// @brief nodesの位置で表した前後の関係。fromを先に実行する
+			struct Edge final
+			{
+				nox::uint32 from;
+				nox::uint32 to;
+			};
+
+			/// @brief 実行する順のノード
+			nox::Vector<Node> nodes;
+			nox::Vector<Edge> edges;
+		};
+#endif // NOX_DEVELOP
+
 		/// @brief ノードの記述子を足す。Build()より前に呼ぶこと
 		void Add(std::span<const nox::NodeDescriptor* const> node_descriptors);
 
@@ -58,6 +84,13 @@ namespace nox
 		{
 			return command_buffers_;
 		}
+
+#if NOX_DEVELOP
+		/// @brief		今の実行順を、宣言された前後の関係と一緒に返す
+		/// @details	呼ばれたときに組み立てる。毎フレーム呼ばないこと
+		/// @param service_container Build() に渡したもの
+		[[nodiscard]] OrderGraph CollectOrderGraph(const nox::ServiceContainer& service_container)const;
+#endif // NOX_DEVELOP
 
 	private:
 		static constexpr nox::uint32 kInvalidIndex = std::numeric_limits<nox::uint32>::max();
@@ -116,6 +149,9 @@ namespace nox
 			const nox::detail::updater_graph::NodeMethod* method;
 		};
 
+		/// @brief beforeがafterより先に実行するものとして、RunAfter / RunBefore で宣言されているか
+		[[nodiscard]] static bool IsOrdered(const OrderedMethod& before, const OrderedMethod& after, const nox::ServiceContainer& service_container);
+
 		/// @brief 記述子を、Serviceを初期化する順に並べ替える
 		[[nodiscard]] bool SortByInitOrder(const nox::ServiceContainer& service_container);
 		/// @brief RunAfter / RunBefore の相手がいるかを確かめる
@@ -149,5 +185,10 @@ namespace nox
 		nox::uint32 checked_archetype_count_ = 0u;
 
 		nox::Vector<nox::detail::EntityCommandBuffer> command_buffers_;
+
+#if NOX_DEVELOP
+		/// @brief nodes_と同じ並びの、ノードの元になったメソッド。実行には使わない
+		std::array<nox::Vector<OrderedMethod>, static_cast<std::size_t>(Stage::_Max)> node_methods_;
+#endif // NOX_DEVELOP
 	};
 }
