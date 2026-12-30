@@ -1328,7 +1328,7 @@ jobs:
   # Generator diff: 生成器を変えた push で、変える前の生成器と生成物を比べる
   #
   # 型の完全修飾名や宣言の並びは、生成コードと RuntimeTypeDB を通じて保存データと
-  # Editor の通信に載る (AGENTS.md「ECS の型の置き場所と書き方」)。生成器 (libclang の版や
+  # Editor の通信に載る (runtime/AGENTS.md「ECS の型の置き場所と書き方」)。生成器 (libclang の版や
   # 解析の手順) を変えて生成結果が黙って変わると壊れるので、同じソースを 2 つの生成器で
   # 解析させ、生成物 (gen/ の生成コードと RuntimeTypeDB) を突き合わせる。
   #
