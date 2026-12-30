@@ -43,7 +43,7 @@ Runtime は現在 Windows のみ実装済みで、Linux / Android / macOS に対
 
 ### 対応コンパイラ (Toolchain)
 
-Runtime は **C++23** (`/std:c++latest`) の x64 ビルドで、以下 2 つのツールセットを**どちらも公式サポート**しています。
+Runtime は **C++23** (`/std:c++latest`) の x64 ビルドで、以下 2 つのツールセットを**どちらも公式サポート**しています。C++26 の機能も、両方が対応したものは使います。
 
 | ツールセット | PlatformToolset | CI での扱い |
 | --- | --- | --- |

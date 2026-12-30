@@ -31,8 +31,9 @@ C++ ビルドの前に、`runtime/bin/source` のコード生成器 (CustomTask�
 原則として [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html) に従う。ただし「最優先ルール」と以下の例外が優先する。
 
 - マクロ: `NOX_` 接頭辞の `UPPER_SNAKE_CASE`
+- アサート: `NOX_ASSERT` の式に、副作用のある処理 (ファイルを開く、バッファへ書き込むなど) を書かない。Master では式ごと消えて実行されない。結果を変数で受けてから、その変数を確かめる。
 
-定数・列挙子は `k_snake_case` / 接頭辞なし `PascalCase` からの移行中。触ったファイルでは `kPascalCase` へ寄せてよいが、無関係な箇所の一括リネームはしない。
+定数は `k_snake_case` / 接頭辞なし `PascalCase` からの移行中。触ったファイルでは `kPascalCase` へ寄せてよいが、無関係な箇所の一括リネームはしない。
 
 型特性 (型から bool・値・型を 1 つ求めるメタ関数) は標準ライブラリと同じ `snake_case` にし、`std::` の型特性と並べて読めるようにする。
 
@@ -44,10 +45,14 @@ C++ ビルドの前に、`runtime/bin/source` のコード生成器 (CustomTask�
 
 ### 例外 (既存コードに合わせ、Google と異なる)
 
-- インデントはタブ。
+- 列挙子は接頭辞なしの `PascalCase` (`Stage::Update`)。
+- インデントはタブ。名前空間の中も 1 段字下げする。
 - 波括弧は独立行 (Allman)。
 - インクルードガードは `#pragma once`。
 - 拡張子は `.h` / `.cpp`。
+- C++23 の機能を使う。C++26 の機能も、MSVC と ClangCL の両方が対応したものは使う。
+- 固定幅の整数は `nox::uint32` や `nox::int64` などの別名で書く。
+- 確保する標準のコンテナは `nox::Vector` や `nox::UnorderedMap` などの別名で書く (テストとベンチマークを除く)。
 - 行長の上限は設けない (目安 120 桁)。
 - コメントは日本語の Doxygen 形式 (`/// @brief` など) でよい。
 
@@ -78,6 +83,8 @@ C++ ビルドの前に、`runtime/bin/source` のコード生成器 (CustomTask�
 ### Reflection / 属性マクロ
 
 属性を付けるマクロには、検査なしの `NOX_ATTR` と、属性の型を `static_assert` で確かめる `NOX_ATTR_TYPE` (型用) / `NOX_ATTR_DECLARE` (型以外の宣言用) がある。`NOX_ATTR_DECLARE` はメンバ変数・メンバ関数に加え、グローバル変数・グローバル関数にも付く。名前空間や関数の引数など、前に `static_assert` を置けない所には `NOX_ATTR` を使う。ReflectionGenerator は名前空間・変数・関数・引数の属性も読むので、直すときも属性を型専用として扱わない。
+
+ReflectionGenerator が扱えない型があっても、原則として `#if !NOX_REFLECTION_GENERATOR` で解析から外さない。型の書き方を変えるか、生成器を直す。
 
 ### ECS の型の置き場所と書き方
 
