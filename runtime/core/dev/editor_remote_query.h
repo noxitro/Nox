@@ -95,7 +95,7 @@ namespace nox::dev::editor_remote
 	/// @code
 	///	auto GetMainSceneView::GetExecuteHandler()noexcept -> Handler
 	///	{
-	///		return [](nox::SceneManager& scene_manager, SceneViewInfo& response)
+	///		return [](nox::services::SceneManager& scene_manager, SceneViewInfo& response)
 	///		{
 	///			response.SetMainWindowHandle(...);
 	///		};

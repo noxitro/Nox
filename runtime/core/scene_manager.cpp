@@ -41,7 +41,7 @@ nox::uint32 nox::ResolveExitAfterFrames(const std::span<const nox::char16* const
 	return parsed;
 }
 
-nox::SceneManager::SceneManager()noexcept:
+nox::services::SceneManager::SceneManager()noexcept:
 	main_scene_view_(nullptr),
 	exit_after_frames_(nox::ResolveExitAfterFrames(nox::os::GetCommandLineArgList())),
 	frame_count_(0u),
@@ -50,12 +50,12 @@ nox::SceneManager::SceneManager()noexcept:
 
 }
 
-nox::SceneManager::~SceneManager()
+nox::services::SceneManager::~SceneManager()
 {
 
 }
 
-void	nox::SceneManager::Init()
+void	nox::services::SceneManager::Init()
 {
 
 	//	windowを生成
@@ -77,7 +77,7 @@ void	nox::SceneManager::Init()
 	}
 }
 
-void	nox::SceneManager::Update()
+void	nox::services::SceneManager::Update()
 {
 	//	--exit-after-frames=N (CI のスモーク実行用)。N フレーム目にメインウィンドウを閉じる。
 	//	ユーザーがウィンドウを閉じたときと同じ経路 (WM_CLOSE → WM_DESTROY → WM_QUIT) で終わるので、
@@ -92,12 +92,12 @@ void	nox::SceneManager::Update()
 	}
 }
 
-void	nox::SceneManager::Terminate()
+void	nox::services::SceneManager::Terminate()
 {
 	nox::util::SafeDelete(main_scene_view_);
 }
 
-const nox::NodeDescriptor& nox::SceneManager::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::services::SceneManager::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<kPhaseInit>,

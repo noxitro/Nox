@@ -10,7 +10,10 @@
 namespace nox
 {
 	class Object;
+}
 
+namespace nox::services
+{
 	class GarbageCollector final : public nox::Service<GarbageCollector>
 	{
 		NOX_ECS_DECLARE_VERIFY(GarbageCollector);

@@ -47,7 +47,7 @@ void nox::Object::Release()
 	switch (ref_count)
 	{
 	case -1:
-		nox::GarbageCollector::Register(*this);
+		nox::services::GarbageCollector::Register(*this);
 		break;
 
 	case -2:

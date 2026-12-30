@@ -70,7 +70,7 @@ auto nox::dev::editor_remote::AssetConvertQuery::GetExecuteHandler()noexcept -> 
 
 auto nox::dev::editor_remote::GetMainSceneView::GetExecuteHandler()noexcept -> Handler
 {
-	return [](nox::SceneManager& scene_manager, nox::dev::editor_remote::SceneViewInfo& response)
+	return [](nox::services::SceneManager& scene_manager, nox::dev::editor_remote::SceneViewInfo& response)
 	{
 		auto& scene_view = scene_manager.GetMainSceneView();
 		auto window_handle = scene_view.GetWindow().GetNativeHandle();
@@ -144,7 +144,7 @@ auto nox::dev::editor_remote::AddEntityNodeQuery::GetExecuteHandler()noexcept ->
 	return []()
 	{
 		//nox::dev::editor_remote::EditorRemoteServer& server = world.GetBridgedService<nox::dev::editor_remote::EditorRemoteServer>();
-		//nox::SceneNode& main_scene = world.GetSystem<nox::SceneManager>().GetMainScene();
+		//nox::SceneNode& main_scene = world.GetSystem<nox::services::SceneManager>().GetMainScene();
 		//const nox::int64 remote_instance_id = query.GetRemoteInstanceId();
 		//NOX_ASSERT(remote_instance_id > 0, u"Editor owned EntityNode id must be positive. id:{0}", remote_instance_id);
 		//auto response = nox::PlacementObject<nox::dev::editor_remote::AddEntityNodeResponse>::Construct(storage);
@@ -259,7 +259,7 @@ auto nox::dev::editor_remote::DestroyEntityNodeQuery::GetExecuteHandler()noexcep
 		}
 
 		UnregisterEntityComponents(server, *entity_node);
-		world.GetSystem<nox::SceneManager>().GetMainScene().RemoveEntity(*entity_node);
+		world.GetSystem<nox::services::SceneManager>().GetMainScene().RemoveEntity(*entity_node);
 		server.UnregisterRemoteInstance(query.GetRemoteInstanceId());
 		return nullptr;*/
 	};

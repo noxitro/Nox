@@ -31,7 +31,10 @@ namespace nox
 	{
 		struct AssetHandleBase;
 	}
+}
 
+namespace nox::services
+{
 	class AssetManager final: public nox::Service<AssetManager>
 	{
 		NOX_ECS_DECLARE_VERIFY(AssetManager);

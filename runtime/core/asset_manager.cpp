@@ -94,7 +94,7 @@ namespace nox::util
 	}
 }
 
-const nox::NodeDescriptor& nox::AssetManager::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::services::AssetManager::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<kInit>,
@@ -108,19 +108,19 @@ const nox::NodeDescriptor& nox::AssetManager::GetNodeDescriptor()noexcept
 	>;
 }
 
-nox::AssetManager::AssetManager() :
+nox::services::AssetManager::AssetManager() :
 	load_queue_signal_(0),
 	is_kill_(false)
 {
 
 }
 
-nox::AssetManager::~AssetManager()
+nox::services::AssetManager::~AssetManager()
 {
 
 }
 
-void nox::AssetManager::Init()
+void nox::services::AssetManager::Init()
 {
 	resource_cache_.clear();
 	resource_typeinfo_map_with_extension_.clear();
@@ -147,7 +147,7 @@ void nox::AssetManager::Init()
 }
 
 #if NOX_DEVELOP
-void nox::AssetManager::UpdateSendConvertQuery(nox::dev::editor_remote::EditorRemoteServer& server)
+void nox::services::AssetManager::UpdateSendConvertQuery(nox::dev::editor_remote::EditorRemoteServer& server)
 {
 	if (send_query_queue_.empty() == true)
 	{
@@ -172,7 +172,7 @@ void nox::AssetManager::UpdateSendConvertQuery(nox::dev::editor_remote::EditorRe
 }
 #endif // NOX_DEVELOP
 
-void nox::AssetManager::Terminate()
+void nox::services::AssetManager::Terminate()
 {
 	//	ロードスレッドを停止させる（停止フラグを立ててから起こし、終了を待つ）
 	is_kill_.store(true);
@@ -189,7 +189,7 @@ void nox::AssetManager::Terminate()
 	is_resource_class_cache_built_ = false;
 }
 
-nox::Asset& nox::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBase& handle, const nox::reflection::Type& type)const
+nox::Asset& nox::services::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBase& handle, const nox::reflection::Type& type)const
 {
 	const nox::uint64 asset_id = handle.GetAssetId();
 	//	キャッシュに存在する場合はそれを返す
@@ -234,7 +234,7 @@ nox::Asset& nox::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBas
 	return *new_asset;
 }
 
-void nox::AssetManager::LoadThread()
+void nox::services::AssetManager::LoadThread()
 {
 	while (is_kill_.load() == false)
 	{
@@ -275,7 +275,7 @@ void nox::AssetManager::LoadThread()
 	}
 }
 
-nox::AssetManager::LoadStatus nox::AssetManager::ProcessLoad(nox::Asset& asset)
+nox::services::AssetManager::LoadStatus nox::services::AssetManager::ProcessLoad(nox::Asset& asset)
 {
 	//const auto native_path = nox::util::GetNativeResourcePath(asset.GetPath());
 	//const auto full_native_path = nox::GetFullPath(native_path);
