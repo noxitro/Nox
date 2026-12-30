@@ -9,27 +9,26 @@
 #if NOX_DEVELOP
 #include	"renderer.h"
 
-void nox::render::debug::DebugDraw::Init(nox::legacy::World& world)
+void nox::render::debug::DebugDraw::Init()
 {
 }
 
-void nox::render::debug::DebugDraw::UpdateDraw(nox::legacy::World& world)
+void nox::render::debug::DebugDraw::Update()
 {
 }
 
-void nox::render::debug::DebugDraw::Terminate(nox::legacy::World& world)
+void nox::render::debug::DebugDraw::Terminate()
 {
 }
 
-std::span<const nox::SystemBase::PhaseRegister> nox::render::debug::DebugDraw::GetPhaseRegisterList()const noexcept
+const nox::NodeDescriptor& nox::render::debug::DebugDraw::GetNodeDescriptor()noexcept
 {
-	//	TODO: Renderer が Service へ移ったので、Renderer との前後関係は新しい World の RunAfter / RunBefore で書き直す
-	static constexpr auto table = std::array{
-		PhaseRegister(DebugDraw::kPhaseInit),
-		PhaseRegister(DebugDraw::kPhaseUpdate),
-		PhaseRegister(DebugDraw::kPhaseTerminate)
-	};
-	return table;
+	//	TODO: Renderer との前後関係は RunAfter / RunBefore で書く
+	return node_descriptor_v<
+		Register<kPhaseInit>,
+		Register<kPhaseUpdate>,
+		Register<kPhaseTerminate>
+	>;
 }
 
 void nox::render::debug::DebugDraw::DrawLine(const nox::Float3& start, const nox::Float3& end, nox::Color color, nox::render::debug::DebugDrawOption option)

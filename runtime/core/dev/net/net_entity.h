@@ -7,11 +7,6 @@
 #include "dev_net_definition.h"
 #include "../../object.h"
 
-namespace nox::legacy
-{
-	class World;
-}
-
 namespace nox::dev::net
 {
 	std::expected<void, nox::dev::net::SocketIoError> ReceiveAll(
@@ -46,7 +41,7 @@ namespace nox::dev::net
 
 	protected:
 		virtual void OnSent() {}
-		virtual void OnReceive([[maybe_unused]] nox::legacy::World& world) {}
+		virtual void OnReceive() {}
 
 	protected:
 		static inline nox::dev::net::Port base_port_ = 0;

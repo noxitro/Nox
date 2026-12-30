@@ -12,21 +12,27 @@ namespace nox
 		class ServiceBase;
 	}
 
+	/// @brief 登録したServiceを所有する。破棄するときに、登録と逆の順でServiceを破棄する
 	class ServiceContainer final
 	{
 	public:
+		ServiceContainer()noexcept = default;
+		ServiceContainer(const ServiceContainer&)noexcept = delete;
+		ServiceContainer(ServiceContainer&&)noexcept = delete;
+		~ServiceContainer();
+
 		template<std::derived_from<nox::detail::ServiceBase> Interface, std::derived_from<Interface> T>
 			requires std::is_abstract_v<Interface> && std::is_default_constructible_v<T>
 		inline	void Register()
 		{
-			Register(nox::reflection::Typeof<Interface>(), nox::reflection::Typeof<T>(), *new T());
+			Register(nox::reflection::Typeof<Interface>(), nox::reflection::Typeof<T>(), *new T(), &Destroy<T>);
 		}
 
 		template<std::derived_from<nox::detail::ServiceBase> T>
 			requires std::is_default_constructible_v<T>
 		inline	void Register()
 		{
-			Register(nox::reflection::Typeof<T>(), *new T());
+			Register(nox::reflection::Typeof<T>(), *new T(), &Destroy<T>);
 		}
 
 		template<std::derived_from<nox::detail::ServiceBase> T>
@@ -51,11 +57,32 @@ namespace nox
 			return nullptr;
 		}
 
-	private:
-		void Register(const nox::reflection::Type& interface_type, const nox::reflection::Type& service_type, nox::detail::ServiceBase& service);
-		void Register(const nox::reflection::Type& service_type, nox::detail::ServiceBase& service);
+		/// @brief 型情報からServiceを取得する
+		/// @param type Serviceの型か、登録したときのinterfaceの型
+		/// @return 登録されていなければnullptr
+		nox::detail::ServiceBase* Get(const nox::reflection::Type& type)const noexcept;
 
 	private:
+		using DestroyFunction = void(*)(nox::detail::ServiceBase&);
+
+		template<class T>
+		static void Destroy(nox::detail::ServiceBase& service)
+		{
+			delete static_cast<T*>(&service);
+		}
+
+		void Register(const nox::reflection::Type& interface_type, const nox::reflection::Type& service_type, nox::detail::ServiceBase& service, DestroyFunction destroy);
+		void Register(const nox::reflection::Type& service_type, nox::detail::ServiceBase& service, DestroyFunction destroy);
+
+	private:
+		struct Entry final
+		{
+			nox::detail::ServiceBase* service;
+			DestroyFunction destroy;
+		};
+
+		/// @brief 登録した順
+		nox::Vector<Entry> entries_;
 		nox::UnorderedMap<const nox::reflection::Type*, nox::detail::ServiceBase*> services_;
 		nox::UnorderedMap<const nox::reflection::Type*, nox::detail::ServiceBase*> interface_to_service_;
 	};

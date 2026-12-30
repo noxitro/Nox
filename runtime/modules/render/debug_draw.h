@@ -16,26 +16,24 @@ namespace nox::render::debug
 		ZWrite,
 	};
 
-	class DebugDraw : public nox::SystemBase
+	class DebugDraw final : public nox::Service<DebugDraw>
 	{
-		NOX_DECLARE_OBJECT(nox::render::debug::DebugDraw, nox::SystemBase);
+		NOX_ECS_DECLARE_VERIFY(DebugDraw);
 	public:
 
 		void DrawLine(const nox::Float3& start, const nox::Float3& end, nox::Color color, DebugDrawOption option = DebugDrawOption::None);
 
-		std::span<const nox::SystemBase::PhaseRegister> GetPhaseRegisterList()const noexcept override;
-
 	private:
-		void Init(nox::legacy::World& world);
-		void UpdateDraw(nox::legacy::World& world);
-		void Terminate(nox::legacy::World& world);
+		void Init();
+		void Update();
+		void Terminate();
 
 	public:
-		static constexpr SystemPhaseInit kPhaseInit{ &DebugDraw::Init, u8"DebugDraw::Initialize" };
-		static constexpr SystemPhaseUpdate kPhaseUpdate{ &DebugDraw::UpdateDraw, u8"DebugDraw::Update" };
-		static constexpr SystemPhaseTerminate kPhaseTerminate{ &DebugDraw::Terminate, u8"DebugDraw::Terminate" };
+		static constexpr PhaseInit kPhaseInit{ &DebugDraw::Init };
+		static constexpr PhaseUpdate kPhaseUpdate{ &DebugDraw::Update };
+		static constexpr PhaseTerminate kPhaseTerminate{ &DebugDraw::Terminate };
 
-
+		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 	};
 }
 

@@ -27,7 +27,7 @@ namespace nox::render::detail
 		}
 	}
 
-	inline constexpr ::D3D12_HEAP_TYPE ToHeapType(nox::render::HeapType v)noexcept
+	[[nodiscard]] inline constexpr ::D3D12_HEAP_TYPE ToNative(const nox::render::HeapType v)noexcept
 	{
 		switch (v)
 		{
@@ -37,8 +37,28 @@ namespace nox::render::detail
 		case nox::render::HeapType::Custom:	return ::D3D12_HEAP_TYPE_CUSTOM;
 		case nox::render::HeapType::GpuUpload:	return ::D3D12_HEAP_TYPE_UPLOAD;
 		default:
-			NOX_ASSERT(false, u"Invalid HeapType");
+			NOX_ASSERT(false, u8"Invalid HeapType");
 			return ::D3D12_HEAP_TYPE_DEFAULT;
 		}
 	}
+
+	[[nodiscard]] inline constexpr ::D3D12_RESOURCE_STATES ToNative(const nox::render::BindFlag v)noexcept
+	{
+		switch (v)
+		{
+		case nox::render::BindFlag::VertexBuffer:	return ::D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
+		case nox::render::BindFlag::IndexBuffer:	return ::D3D12_RESOURCE_STATE_INDEX_BUFFER;
+		case nox::render::BindFlag::ConstantBuffer:	return ::D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
+		case nox::render::BindFlag::ShaderResource:	return ::D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | ::D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+		case nox::render::BindFlag::StreamOutput:	return ::D3D12_RESOURCE_STATE_STREAM_OUT;
+		case nox::render::BindFlag::RenderTarget:	return ::D3D12_RESOURCE_STATE_RENDER_TARGET;
+		case nox::render::BindFlag::DepthStencil:	return ::D3D12_RESOURCE_STATE_DEPTH_WRITE;
+		case nox::render::BindFlag::UnorderedAccess:	return ::D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+		default:
+			NOX_ASSERT(false, u8"Invalid BindFlag");
+			return ::D3D12_RESOURCE_STATE_COMMON;
+		}
+	}
+
+
 }

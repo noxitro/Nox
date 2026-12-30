@@ -200,22 +200,6 @@ public class Generator
             }
 
 				GenerateDeclaration();
-
-				//  EntitySystem / EntityLogic の購読テーブルを生成する
-				EntityTypeGenerator entityTypeGenerator = new EntityTypeGenerator()
-				{
-					OutputDirectory = _BaseDirectory,
-					Configuration = Configuration,
-					Platform = Platform,
-					ConfigurationDefine = ConfigurationDefine,
-					PlatformDefine = PlatformDefine,
-					AdditionalIncludeStr = _AdditionalModuleIncludeStr,
-				};
-				entityTypeGenerator.Generate(NamespaceDeclList);
-				if (entityTypeGenerator.HasError)
-				{
-					_HasError = true;
-				}
 			}
 
         //  モジュールごとのソースファイルを生成
@@ -1912,22 +1896,26 @@ public class Generator
         }
 
         {
-            codeWriter.WriteLine($"static constexpr const std::reference_wrapper<const nox::reflection::EnumeratorInfo> enumerator_info_table_{enumInfo.Hash}[] = {{");
-            using (codeWriter.Indent())
+            //  ID型のように列挙子を持たないenumもある。サイズ0の配列は宣言できないので、テーブルを出さない
+            if (numEnumerator > 0)
             {
-                for (int i = 0; i < numEnumerator; ++i)
+                codeWriter.WriteLine($"static constexpr const std::reference_wrapper<const nox::reflection::EnumeratorInfo> enumerator_info_table_{enumInfo.Hash}[] = {{");
+                using (codeWriter.Indent())
                 {
-                    if (i == numEnumerator - 1)
+                    for (int i = 0; i < numEnumerator; ++i)
                     {
-                        codeWriter.WriteLine($"enumerator_info_{enumInfo.Hash}_{i.ToString()}");
-                    }
-                    else
-                    {
-                        codeWriter.WriteLine($"enumerator_info_{enumInfo.Hash}_{i.ToString()},");
+                        if (i == numEnumerator - 1)
+                        {
+                            codeWriter.WriteLine($"enumerator_info_{enumInfo.Hash}_{i.ToString()}");
+                        }
+                        else
+                        {
+                            codeWriter.WriteLine($"enumerator_info_{enumInfo.Hash}_{i.ToString()},");
+                        }
                     }
                 }
+                codeWriter.WriteLine("};");
             }
-            codeWriter.WriteLine("};");
 
 				int enabledAttributeLength;
 
@@ -1961,7 +1949,14 @@ public class Generator
                     codeWriter.WriteLine("nullptr,\t//\tattribute_info_table");
                 }
                 codeWriter.WriteLine($"{enabledAttributeLength.ToString()},\t//\tattribute_length");
-                codeWriter.WriteLine($"enumerator_info_table_{enumInfo.Hash},\t//\tenumerator_info_table");
+                if (numEnumerator > 0)
+                {
+                    codeWriter.WriteLine($"enumerator_info_table_{enumInfo.Hash},\t//\tenumerator_info_table");
+                }
+                else
+                {
+                    codeWriter.WriteLine("nullptr,\t//\tenumerator_info_table");
+                }
                 codeWriter.WriteLine($"{numEnumerator.ToString()}\t//\tenumerator_length");
             }
             codeWriter.WriteLine(");");

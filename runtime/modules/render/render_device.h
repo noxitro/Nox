@@ -7,18 +7,15 @@
 
 namespace nox::render
 {
-	struct GraphicBufferDesc;
-	struct GraphicBufferSubResourceDesc;
-	class VertexBuffer;
+	class RenderDeviceBase {};
 
-	class RenderDevice : public nox::Object
+	template<class T>
+	class RenderDevice : public nox::render::RenderDeviceBase
 	{
-		NOX_DECLARE_OBJECT(nox::render::RenderDevice, nox::Object);
 	public:
-		inline RenderDevice() = default;
-		inline ~RenderDevice()override = default;
-
-		virtual void Initialize() = 0;
-		virtual nox::IntrusivePtr<VertexBuffer> CreateVertexBuffer(const GraphicBufferDesc& desc, const GraphicBufferSubResourceDesc& sub_resource_desc) = 0;
+		inline constexpr RenderDevice()noexcept
+		{
+			static_assert(std::is_polymorphic_v<T> == false, "RenderDevice<T> はポリモーフィックであってはいけません");
+		}
 	};
 }

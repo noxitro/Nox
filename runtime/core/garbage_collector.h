@@ -4,37 +4,29 @@
 ///	@file	garbage_collector.h
 ///	@brief	garbage_collector
 #pragma once
-#include	"system.h"
+#include	"service.h"
+#include	"ecs_definitions.h"
 
 namespace nox
 {
-	class GarbageCollector : public nox::SystemBase
+	class Object;
+
+	class GarbageCollector final : public nox::Service<GarbageCollector>
 	{
-		NOX_DECLARE_OBJECT(nox::GarbageCollector, nox::SystemBase);
+		NOX_ECS_DECLARE_VERIFY(GarbageCollector);
 	public:
-		static void	Register(class nox::Object& managed_object);
+		static void	Register(nox::Object& managed_object);
 
 	private:
-		void Initialize(nox::legacy::World& world);
-		void FrameGC(nox::legacy::World& world);
-		void Finalize(nox::legacy::World& world);
-
-		std::span<const nox::SystemBase::PhaseRegister> GetPhaseRegisterList()const noexcept override;
+		void Init();
+		void Update();
+		void Terminate();
 	public:
-		static constexpr SystemPhaseUpdate k_phase_gc_update{
-			&GarbageCollector::FrameGC,
-			u8"GarbageCollector::FrameGC"
-		};
+		static constexpr PhaseInit kPhaseInit{ &GarbageCollector::Init };
+		static constexpr PhaseUpdate kPhaseUpdate{ &GarbageCollector::Update };
+		static constexpr PhaseTerminate kPhaseTerminate{ &GarbageCollector::Terminate };
 
-		static constexpr SystemPhaseInit k_phase_init{
-			&GarbageCollector::Initialize,
-			u8"GarbageCollector::Initialize"
-		};
-
-		static constexpr SystemPhaseTerminate k_phase_terminal{
-			&GarbageCollector::Finalize,
-			u8"GarbageCollector::Finalize"
-		};
+		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 	private:
 		class Impl;
 		static inline constinit Impl* impl_ = nullptr;

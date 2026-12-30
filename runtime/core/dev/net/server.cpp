@@ -262,7 +262,7 @@ void	nox::dev::net::Server::Connection()
 	}
 }
 
-void nox::dev::net::Server::Update(nox::legacy::World& world)
+void nox::dev::net::Server::Update()
 {
 	if (IsStartup() == false)
 	{
@@ -328,7 +328,7 @@ void nox::dev::net::Server::Update(nox::legacy::World& world)
 				continue;
 			}
 
-			event_handler_.OnServerReceive(world);
+			event_handler_.OnServerReceive();
 		}
 
 		//	Disconnect で数が減ったときは、続きの位置がずれるので次の Update に回す

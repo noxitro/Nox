@@ -22,9 +22,8 @@ namespace nox::render
 
 namespace nox::render::detail
 {
-	class DeviceDX12 final: public nox::render::RenderDevice
+	class DeviceDX12 final : public nox::render::RenderDevice<DeviceDX12>
 	{
-		NOX_DECLARE_OBJECT(nox::render::detail::DeviceDX12, nox::render::RenderDevice);
 	public:
 		inline constexpr DeviceDX12()noexcept:
 			device_(nullptr),
@@ -34,10 +33,8 @@ namespace nox::render::detail
 		{
 		}
 
-		inline constexpr ~DeviceDX12()noexcept override {}
-
-		void Initialize()override;
-		nox::IntrusivePtr<VertexBuffer> CreateVertexBuffer(const GraphicBufferDesc& desc, const GraphicBufferSubResourceDesc& sub_resource_desc)override;
+		void Initialize();
+		nox::render::VertexBuffer* CreateVertexBuffer(const GraphicBufferDesc& desc, const GraphicBufferSubResourceDesc& sub_resource_desc);
 	private:
 		::ID3D12Device14* device_;
 		::IDXGISwapChain4* swap_chain_;

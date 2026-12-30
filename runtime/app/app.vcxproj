@@ -124,10 +124,6 @@
       <SubType>
       </SubType>
     </ClCompile>
-    <ClCompile Include="test_behavior.cpp">
-      <SubType>
-      </SubType>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="all_include.h" />

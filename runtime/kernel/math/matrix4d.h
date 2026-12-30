@@ -44,13 +44,7 @@ namespace nox
 					m30, m31, m32, m33 } {}
 
 			//	オペレータ
-			constexpr Matrix4D& operator =(const Matrix4D& mat) noexcept {
-				m._11 = mat.m._11; m._12 = mat.m._12; m._13 = mat.m._13; m._14 = mat.m._14;
-				m._21 = mat.m._21; m._22 = mat.m._22; m._23 = mat.m._23; m._24 = mat.m._24;
-				m._31 = mat.m._31; m._32 = mat.m._32; m._33 = mat.m._33; m._34 = mat.m._34;
-				m._41 = mat.m._41; m._42 = mat.m._42; m._43 = mat.m._43; m._44 = mat.m._44;
-				return *this;
-			}
+			constexpr Matrix4D& operator =(const Matrix4D&) noexcept = default;
 
 			[[nodiscard]] constexpr bool operator ==(const Matrix4D& mat)const noexcept {
 				return
@@ -130,5 +124,8 @@ namespace nox
 	}
 
 	using Mat4 = nox::detail::Matrix4D<nox::float_t>;
+
+	//	Componentの列として、memcpyで移せるようにしておく
+	static_assert(std::is_trivially_copyable_v<nox::Mat4>);
 }
 

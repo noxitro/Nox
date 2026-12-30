@@ -4,43 +4,41 @@
 ///	@file	world_registery.h
 ///	@brief	world_registery
 #pragma once
-
-namespace nox::legacy
-{
-	class World;
-
-	/// @brief	TODO: 新しい World が Service を実行するまでの暫定。定義は world_legacy.h
-	template<class T>
-	void AddRegisteredType(nox::legacy::World& world);
-}
+#include	"service.h"
+#include	"service_container.h"
 
 namespace nox
 {
 	struct NodeDescriptor;
 	/// @brief		NodeDescriptorの収集
-	/// @details	EntitySytem, EntityLogic, Serviceの登録を行う
+	/// @details	EntitySytem, EntityLogic, Serviceの登録を行う。Serviceはここで生成する
 	class WorldRegistery final
 	{
 	public:
-		/// @param legacy_world	登録した型を legacy::World でも生成するときに渡す。TODO: legacy::World と一緒に消す
-		inline constexpr explicit WorldRegistery(nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors, nox::legacy::World* const legacy_world = nullptr)noexcept
+		inline constexpr explicit WorldRegistery(nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors, nox::ServiceContainer& service_container)noexcept
 			: node_descriptors_(node_descriptors)
-			, legacy_world_(legacy_world)
+			, service_container_(service_container)
 		{
 		}
 
 		template<class T> 
 		inline void Register()
 		{
+			if constexpr (std::derived_from<T, nox::detail::ServiceBase>)
+			{
+				service_container_.Register<T>();
+			}
+
+			static_assert(nox::concepts::OrderTarget<T>, "登録できるのは、EntitySystem / EntityLogic / Service だけです");
+
 			// GetNodeDescriptorを持っている
 			if constexpr (requires { T::GetNodeDescriptor(); })
 			{
 				node_descriptors_.emplace_back(&T::GetNodeDescriptor());
 			}
-
-			if (legacy_world_ != nullptr)
+			else
 			{
-				nox::legacy::AddRegisteredType<T>(*legacy_world_);
+				static_assert(std::derived_from<T, nox::detail::ServiceBase>, "GetNodeDescriptor() をpublicに書いてください");
 			}
 		}
 
@@ -54,6 +52,6 @@ namespace nox
 
 	private:
 		nox::PmrVector<const nox::NodeDescriptor*>& node_descriptors_;
-		nox::legacy::World* legacy_world_;
+		nox::ServiceContainer& service_container_;
 	};
 }

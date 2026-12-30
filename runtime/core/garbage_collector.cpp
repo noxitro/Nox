@@ -6,6 +6,7 @@
 #include	"pch.h"
 #include	"garbage_collector.h"
 
+#include	"node_descriptor.h"
 #include	"object.h"
 
 namespace nox
@@ -25,18 +26,18 @@ void	nox::GarbageCollector::Register(nox::Object& managed_object)
 	impl_->managed_objects_.emplace_back(managed_object);
 }
 
-void	nox::GarbageCollector::Initialize([[maybe_unused]] nox::legacy::World&)
+void	nox::GarbageCollector::Init()
 {
 	impl_ = new Impl();
 }
 
-void	nox::GarbageCollector::Finalize([[maybe_unused]] nox::legacy::World&)
+void	nox::GarbageCollector::Terminate()
 {
 	delete impl_;
 	impl_ = nullptr;
 }
 
-void	nox::GarbageCollector::FrameGC([[maybe_unused]] nox::legacy::World&)
+void	nox::GarbageCollector::Update()
 {
 	if (impl_->destroy_objects_.size() > 0)
 	{
@@ -56,12 +57,12 @@ void	nox::GarbageCollector::FrameGC([[maybe_unused]] nox::legacy::World&)
 	impl_->managed_objects_.erase(result.begin(), result.end());
 }
 
-std::span<const nox::SystemBase::PhaseRegister> nox::GarbageCollector::GetPhaseRegisterList()const noexcept
+const nox::NodeDescriptor& nox::GarbageCollector::GetNodeDescriptor()noexcept
 {
-	static constexpr auto table = std::array{
-		PhaseRegister(k_phase_init),
-		PhaseRegister(k_phase_gc_update),
-		PhaseRegister(k_phase_terminal)
-	};
-	return table;
+	//	自分の Register(Object&) に隠れるので、基底の Register は修飾して書く
+	return node_descriptor_v<
+		ServiceBase::Register<kPhaseInit>,
+		ServiceBase::Register<kPhaseUpdate>,
+		ServiceBase::Register<kPhaseTerminate>
+	>;
 }
