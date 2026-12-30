@@ -171,6 +171,14 @@ namespace nox
 			return nox::EntityCommands(*this, entity_command_buffer_);
 		}
 
+#if NOX_DEVELOP
+		/// @brief 実行順のグラフを組み立てて返す。Editorへ見せるためのもの
+		[[nodiscard]] inline nox::UpdaterGraph::OrderGraph CollectOrderGraph()const
+		{
+			return updater_graph_.CollectOrderGraph(service_container_);
+		}
+#endif // NOX_DEVELOP
+
 		/// @brief runtimeで一度だけ呼ぶ初期化
 		static void GlobalInitialize();
 		/// @brief runtimeで一度だけ呼ぶ終了処理

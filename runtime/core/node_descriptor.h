@@ -185,6 +185,47 @@ namespace nox::detail::updater_graph
 		}
 	}
 
+	/// @brief メソッドの名前。所属する型や引数の綴りはコンパイラで違うので、名前だけを取り出す
+	template<auto function>
+	[[nodiscard]] inline consteval std::string_view GetMethodName()noexcept
+	{
+		constexpr std::string_view signature = nox::util::NameofValue<function>();
+#if defined(__clang__) || defined(__GNUC__)
+		//	... [V = &nox::Type::Method]
+		constexpr std::string_view prefix = "V = ";
+		constexpr char terminator = ']';
+#else
+		//	... GetValueName<void __cdecl nox::Type::Method(int)>(void) noexcept
+		constexpr std::string_view prefix = "GetValueName<";
+		constexpr char terminator = '(';
+#endif
+		static_assert(signature.contains(prefix), "コンパイラの関数シグネチャの形が変わっています");
+
+		//	テンプレート引数の中の "::" と区切りは数えない
+		std::size_t first = signature.find(prefix) + prefix.size();
+		nox::int32 depth = 0;
+		for (std::size_t i = first; i < signature.size(); ++i)
+		{
+			if (signature[i] == '<')
+			{
+				++depth;
+			}
+			else if (signature[i] == '>')
+			{
+				--depth;
+			}
+			else if (depth == 0 && signature[i] == terminator)
+			{
+				return signature.substr(first, i - first);
+			}
+			else if (depth == 0 && signature.substr(i).starts_with("::"))
+			{
+				first = i + 2u;
+			}
+		}
+		return signature.substr(first);
+	}
+
 	template<class Arg>
 	inline constexpr nox::detail::updater_graph::NodeAccess::AccessSource access_source_v = nox::detail::updater_graph::GetAccessSource<Arg>();
 
@@ -485,7 +526,7 @@ namespace nox::detail::updater_graph
 
 				using Traits = nox::detail::updater_graph::ServiceMethodTraits<T, function, ArgsTuple>;
 				return {
-					.method_name = nox::util::NameofValue<function>(),
+					.method_name = nox::detail::updater_graph::GetMethodName<function>(),
 					.invoke = &Traits::Invoke,
 					.trigger = trigger,
 					.accesses = Traits::accesses,
@@ -499,7 +540,7 @@ namespace nox::detail::updater_graph
 				using BaseOptionList = nox::detail::EcsAccess::OptionList<T>;
 				using Traits = nox::detail::updater_graph::EntityMethodTraits<T, function, trigger, BaseOptionList, RegisterOptionList, ArgsTuple>;
 				return {
-					.method_name = nox::util::NameofValue<function>(),
+					.method_name = nox::detail::updater_graph::GetMethodName<function>(),
 					.invoke = &Traits::Invoke,
 					.trigger = trigger,
 					.accesses = Traits::accesses,

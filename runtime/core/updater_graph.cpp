@@ -40,6 +40,22 @@ namespace nox
 			const nox::detail::ServiceBase* const service = service_container.Get(target);
 			return service != nullptr && service == service_container.Get(*node_descriptor.type);
 		}
+
+		/// @brief afterのInitが引数で受け取るので、beforeを先に初期化するか
+		[[nodiscard]] inline bool IsInitOrdered(const nox::NodeDescriptor& before, const nox::NodeDescriptor& after, const nox::ServiceContainer& service_container)
+		{
+			//	interfaceで受け取ることもあるので、型ではなく実体で比べる
+			const nox::detail::ServiceBase* const service = service_container.Get(*before.type);
+			return service != nullptr && &before != &after &&
+				std::ranges::any_of(after.methods, [service, &service_container](const nox::detail::updater_graph::NodeMethod& method)
+					{
+						return method.trigger == nox::detail::updater_graph::NodeTrigger::Init &&
+							std::ranges::any_of(method.accesses, [service, &service_container](const nox::detail::updater_graph::NodeAccess& access)
+								{
+									return access.source == nox::detail::updater_graph::NodeAccess::AccessSource::Service && service_container.Get(*access.type) == service;
+								});
+					});
+		}
 	}
 }
 
@@ -260,33 +276,10 @@ bool nox::UpdaterGraph::SortByInitOrder(const nox::ServiceContainer& service_con
 
 	const auto is_waiting = [&remaining, &service_container](const nox::NodeDescriptor* const node_descriptor)
 		{
-			for (const nox::detail::updater_graph::NodeMethod& method : node_descriptor->methods)
-			{
-				if (method.trigger != nox::detail::updater_graph::NodeTrigger::Init)
+			return std::ranges::any_of(remaining, [node_descriptor, &service_container](const nox::NodeDescriptor* const other)
 				{
-					continue;
-				}
-
-				for (const nox::detail::updater_graph::NodeAccess& access : method.accesses)
-				{
-					if (access.source != nox::detail::updater_graph::NodeAccess::AccessSource::Service)
-					{
-						continue;
-					}
-
-					//	interfaceで受け取ることもあるので、型ではなく実体で比べる
-					const nox::detail::ServiceBase* const service = service_container.Get(*access.type);
-					const bool is_remaining = service != nullptr && std::ranges::any_of(remaining, [node_descriptor, service, &service_container](const nox::NodeDescriptor* const other)
-						{
-							return other != node_descriptor && service_container.Get(*other->type) == service;
-						});
-					if (is_remaining)
-					{
-						return true;
-					}
-				}
-			}
-			return false;
+					return IsInitOrdered(*other, *node_descriptor, service_container);
+				});
 		};
 
 	while (remaining.empty() == false)
@@ -366,6 +359,18 @@ bool nox::UpdaterGraph::VerifyOrders(const nox::ServiceContainer& service_contai
 	return is_valid;
 }
 
+bool nox::UpdaterGraph::IsOrdered(const OrderedMethod& before, const OrderedMethod& after, const nox::ServiceContainer& service_container)
+{
+	const auto has_order = [&service_container](const OrderedMethod& self, const OrderedMethod& target, const nox::detail::updater_graph::OrderKind kind)
+		{
+			return std::ranges::any_of(self.method->orders, [&service_container, &target, kind](const nox::detail::updater_graph::NodeOrder& order)
+				{
+					return order.kind == kind && IsOrderTarget(*order.type, *target.node_descriptor, service_container);
+				});
+		};
+	return has_order(after, before, nox::detail::updater_graph::OrderKind::After) || has_order(before, after, nox::detail::updater_graph::OrderKind::Before);
+}
+
 bool nox::UpdaterGraph::CollectOrderedMethods(const nox::detail::updater_graph::NodeTrigger trigger, const nox::ServiceContainer& service_container, nox::Vector<OrderedMethod>& methods)const
 {
 	//	型名の順、同じ型の中はメソッド名の順に並べる
@@ -383,27 +388,14 @@ bool nox::UpdaterGraph::CollectOrderedMethods(const nox::detail::updater_graph::
 		std::ranges::sort(remaining | std::views::drop(first), {}, [](const OrderedMethod& method)noexcept { return method.method->method_name; });
 	}
 
-	//	before が after より先に実行するものとして宣言されているか
-	const auto is_ordered = [&service_container](const OrderedMethod& before, const OrderedMethod& after)
-		{
-			const auto has_order = [&service_container](const OrderedMethod& self, const OrderedMethod& target, const nox::detail::updater_graph::OrderKind kind)
-				{
-					return std::ranges::any_of(self.method->orders, [&service_container, &target, kind](const nox::detail::updater_graph::NodeOrder& order)
-						{
-							return order.kind == kind && IsOrderTarget(*order.type, *target.node_descriptor, service_container);
-						});
-				};
-			return has_order(after, before, nox::detail::updater_graph::OrderKind::After) || has_order(before, after, nox::detail::updater_graph::OrderKind::Before);
-		};
-
 	//	先に実行するものが残っていないものを、先頭から取り出していく
 	methods.clear();
 	methods.reserve(remaining.size());
 	while (remaining.empty() == false)
 	{
-		const auto it = std::ranges::find_if(remaining, [&remaining, &is_ordered](const OrderedMethod& method)
+		const auto it = std::ranges::find_if(remaining, [&remaining, &service_container](const OrderedMethod& method)
 			{
-				return std::ranges::none_of(remaining, [&is_ordered, &method](const OrderedMethod& other) { return is_ordered(other, method); });
+				return std::ranges::none_of(remaining, [&service_container, &method](const OrderedMethod& other) { return IsOrdered(other, method, service_container); });
 			});
 		if (it == remaining.end())
 		{
@@ -525,4 +517,59 @@ void nox::UpdaterGraph::AddNode(const Stage stage, const nox::NodeDescriptor& no
 		command_buffers_.emplace_back();
 	}
 	nodes_[nox::util::ToUnderlying(stage)].emplace_back(node);
+#if NOX_DEVELOP
+	node_methods_[nox::util::ToUnderlying(stage)].emplace_back(OrderedMethod{ .node_descriptor = &node_descriptor, .method = &method });
+#endif // NOX_DEVELOP
 }
+
+#if NOX_DEVELOP
+nox::UpdaterGraph::OrderGraph nox::UpdaterGraph::CollectOrderGraph(const nox::ServiceContainer& service_container)const
+{
+	const auto is_ordered = [&service_container](const Stage stage, const OrderedMethod& before, const OrderedMethod& after)
+		{
+			switch (stage)
+			{
+			case Stage::Init:
+				return IsInitOrdered(*before.node_descriptor, *after.node_descriptor, service_container);
+			case Stage::Terminate:
+				//	Initの逆順
+				return IsInitOrdered(*after.node_descriptor, *before.node_descriptor, service_container);
+			default:
+				return IsOrdered(before, after, service_container);
+			}
+		};
+
+	OrderGraph graph;
+	nox::uint32 first_layer = 0u;
+	for (std::size_t stage_index = 0u; stage_index < node_methods_.size(); ++stage_index)
+	{
+		const Stage stage = static_cast<Stage>(stage_index);
+		const nox::Vector<OrderedMethod>& methods = node_methods_[stage_index];
+		const nox::uint32 first_node = static_cast<nox::uint32>(graph.nodes.size());
+
+		nox::uint32 next_layer = first_layer;
+		for (nox::uint32 to = 0u; to < methods.size(); ++to)
+		{
+			//	実行する順に並んでいるので、先に実行するものは自分より前にしかいない
+			nox::uint32 layer = first_layer;
+			for (nox::uint32 from = 0u; from < to; ++from)
+			{
+				if (is_ordered(stage, methods[from], methods[to]))
+				{
+					graph.edges.emplace_back(OrderGraph::Edge{ .from = first_node + from, .to = first_node + to });
+					layer = std::max(layer, graph.nodes[first_node + from].layer + 1u);
+				}
+			}
+
+			graph.nodes.emplace_back(OrderGraph::Node{
+				.type = methods[to].node_descriptor->type,
+				.method_name = methods[to].method->method_name,
+				.stage = stage,
+				.layer = layer });
+			next_layer = std::max(next_layer, layer + 1u);
+		}
+		first_layer = next_layer;
+	}
+	return graph;
+}
+#endif // NOX_DEVELOP

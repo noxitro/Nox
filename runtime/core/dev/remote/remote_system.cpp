@@ -9,6 +9,7 @@
 #include	"../../scene_manager.h"
 #include	"../../scene_view.h"
 #include	"../editor_remote_server.h"
+#include	"../net/dev_net_log_id.h"
 #include	"../socket_stream_utility.h"
 #include	"../../asset_manager.h"
 
@@ -34,6 +35,19 @@ namespace
 		case nox::memory::SegmentType::Resource: return "Resource";
 		case nox::memory::SegmentType::Render: return "Render";
 		case nox::memory::SegmentType::Develop: return "Develop";
+		default: return "Unknown";
+		}
+	}
+
+	const char* ToAscii(nox::UpdaterGraph::Stage stage) noexcept
+	{
+		switch (stage)
+		{
+		case nox::UpdaterGraph::Stage::Init: return "Init";
+		case nox::UpdaterGraph::Stage::Add: return "Add";
+		case nox::UpdaterGraph::Stage::Update: return "Update";
+		case nox::UpdaterGraph::Stage::Remove: return "Remove";
+		case nox::UpdaterGraph::Stage::Terminate: return "Terminate";
 		default: return "Unknown";
 		}
 	}
@@ -330,10 +344,55 @@ auto nox::dev::editor_remote::InvokeRuntimeActionQuery::GetExecuteHandler()noexc
 
 auto nox::dev::editor_remote::GetRuntimeDependencyGraphQuery::GetExecuteHandler()noexcept -> Handler
 {
-	return [](nox::dev::editor_remote::RuntimeDependencyGraphResponse& response)
+	return [](const nox::World& world, nox::dev::editor_remote::RuntimeDependencyGraphResponse& response)
 	{
-		//	TODO: 新しい nox::UpdaterGraph の中身ができたら、そこから組み立てる
-		response.SetGraphText(u8"");
+		//	応答の文字列の長さ (3072) に、終端の分を残す
+		static constexpr std::size_t kMaxTextLength = 3071u;
+
+		const nox::UpdaterGraph::OrderGraph graph = world.CollectOrderGraph();
+
+		std::u8string text;
+		text.reserve(kMaxTextLength);
+		std::array<char, 512> line{};
+		nox::uint32 dropped_line_count = 0u;
+		//	Editorは1行ずつ読むので、入りきらない行は途中で切らずに、そこから後を全て捨てる
+		const auto append_line = [&text, &line, &dropped_line_count](const int length)
+			{
+				const std::size_t line_length = static_cast<std::size_t>(std::max(length, 0));
+				if (dropped_line_count != 0u || line_length >= line.size() || text.size() + line_length > kMaxTextLength)
+				{
+					++dropped_line_count;
+					return;
+				}
+				AppendAscii(text, line.data(), length);
+			};
+
+		for (std::size_t i = 0u; i < graph.nodes.size(); ++i)
+		{
+			const nox::UpdaterGraph::OrderGraph::Node& node = graph.nodes[i];
+			const std::string_view type_name = node.type->GetTypeName();
+			append_line(std::snprintf(
+				line.data(),
+				line.size(),
+				"NODE|n%zu|%.*s|%.*s|%s|%u\n",
+				i,
+				static_cast<int>(type_name.size()),
+				type_name.data(),
+				static_cast<int>(node.method_name.size()),
+				node.method_name.data(),
+				ToAscii(node.stage),
+				static_cast<unsigned>(node.layer)));
+		}
+		for (const nox::UpdaterGraph::OrderGraph::Edge& edge : graph.edges)
+		{
+			append_line(std::snprintf(line.data(), line.size(), "EDGE|n%u|n%u|depends\n", static_cast<unsigned>(edge.from), static_cast<unsigned>(edge.to)));
+		}
+
+		if (dropped_line_count != 0u)
+		{
+			NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"実行順のグラフが応答に入りきらないので、残りの{0}行を捨てました", dropped_line_count);
+		}
+		response.SetGraphText(text);
 	};
 }
 

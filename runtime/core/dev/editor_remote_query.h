@@ -76,12 +76,17 @@ namespace nox::dev::editor_remote
 		template<class T, class Arg, class ResponseType>
 		inline constexpr Arg ToQueryArgument(
 			[[maybe_unused]] const T& query,
+			[[maybe_unused]] const nox::World& world,
 			[[maybe_unused]] nox::detail::argument_value_t<Arg>* const value,
 			[[maybe_unused]] ResponseType* const response)noexcept
 		{
 			if constexpr (std::same_as<Arg, const T&>)
 			{
 				return query;
+			}
+			else if constexpr (std::same_as<Arg, const nox::World&>)
+			{
+				return world;
 			}
 			else if constexpr (nox::dev::editor_remote::detail::is_query_response_argument_v<Arg>)
 			{
@@ -105,6 +110,7 @@ namespace nox::dev::editor_remote
 	///				- Serviceの参照	: 見つからなければアサートし、ラムダを呼ばない
 	///				- Serviceのポインタ	: 見つからなければnullptrを渡す
 	///				- Response派生の参照	: 応答。渡されたバッファに配置してから渡し、呼び出しの後で送信する (1つまで)
+	///				- const nox::World&	: World全体。実行順のように、どのServiceも持っていないものを見せるときだけ使う
 	///				GetExecuteHandler() を宣言しなければ、送信専用のQueryになる。
 	/// @code
 	///	auto GetMainSceneView::GetExecuteHandler()noexcept -> Handler
@@ -158,8 +164,8 @@ namespace nox::dev::editor_remote
 		{
 			static_assert(std::is_empty_v<Lambda>, "GetExecuteHandlerで返せるのは、捕捉なしのラムダだけです");
 			static_assert(std::is_void_v<nox::function_result_t<decltype(&Lambda::operator())>>, "ラムダの戻り値はvoidです。応答は引数 (Response派生の参照) で受け取ってください");
-			static_assert(((std::same_as<Args, const T&> || nox::dev::editor_remote::detail::is_query_response_argument_v<Args> || nox::detail::is_service_argument_v<Args>) && ...),
-				"ラムダの引数に書けるのは、自分自身のconst参照、Serviceの参照かポインタ、Response派生の参照だけです");
+			static_assert(((std::same_as<Args, const T&> || nox::dev::editor_remote::detail::is_query_response_argument_v<Args> || nox::detail::is_service_argument_v<Args> || std::same_as<Args, const nox::World&>) && ...),
+				"ラムダの引数に書けるのは、自分自身のconst参照、Serviceの参照かポインタ、Response派生の参照、const nox::World& だけです");
 			static_assert((static_cast<std::size_t>(nox::dev::editor_remote::detail::is_query_response_argument_v<Args>) + ... + 0u) <= 1u,
 				"ラムダで受け取れる応答は1つだけです");
 			return &Query::Invoke<Lambda, Args...>;
@@ -199,9 +205,9 @@ namespace nox::dev::editor_remote
 					}
 				}();
 
-			std::apply([&query, &response](auto*... value)
+			std::apply([&query, &world, &response](auto*... value)
 				{
-					Lambda{}(nox::dev::editor_remote::detail::ToQueryArgument<T, Args>(static_cast<const T&>(query), value, response.operator->())...);
+					Lambda{}(nox::dev::editor_remote::detail::ToQueryArgument<T, Args>(static_cast<const T&>(query), world, value, response.operator->())...);
 				}, values);
 
 			return response;
