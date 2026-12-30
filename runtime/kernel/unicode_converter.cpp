@@ -190,7 +190,7 @@ namespace
         }
         else
         {
-            return res.value();
+            return *res;
         }
     }
 
