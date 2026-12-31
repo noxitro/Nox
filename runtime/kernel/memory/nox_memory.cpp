@@ -426,7 +426,7 @@ namespace nox::memory
 
 #if false
 
-void* nox::memory::Allocate(const std::size_t size, std::size_t alignment, const InstanceType instance_type)
+void* nox::memory::Allocate(const std::size_t size, std::size_t alignment, const InstanceType instance_type)noexcept
 {
     //  メモリはblock(16byte)単位で確保する
 	//  つまり最小確保サイズはheaderを含めて32byte以上になる
@@ -467,7 +467,7 @@ void* nox::memory::Allocate(const std::size_t size, std::size_t alignment, const
 }
 
 #else
-void* nox::memory::Allocate(const size_t size, size_t align_mask, const InstanceType instance_type)
+void* nox::memory::Allocate(const size_t size, size_t align_mask, const InstanceType instance_type)noexcept
 {
 	NOX_ASSERT(g_unique_flag.IsOn(UniqueFlag::Finalized) == false, u8"メモリアロケータの終了処理後にメモリ確保が行われました");
 
@@ -540,7 +540,7 @@ void* nox::memory::Allocate(const size_t size, size_t align_mask, const Instance
 }
 #endif // false
 
-void	nox::memory::Deallocate(nox::not_null<void*> ptr)
+void	nox::memory::Deallocate(nox::not_null<void*> ptr)noexcept
 {
     HeapInfo& heap_info = GetHeapInfoImpl(ptr.get());
 
@@ -583,7 +583,7 @@ void	nox::memory::Deallocate(nox::not_null<void*> ptr)
 	std::free(&heap_info);
 }
 
-void	nox::memory::Deallocate(nox::not_null<void*> ptr, [[maybe_unused]] size_t alignment)
+void	nox::memory::Deallocate(nox::not_null<void*> ptr, [[maybe_unused]] size_t alignment)noexcept
 {
     Deallocate(ptr);
 
