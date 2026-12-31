@@ -30,7 +30,7 @@ namespace nox::services
 	class GarbageCollector::Impl
 	{
 	public:
-		//	次のUpdateで破棄するObject。Updateだけが触る
+		//	次のUpdateで破棄するObject。Init・Update・Terminateは同時に動かず、その中だけで触るので、ロックは要らない
 		nox::Vector<std::reference_wrapper<class nox::Object>> destroy_objects_;
 		//	前のUpdateより後に登録されたObject。g_managed_objects_lockで守る
 		nox::Vector<std::reference_wrapper<class nox::Object>> managed_objects_;

@@ -303,7 +303,7 @@ TEST(GarbageCollector, ConcurrentReReferenceRegistersOnce)
 	EXPECT_EQ(destroy_count, 1);
 }
 
-///	@brief	Terminate と同時にほかのスレッドが手放しても、漏れずに 1 度だけ破棄する。
+///	@brief	Terminate と同時にほかのスレッドが手放しても、持っていた子まで、漏れずに 1 度だけ破棄する。
 TEST(GarbageCollector, ReleaseDuringTerminateDestroysOnce)
 {
 	static constexpr nox::int32 kReleaseThreadCount = 3;
@@ -313,12 +313,15 @@ TEST(GarbageCollector, ReleaseDuringTerminateDestroysOnce)
 	for (nox::int32 round = 0; round < 20; ++round)
 	{
 		std::vector<std::atomic<nox::int32>> destroy_counts(kReleaseThreadCount * kObjectCount);
+		std::vector<std::atomic<nox::int32>> child_destroy_counts(destroy_counts.size());
 		std::vector<std::vector<nox::IntrusivePtr<nox::Object>>> owners(kReleaseThreadCount);
 		std::optional<nox::World> world(std::in_place);
 		world->Init<CollectorModule>();
 		for (nox::int32 i = 0; i < kReleaseThreadCount * kObjectCount; ++i)
 		{
-			owners[i % kReleaseThreadCount].emplace_back(new Tracked(destroy_counts[i]));
+			Tracked* const object = new Tracked(destroy_counts[i]);
+			object->child.Reset(new Tracked(child_destroy_counts[i]));
+			owners[i % kReleaseThreadCount].emplace_back(object);
 		}
 
 		RunTogether(kReleaseThreadCount + 1, [&owners, &world](const nox::int32 thread_index)
@@ -335,9 +338,10 @@ TEST(GarbageCollector, ReleaseDuringTerminateDestroysOnce)
 				}
 			});
 
-		for (const std::atomic<nox::int32>& destroy_count : destroy_counts)
+		for (nox::int32 i = 0; i < kReleaseThreadCount * kObjectCount; ++i)
 		{
-			EXPECT_EQ(destroy_count.load(), 1);
+			EXPECT_EQ(destroy_counts[i].load(), 1);
+			EXPECT_EQ(child_destroy_counts[i].load(), 1);
 		}
 	}
 }
