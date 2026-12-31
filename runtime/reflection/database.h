@@ -32,6 +32,7 @@ namespace nox::reflection
 	}
 
 	/// @brief 指定した型の派生クラスを列挙する
+	/// @details インターフェースの派生クラスは列挙しない。リフレクション情報の無い型 (テンプレートの実体など) が間に挟まると、その先の派生クラスも列挙できない
 	/// @param type         基底クラスとして扱う型情報
 	/// @param callback     列挙対象となったクラス情報ごとに呼び出されるコールバック
 	/// @param include_self true の場合は基底クラス自身（type に対応するクラス）も最初に callback へ渡す

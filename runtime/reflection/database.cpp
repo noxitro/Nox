@@ -332,9 +332,10 @@ void nox::reflection::ForeachDerivedClassInfoList(const nox::reflection::Type& t
 		return;
 	}
 
-	if (include_self == true)
+	//	基底として名前が出ただけの型 (テンプレートの実体など) には、渡せる情報が無い
+	if (include_self == true && target->class_info != nullptr)
 	{
-		callback(target->getClassInfo());
+		callback(*target->class_info);
 	}
 
 	//	targetより下だけを辿るので、targetの兄弟や別の枝は混ざらない

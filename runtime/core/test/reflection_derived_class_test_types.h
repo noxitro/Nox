@@ -16,8 +16,10 @@
 ///          │ │ │ └ GreatGrandchildB1
 ///          │ │ └ GrandchildB2
 ///          │ └ ChildC
-///          └ Outside
-///            └ OutsideChild
+///          ├ Outside
+///          │ └ OutsideChild
+///          └ UnregisteredBase<int> (テンプレートの実体なので、リフレクション情報が無い)
+///            └ UnregisteredBaseChild
 #pragma once
 
 namespace nox::test::derived_class
@@ -70,5 +72,16 @@ namespace nox::test::derived_class
 	class OutsideChild final : public nox::test::derived_class::Outside
 	{
 		NOX_DECLARE_OBJECT(OutsideChild, nox::test::derived_class::Outside);
+	};
+
+	template<class T>
+	class UnregisteredBase : public nox::Object
+	{
+		NOX_DECLARE_OBJECT(UnregisteredBase, nox::Object);
+	};
+
+	class UnregisteredBaseChild final : public nox::test::derived_class::UnregisteredBase<int>
+	{
+		NOX_DECLARE_OBJECT(UnregisteredBaseChild, nox::test::derived_class::UnregisteredBase<int>);
 	};
 }
