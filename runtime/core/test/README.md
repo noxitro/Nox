@@ -40,6 +40,7 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 | `exit_after_frames_test.cpp` | `--exit-after-frames=N` の解析規則の検証 |
 | `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が、`GetExecuteHandler()` の返すラムダの引数 (自分自身・Service・応答) を型から解決することの検証 |
 | `world_service_test.cpp` | `nox::World` が Service を生成し、Init / Update / Terminate を決まった順に呼ぶことの検証 |
+| `garbage_collector_test.cpp` | 参照が無くなった `nox::Object` を、`GarbageCollector` がちょうど 1 度だけ破棄することの検証 (また参照されたとき、`Init` の前と `Terminate` の途中・後に手放したとき、複数のスレッドから参照・手放しをしたとき) |
 | `world_entity_test.cpp` | entity の生成・破棄と、Component の追加・削除 (中身の引き継ぎ、Chunk をまたぐ行の入れ替え、古いハンドル) の検証 |
 | `world_system_test.cpp` | `EntitySystem` / `EntityLogic` の実行、Add / Remove の呼び方、`EntityCommands` の反映、毎 tick の確保 0 の検証 |
 | `world_random_test.cpp` | 決まった乱数で付け外し・生成・破棄を繰り返し、単純なモデルと同じ中身になることと、Add / Remove が対で呼ばれることの検証 |

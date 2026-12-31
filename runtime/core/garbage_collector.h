@@ -14,11 +14,15 @@ namespace nox
 
 namespace nox::services
 {
+	/// @brief		参照が無くなったObjectを破棄するService
+	/// @details	参照が無くなったら登録し、登録から2回目のUpdateで破棄する。それまでに生ポインタからまた参照されたObjectは破棄しない。
 	class GarbageCollector final : public nox::Service<GarbageCollector>
 	{
 		NOX_ECS_DECLARE_VERIFY(GarbageCollector);
 	public:
-		static void	Register(nox::Object& managed_object);
+		/// @brief	参照が無くなったObjectを登録する。nox::Objectだけが、登録済みの印を付けてから呼ぶ
+		/// @details	Initの前とTerminateの後は、遅らせずにその場で破棄する。どのスレッドから、Terminateと同時に呼んでもよい
+		static void	Register(nox::Object& managed_object)noexcept;
 
 	private:
 		void Init();

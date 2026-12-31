@@ -79,6 +79,8 @@ namespace nox::dev::services
 		void	SendQuery(nox::dev::editor_remote::QueryBase& query, std::function<void(const nox::dev::editor_remote::Response&)> callback = nullptr);
 		void	SendBuffer(std::span<const nox::uint8> buffer);
 		
+		/// @brief	ObjectとIDの対応を覚える
+		/// @details	参照は増やさない。Objectが破棄される前に、UnregisterRemoteInstanceかNotifyRemoteInstanceDestroyedを呼ぶこと
       void	RegisterRemoteInstance(nox::Object& object, nox::int64 instance_id = 0);
 		void	RegisterEditorOwnedRemoteInstance(nox::Object& object, nox::int64 instance_id);
 		bool	UnregisterRemoteInstance(nox::int64 instance_id);

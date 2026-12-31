@@ -35,6 +35,10 @@ namespace nox::memory
 		template <typename U>
 		inline	constexpr explicit StlAllocateAdapter(StlAllocateAdapter<U>&&)noexcept {}
 
+		/// @brief 状態を持たないので、どれも同じヒープを指す。コンテナのswapなどが使う
+		template <typename U>
+		[[nodiscard]] inline	constexpr bool operator==(const StlAllocateAdapter<U>&)const noexcept { return true; }
+
 		/**
 		 * @brief メモリ領域を確保
 		 * @param num 個数
