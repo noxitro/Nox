@@ -16,20 +16,14 @@ namespace nox::dev::editor_remote
 
 	namespace detail
 	{
-		/// @brief 応答を受け取る引数か (Response派生の非const参照)
-		template<class Arg>
-		inline constexpr bool is_query_response_argument_v =
-			std::is_lvalue_reference_v<Arg> &&
-			std::is_const_v<std::remove_reference_t<Arg>> == false &&
-			std::derived_from<nox::detail::argument_value_t<Arg>, nox::dev::editor_remote::Response>;
-
 		/// @brief 引数の並びから応答の型を選ぶ。応答を受け取らないならResponse
+		/// @details 応答を受け取る引数 (Response派生の非const参照) は、Response& に変換できるかで見分ける
 		template<class... Args>
 		struct query_response : std::type_identity<nox::dev::editor_remote::Response> {};
 
 		template<class Arg, class... Rest>
 		struct query_response<Arg, Rest...> : std::conditional_t<
-			nox::dev::editor_remote::detail::is_query_response_argument_v<Arg>,
+			std::is_convertible_v<Arg, nox::dev::editor_remote::Response&>,
 			std::type_identity<nox::detail::argument_value_t<Arg>>,
 			nox::dev::editor_remote::detail::query_response<Rest...>> {};
 
@@ -68,7 +62,7 @@ namespace nox::dev::editor_remote
 			{
 				return world;
 			}
-			else if constexpr (nox::dev::editor_remote::detail::is_query_response_argument_v<Arg>)
+			else if constexpr (std::is_convertible_v<Arg, nox::dev::editor_remote::Response&>)
 			{
 				return *response;
 			}
@@ -144,9 +138,9 @@ namespace nox::dev::editor_remote
 		{
 			static_assert(std::is_empty_v<Lambda>, "GetExecuteHandlerで返せるのは、捕捉なしのラムダだけです");
 			static_assert(std::is_void_v<nox::function_result_t<decltype(&Lambda::operator())>>, "ラムダの戻り値はvoidです。応答は引数 (Response派生の参照) で受け取ってください");
-			static_assert(((std::same_as<Args, const T&> || nox::dev::editor_remote::detail::is_query_response_argument_v<Args> || nox::detail::is_service_argument_v<Args> || std::same_as<Args, const nox::World&>) && ...),
+			static_assert(((std::same_as<Args, const T&> || std::is_convertible_v<Args, nox::dev::editor_remote::Response&> || nox::detail::is_service_argument_v<Args> || std::same_as<Args, const nox::World&>) && ...),
 				"ラムダの引数に書けるのは、自分自身のconst参照、Serviceの参照かポインタ、Response派生の参照、const nox::World& だけです");
-			static_assert((static_cast<std::size_t>(nox::dev::editor_remote::detail::is_query_response_argument_v<Args>) + ... + 0u) <= 1u,
+			static_assert((static_cast<std::size_t>(std::is_convertible_v<Args, nox::dev::editor_remote::Response&>) + ... + 0u) <= 1u,
 				"ラムダで受け取れる応答は1つだけです");
 			return &Query::Invoke<Lambda, Args...>;
 		}
@@ -175,7 +169,7 @@ namespace nox::dev::editor_remote
 			//	応答は、Serviceが揃ってから配置する
 			nox::PlacementObject<ResponseType> response = [&response_storage]() -> nox::PlacementObject<ResponseType>
 				{
-					if constexpr ((nox::dev::editor_remote::detail::is_query_response_argument_v<Args> || ...))
+					if constexpr ((std::is_convertible_v<Args, nox::dev::editor_remote::Response&> || ...))
 					{
 						return nox::PlacementObject<ResponseType>::Construct(response_storage);
 					}
