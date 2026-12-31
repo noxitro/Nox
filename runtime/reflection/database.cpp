@@ -326,26 +326,32 @@ namespace nox::reflection
 
 void nox::reflection::ForeachDerivedClassInfoList(const nox::reflection::Type& type, std::move_only_function<void(const nox::reflection::ClassInfo&)> callback, bool include_self, bool recursive)
 {
-	const auto search = [&type, &callback, include_self, recursive](this auto self, const nox::reflection::ClassNode& node, bool target_child = false)->void
+	const nox::reflection::ClassNode* const target = nox::reflection::FindClassNode(type);
+	if (target == nullptr)
+	{
+		return;
+	}
+
+	//	基底として名前が出ただけの型 (テンプレートの実体など) には、渡せる情報が無い
+	if (include_self == true && target->class_info != nullptr)
+	{
+		callback(*target->class_info);
+	}
+
+	//	targetより下だけを辿るので、targetの兄弟や別の枝は混ざらない
+	const auto enumerate_children = [&callback, recursive](this const auto& self, const nox::reflection::ClassNode& parent)->void
 		{
-			const bool target_self = node.type == type;
-			if (target_child || (include_self && target_self))
+			for (const nox::reflection::ClassNode* child = parent.child_ptr; child != nullptr; child = child->next_ptr)
 			{
-				callback(node.getClassInfo());
-			}
-
-			if (node.child_ptr != nullptr)
-			{
-				self(*node.child_ptr, target_self);
-			}
-
-			if (node.next_ptr != nullptr)
-			{
-				self(*node.next_ptr);
+				callback(child->getClassInfo());
+				if (recursive == true)
+				{
+					self(*child);
+				}
 			}
 		};
 
-	search(nox::reflection::GetRootClassNode());
+	enumerate_children(*target);
 }
 
 const nox::reflection::EnumInfo* nox::reflection::FindEnumInfo(const nox::reflection::Type& type)noexcept

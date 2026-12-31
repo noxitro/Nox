@@ -36,6 +36,7 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 | `test_new_delete.cpp` | gtest の DLL とヒープを揃えるための標準 `operator new` / `delete`（`kernel/test/README.md` の説明と同じ理由。これが無いと `main` 到達前に落ちる） |
 | `core_self_test.cpp` | 同ディレクトリの `NOX_ASSERT` ベースのセルフテスト（`delegate_test.cpp` / `job_system_test.cpp` / `test_reflection.cpp`）を gtest のケースとして走らせる |
 | `reflection_variable_test.cpp` | `nox::reflection::VariableInfo` の getter / setter / アドレス取得の回帰テスト |
+| `reflection_derived_class_test.cpp` | `nox::reflection::ForeachDerivedClassInfoList` が、派生クラスを漏れも重複もなく列挙することの検証 |
 | `exit_after_frames_test.cpp` | `--exit-after-frames=N` の解析規則の検証 |
 | `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が、`GetExecuteHandler()` の返すラムダの引数 (自分自身・Service・応答) を型から解決することの検証 |
 | `world_service_test.cpp` | `nox::World` が Service を生成し、Init / Update / Terminate を決まった順に呼ぶことの検証 |
@@ -48,7 +49,9 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 ## リフレクションのテスト用型について
 
 `reflection_variable_test.cpp` が使う型は
-`runtime/core/test/reflection_variable_test_types.h` にある。
+`runtime/core/test/reflection_variable_test_types.h`、
+`reflection_derived_class_test.cpp` が使う型は
+`runtime/core/test/reflection_derived_class_test_types.h` にある。
 
 リフレクション生成器は解析の起点 (`reflect.cpp`) から辿れる型しか見ない。
 テスト専用の型は集約ヘッダ `core/test/test_types.h` に載せ、テスト用の生成プロジェクト
