@@ -23,7 +23,7 @@ namespace nox::log_id
 	struct LogId final
 	{
 		/// @brief		最大の長さ
-		/// @details	出力時の変換バッファ (128文字) に、終端文字を含めて収まる長さ
+		/// @details	出力時の変換バッファは、これに終端文字を足した大きさで確保する
 		static constexpr std::size_t kMaxLength = 127;
 
 		std::u8string_view value;
@@ -156,6 +156,8 @@ namespace nox::debug
 	///				(log_id + message + Args&&...)。こうしておくと
 	///				「開発ビルドで通る呼び出しは Master でも通り、逆も成立する」が
 	///				保たれ、引数個数の不一致が構造的に再発しなくなる。
+	///				例外は、呼び出しの中で作った不正な LogId。未評価オペランドでは
+	///				consteval の検査が働かないので、開発ビルドだけで止まる。
 	///
 	///				sizeof は完全型を要求するので戻り値は void ではなく int。
 	template<class... Args>
