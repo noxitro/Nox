@@ -123,7 +123,7 @@ bool nox::UpdaterGraph::Build(nox::World& world, const nox::ServiceContainer& se
 		AddMethods(Stage::Terminate, nox::detail::updater_graph::NodeTrigger::Terminate, *node_descriptor, world, service_container);
 	}
 
-	NOX_INFO_LINE(nox::log_id::CoreCommon, u8"UpdaterGraph: ノード{0}個", static_cast<nox::uint32>(node_count));
+	NOX_INFO_LINE(nox::log_id::kCoreCommon, u8"UpdaterGraph: ノード{0}個", static_cast<nox::uint32>(node_count));
 	return true;
 }
 
@@ -288,7 +288,7 @@ bool nox::UpdaterGraph::SortByInitOrder(const nox::ServiceContainer& service_con
 		{
 			for (const nox::NodeDescriptor* const node_descriptor : remaining)
 			{
-				NOX_ERROR_LINE(nox::log_id::CoreCommon, u8"Initの引数が循環しているので、初期化の順番を決められません: {0}", node_descriptor->type->GetTypeName());
+				NOX_ERROR_LINE(nox::log_id::kCoreCommon, u8"Initの引数が循環しているので、初期化の順番を決められません: {0}", node_descriptor->type->GetTypeName());
 			}
 			return false;
 		}
@@ -349,7 +349,7 @@ bool nox::UpdaterGraph::VerifyOrders(const nox::ServiceContainer& service_contai
 			{
 				if (is_satisfied(*node_descriptor, *order.type) == false)
 				{
-					NOX_ERROR_LINE(nox::log_id::CoreCommon, u8"RunAfter / RunBefore の相手が登録されていないか、順番を付けられるメソッドを持っていません: {0} -> {1}", node_descriptor->type->GetTypeName(), order.type->GetTypeName());
+					NOX_ERROR_LINE(nox::log_id::kCoreCommon, u8"RunAfter / RunBefore の相手が登録されていないか、順番を付けられるメソッドを持っていません: {0} -> {1}", node_descriptor->type->GetTypeName(), order.type->GetTypeName());
 					is_valid = false;
 				}
 			}
@@ -400,7 +400,7 @@ bool nox::UpdaterGraph::CollectOrderedMethods(const nox::detail::updater_graph::
 		{
 			for (const OrderedMethod& method : remaining)
 			{
-				NOX_ERROR_LINE(nox::log_id::CoreCommon, u8"RunAfter / RunBefore が循環しているので、実行順を決められません: {0}", method.node_descriptor->type->GetTypeName());
+				NOX_ERROR_LINE(nox::log_id::kCoreCommon, u8"RunAfter / RunBefore が循環しているので、実行順を決められません: {0}", method.node_descriptor->type->GetTypeName());
 			}
 			return false;
 		}

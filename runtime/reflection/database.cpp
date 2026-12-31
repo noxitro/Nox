@@ -192,7 +192,7 @@ void nox::reflection::Initialize()
 
 	//	
 	{
-		NOX_INFO_LINE(nox::log_id::Reflection, u"=====typedb=====");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"=====typedb=====");
 		nox::uint32 class_count = 0;
 		nox::uint32 enum_count = 0;
 		nox::uint32 function_count = 0;
@@ -204,16 +204,16 @@ void nox::reflection::Initialize()
 			function_count += static_cast<nox::uint32>(GetDB().chunk_with_type_id.function_map.size());
 			variable_count += static_cast<nox::uint32>(GetDB().chunk_with_type_id.variable_map.size());
 		}
-		NOX_INFO_LINE(nox::log_id::Reflection, u"class type count:{0}", class_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"enum type count:{0}", enum_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"function count:{0}", function_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"variable count:{0}", variable_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"=====typedb end=====");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"class type count:{0}", class_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"enum type count:{0}", enum_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"function count:{0}", function_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"variable count:{0}", variable_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"=====typedb end=====");
 	}
 
 	//	dump class node
 	{
-		NOX_INFO_LINE(nox::log_id::Reflection, u"======class node dump======");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"======class node dump======");
 
 
 		constexpr std::array<nox::char16, 1024> space = []()constexpr noexcept->auto
@@ -230,11 +230,11 @@ void nox::reflection::Initialize()
 			{
 				if (depth > 0)
 				{
-					NOX_INFO_LINE(nox::log_id::Reflection, u"{0}{1}", std::u16string_view(space.data(), depth), node.getClassInfo().GetFullName());
+					NOX_INFO_LINE(nox::log_id::kReflection, u"{0}{1}", std::u16string_view(space.data(), depth), node.getClassInfo().GetFullName());
 				}
 				else 
 				{
-					NOX_INFO_LINE(nox::log_id::Reflection, u"{0}", node.getClassInfo().GetFullName());
+					NOX_INFO_LINE(nox::log_id::kReflection, u"{0}", node.getClassInfo().GetFullName());
 				}
 
 				if (node.child_ptr != nullptr)
@@ -250,7 +250,7 @@ void nox::reflection::Initialize()
 
 		dump_class_node(GetRootClassNode());
 
-		NOX_INFO_LINE(nox::log_id::Reflection, u"======class node dump end======");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"======class node dump end======");
 	}
 }
 

@@ -70,7 +70,7 @@ void	nox::Thread::Wait()
 {
 	if (native_thread_handle_ == nullptr)
 	{
-	//	NOX_ERROR_LINE(nox::log_id::OS, u"native_thread_handle_ is null");
+	//	NOX_ERROR_LINE(nox::log_id::kOS, u"native_thread_handle_ is null");
 		return;
 	}
 
@@ -173,7 +173,7 @@ void nox::Thread::SetCurrentThreadName(nox::not_null<nox::char16*> name)
 
 	if (FAILED(result))
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"ネイティブthread名の設定に失敗");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"ネイティブthread名の設定に失敗");
 	}
 }
 
