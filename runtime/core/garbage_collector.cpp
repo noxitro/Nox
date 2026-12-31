@@ -6,22 +6,22 @@
 #include	"pch.h"
 #include	"garbage_collector.h"
 
-#include	"log_id.h"
 #include	"node_descriptor.h"
 #include	"object.h"
 
 namespace
 {
+	//	impl_の差し替えと、managed_objects_を守る。Terminateと同時に手放されても解放済みのロックに触らないように、Implの外に置く
+	constinit nox::Mutex g_managed_objects_lock;
+
 	/// @brief 登録の後にまた参照されていなければ、破棄する
+	/// @details デストラクタの中でほかのObjectが手放されて登録に来るので、g_managed_objects_lockを取ったまま呼ばない
 	void DestroyIfUnreferenced(nox::Object& managed_object)
 	{
-		if (nox::detail::ObjectImpl::TryBeginDestroy(managed_object) == false)
+		if (nox::detail::ObjectImpl::TryBeginDestroy(managed_object) == true)
 		{
-			return;
+			delete &managed_object;
 		}
-
-		NOX_INFO_LINE(nox::log_id::CoreCommon, u8"delete this:{0}", managed_object.GetType().GetTypeName());
-		delete &managed_object;
 	}
 }
 
@@ -30,41 +30,53 @@ namespace nox::services
 	class GarbageCollector::Impl
 	{
 	public:
-		nox::Mutex mutex_;
 		//	次のUpdateで破棄するObject。Updateだけが触る
 		nox::Vector<std::reference_wrapper<class nox::Object>> destroy_objects_;
-		//	前のUpdateより後に登録されたObject。mutex_で守る
+		//	前のUpdateより後に登録されたObject。g_managed_objects_lockで守る
 		nox::Vector<std::reference_wrapper<class nox::Object>> managed_objects_;
 	};
 }
 
 void	nox::services::GarbageCollector::Register(nox::Object& managed_object)noexcept
 {
-	if (impl_ == nullptr)
 	{
-		DestroyIfUnreferenced(managed_object);
-		return;
+		NOX_LOCAL_SCOPE(nox::ScopedLock{ g_managed_objects_lock });
+		if (impl_ != nullptr)
+		{
+			impl_->managed_objects_.emplace_back(managed_object);
+			return;
+		}
 	}
 
-	NOX_LOCAL_SCOPE(nox::ScopedLock{ impl_->mutex_ });
-	impl_->managed_objects_.emplace_back(managed_object);
+	DestroyIfUnreferenced(managed_object);
 }
 
 void	nox::services::GarbageCollector::Init()
 {
-	impl_ = new Impl();
+	Impl* const impl = new Impl();
+
+	NOX_LOCAL_SCOPE(nox::ScopedLock{ g_managed_objects_lock });
+	impl_ = impl;
 }
 
 void	nox::services::GarbageCollector::Terminate()
 {
 	//	破棄したObjectが持っていた参照も連鎖して登録されるので、無くなるまで繰り返す
-	while (impl_->destroy_objects_.empty() == false || impl_->managed_objects_.empty() == false)
+	while (impl_ != nullptr)
 	{
 		Update();
-	}
 
-	delete impl_;
-	impl_ = nullptr;
+		Impl* finished = nullptr;
+		{
+			//	空を確かめるのとimpl_を外すのを、同じロックの中で行う。後から手放されたものは、手放した側がその場で破棄する
+			NOX_LOCAL_SCOPE(nox::ScopedLock{ g_managed_objects_lock });
+			if (impl_->destroy_objects_.empty() == true && impl_->managed_objects_.empty() == true)
+			{
+				finished = std::exchange(impl_, nullptr);
+			}
+		}
+		delete finished;
+	}
 }
 
 void	nox::services::GarbageCollector::Update()
@@ -77,7 +89,7 @@ void	nox::services::GarbageCollector::Update()
 	impl_->destroy_objects_.clear();
 
 	//	入れ替えるだけなので、一覧の領域は使い回される
-	NOX_LOCAL_SCOPE(nox::ScopedLock{ impl_->mutex_ });
+	NOX_LOCAL_SCOPE(nox::ScopedLock{ g_managed_objects_lock });
 	impl_->destroy_objects_.swap(impl_->managed_objects_);
 }
 

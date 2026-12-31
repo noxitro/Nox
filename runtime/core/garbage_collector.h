@@ -21,7 +21,7 @@ namespace nox::services
 		NOX_ECS_DECLARE_VERIFY(GarbageCollector);
 	public:
 		/// @brief	参照が無くなったObjectを登録する。nox::Objectだけが、登録済みの印を付けてから呼ぶ
-		/// @details	Initの前とTerminateの後は、遅らせずにその場で破棄する
+		/// @details	Initの前とTerminateの後は、遅らせずにその場で破棄する。どのスレッドから、Terminateと同時に呼んでもよい
 		static void	Register(nox::Object& managed_object)noexcept;
 
 	private:

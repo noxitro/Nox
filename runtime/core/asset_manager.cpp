@@ -223,6 +223,7 @@ nox::Asset& nox::services::AssetManager::CreateAssetImpl(const nox::detail::Asse
 		NOX_ASSERT(attr != nullptr, u8"asset attribute not found");
 
 		new_asset = static_cast<nox::Asset*>(type.CreateObject());
+		NOX_ASSERT(new_asset != nullptr, u8"assetを生成できませんでした");
 		//	キャッシュも参照を1つ持つ。使う側が全部手放しても、Terminateまでは破棄されない
 		nox::IntrusivePtrAddReference(*new_asset);
 		resource_cache_.emplace(asset_id, new_asset);
