@@ -87,8 +87,9 @@ namespace nox
 		inline	std::span<void(*)()> GetVTable()const noexcept { return ::nox::util::GetVTable(this); }
 
 	private:
-		void AddRef();
-		void Release();
+		void AddRef()noexcept;
+		void Release()noexcept;
+		bool TryBeginDestroy()noexcept;
 
 		inline constexpr bool TestTaggedPointerBit(const nox::uint8 bit)const noexcept
 		{
@@ -96,37 +97,47 @@ namespace nox
 		}
 
 	private:
+		//	ref_count_の中身。最下位ビットがGarbageCollectorに登録済みの印で、残りが参照の数
+		//	「最後の参照が無くなった」と「登録する」を1回の書き換えで決めるので、同時に手放しても登録は1度だけになる
+		static constexpr nox::int32 kRefCountRegistered = 1;
+		static constexpr nox::int32 kRefCountOne = 2;
+		//	破棄が決まった印。ここからは参照できない
+		static constexpr nox::int32 kRefCountDestroying = std::numeric_limits<nox::int32>::min();
+
 		NOX_ATTR(nox::reflection::attr::IgnoreReflection())
-		std::atomic_int32_t ref_count_{ -1 };
+		std::atomic_int32_t ref_count_{ 0 };
 	};
 
 	namespace detail
 	{
 		struct ObjectImpl
 		{
-			static inline void AddRef(Object& v)
+			static inline void AddRef(Object& v)noexcept
 			{
 				v.AddRef();
 			}
 
-			static inline void Release(Object& v)
+			static inline void Release(Object& v)noexcept
 			{
 				v.Release();
 			}
 
-			static inline nox::uint32 GetRefCount(const Object& v) noexcept
+			/// @brief	GarbageCollectorに登録されたObjectを、破棄してよいかを決める
+			/// @return	参照が無いままならtrue。以後は参照できないので、呼び出し側が破棄する。
+			///			登録の後にまた参照されていたら、登録を解いてfalseを返す (次に手放されたときに登録し直される)
+			static inline bool TryBeginDestroy(Object& v)noexcept
 			{
-				return v.ref_count_.load(std::memory_order_relaxed);
+				return v.TryBeginDestroy();
 			}
 		};
 	}
 
-	inline void IntrusivePtrAddReference(::nox::Object& v)
+	inline void IntrusivePtrAddReference(::nox::Object& v)noexcept
 	{
 		nox::detail::ObjectImpl::AddRef(v);
 	}
 
-	inline void IntrusivePtrReleaseReference(::nox::Object& v)
+	inline void IntrusivePtrReleaseReference(::nox::Object& v)noexcept
 	{
 		nox::detail::ObjectImpl::Release(v);
 	}

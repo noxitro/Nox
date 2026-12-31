@@ -7,7 +7,6 @@
 #include	"object.h"
 
 #include	"garbage_collector.h"
-#include	"log_id.h"
 
 nox::U8String	nox::Object::ToString()const
 {
@@ -31,29 +30,43 @@ nox::U8StringView	nox::Object::ToString(std::span<nox::char8> dest_buffer)const
 	return {};
 }
 
-void nox::Object::AddRef()
+void nox::Object::AddRef()noexcept
 {
 	NOX_ASSERT(nox::memory::IsHeapPtr(this), u8"Object is not allocated on the heap");
-	this->ref_count_.fetch_add(1, std::memory_order_relaxed);
+	[[maybe_unused]] const nox::int32 previous = this->ref_count_.fetch_add(kRefCountOne, std::memory_order_relaxed);
+	NOX_ASSERT(previous >= 0, u8"破棄が決まったObjectを参照しようとしました");
 }
 
-void nox::Object::Release()
+void nox::Object::Release()noexcept
 {
 	NOX_ASSERT(nox::memory::IsHeapPtr(this), u8"Object is not allocated on the heap");
-	const auto ref_count = this->ref_count_.fetch_sub(1, std::memory_order_acq_rel) - 1;
 
-	NOX_ASSERT(ref_count >= -2, u8"");
-
-	switch (ref_count)
+	nox::int32 current = this->ref_count_.load(std::memory_order_relaxed);
+	nox::int32 next;
+	do
 	{
-	case -1:
-		nox::services::GarbageCollector::Register(*this);
-		break;
+		NOX_ASSERT(current >= kRefCountOne, u8"参照していないObjectを手放そうとしました");
 
-	case -2:
-		const auto name = GetType().GetTypeName();
-		NOX_INFO_LINE(nox::log_id::CoreCommon, u8"delete this:{0}", name);
-		delete this;
-		break;
+		//	最後の1つで、まだ登録されていなければ、登録済みの印を付ける。付けられたスレッドだけが登録する
+		next = current == kRefCountOne ? kRefCountRegistered : current - kRefCountOne;
+	} while (this->ref_count_.compare_exchange_weak(current, next, std::memory_order_acq_rel, std::memory_order_relaxed) == false);
+
+	if (current == kRefCountOne)
+	{
+		nox::services::GarbageCollector::Register(*this);
 	}
+}
+
+bool nox::Object::TryBeginDestroy()noexcept
+{
+	nox::int32 current = this->ref_count_.load(std::memory_order_relaxed);
+	nox::int32 next;
+	do
+	{
+		NOX_ASSERT((current & kRefCountRegistered) != 0 && current > 0, u8"GarbageCollectorに登録されていないObjectです");
+
+		next = current == kRefCountRegistered ? kRefCountDestroying : current - kRefCountRegistered;
+	} while (this->ref_count_.compare_exchange_weak(current, next, std::memory_order_acq_rel, std::memory_order_relaxed) == false);
+
+	return next == kRefCountDestroying;
 }

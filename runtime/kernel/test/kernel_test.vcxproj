@@ -21,6 +21,7 @@
     <ClCompile Include="allocation_counter_test.cpp" />
     <ClCompile Include="basic_test.cpp" />
     <ClCompile Include="file_win64_test.cpp" />
+    <ClCompile Include="intrusive_ptr_test.cpp" />
     <ClCompile Include="math_test.cpp" />
     <ClCompile Include="network_test.cpp" />
     <ClCompile Include="main.cpp" />

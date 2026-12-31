@@ -20,6 +20,7 @@
 #include	"entity_commands.h"
 #include	"entity_logic.h"
 #include	"entity_system.h"
+#include	"garbage_collector.h"
 #include	"local_transform.h"
 #include	"log_id.h"
 #include	"node_descriptor.h"

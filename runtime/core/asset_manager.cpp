@@ -179,10 +179,11 @@ void nox::services::AssetManager::Terminate()
 	load_queue_signal_.release();
 	load_thread_.Wait();
 
+	//	まだ参照されているアセットは残り、最後の参照が無くなったときに破棄される
 	for (auto& [path, resource] : resource_cache_)
 	{
 		(void)path;
-		delete resource;
+		nox::IntrusivePtrReleaseReference(*resource);
 	}
 
 	resource_cache_.clear();
@@ -222,6 +223,8 @@ nox::Asset& nox::services::AssetManager::CreateAssetImpl(const nox::detail::Asse
 		NOX_ASSERT(attr != nullptr, u8"asset attribute not found");
 
 		new_asset = static_cast<nox::Asset*>(type.CreateObject());
+		//	キャッシュも参照を1つ持つ。使う側が全部手放しても、Terminateまでは破棄されない
+		nox::IntrusivePtrAddReference(*new_asset);
 		resource_cache_.emplace(asset_id, new_asset);
 	}
 
