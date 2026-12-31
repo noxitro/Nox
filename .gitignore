@@ -243,3 +243,5 @@ __pycache__/
 # Build Insights の計測ツール (tools/build-insights/build.ps1 が SDK を取得してビルドする)
 /tools/build-insights/.sdk/
 /tools/build-insights/out/
+/runtime/bin/MakeAllIncludeHeader.runtimeconfig.dev.json
+/runtime/bin/ReflectionGenerator.runtimeconfig.dev.json
