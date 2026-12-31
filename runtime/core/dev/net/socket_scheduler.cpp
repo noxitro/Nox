@@ -115,7 +115,7 @@ void	nox::dev::services::SocketScheduler::UpdateTask()
 				{
 					if (poll_result.error() != nox::os::network::Error::Interrupted)
 					{
-						NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u8"poll() failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(poll_result.error())));
+						NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u8"poll() failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(poll_result.error())));
 					}
 					continue;
 				}

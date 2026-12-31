@@ -82,7 +82,7 @@ void	nox::dev::services::EditorRemoteServer::SendBuffer(std::span<const nox::uin
 		const auto send_result = server_.Send(main_client_.socket, static_cast<const void*>(buffer.data()), static_cast<nox::int32>(buffer.size()));
 		if (send_result.has_value() == false)
 		{
-			NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u8"送信エラー size={0}", buffer.size());
+			NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u8"送信エラー size={0}", buffer.size());
 		}
 	}
 }
@@ -227,7 +227,7 @@ void nox::dev::services::EditorRemoteServer::OnServerReceive()
 	else if (result.IsOk() == false && result.error != nox::os::network::Error::WouldBlock)
 	{
 		//	エラー (WouldBlock は受信できるデータがないだけ)
-		NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u8"受信エラー err={0}", static_cast<nox::int32>(nox::util::ToUnderlying(result.error)));
+		NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u8"受信エラー err={0}", static_cast<nox::int32>(nox::util::ToUnderlying(result.error)));
 	}
 }
 

@@ -43,9 +43,9 @@ namespace
 nox::int32 nox::EntryPoint(const std::span<const nox::char16* const> args)
 {
 	//	runtime開始を通知
-	NOX_INFO_LINE(nox::log_id::CoreCommon, u"================================");
-	NOX_INFO_LINE(nox::log_id::CoreCommon, u"=== NOX ENGINE RUNTIME START ===");
-	NOX_INFO_LINE(nox::log_id::CoreCommon, u"================================\n\n");
+	NOX_INFO_LINE(nox::log_id::kCoreCommon, u"================================");
+	NOX_INFO_LINE(nox::log_id::kCoreCommon, u"=== NOX ENGINE RUNTIME START ===");
+	NOX_INFO_LINE(nox::log_id::kCoreCommon, u"================================\n\n");
 
 	std::setlocale(LC_CTYPE, "");
 

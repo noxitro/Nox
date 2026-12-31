@@ -389,7 +389,7 @@ auto nox::dev::editor_remote::GetRuntimeDependencyGraphQuery::GetExecuteHandler(
 
 		if (dropped_line_count != 0u)
 		{
-			NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"実行順のグラフが応答に入りきらないので、残りの{0}行を捨てました", dropped_line_count);
+			NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"実行順のグラフが応答に入りきらないので、残りの{0}行を捨てました", dropped_line_count);
 		}
 		response.SetGraphText(text);
 	};

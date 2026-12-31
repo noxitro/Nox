@@ -76,7 +76,7 @@ bool nox::Window::RegisterMessageHook(void(&func)(const nox::WindowMessage& mess
 
 	if (nox::window_message_hook_count_ >= nox::kMaxWindowMessageHooks)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"ウィンドウメッセージのフックが上限に達しました");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"ウィンドウメッセージのフックが上限に達しました");
 		return false;
 	}
 	
@@ -107,7 +107,7 @@ bool nox::Window::UnregisterMessageHook(void(&func)(const nox::WindowMessage& me
 		}
 	}
 
-	NOX_ERROR_LINE(nox::log_id::OS, u8"ウィンドウメッセージのフックが見つかりませんでした");
+	NOX_ERROR_LINE(nox::log_id::kOS, u8"ウィンドウメッセージのフックが見つかりませんでした");
 	return false;
 }
 

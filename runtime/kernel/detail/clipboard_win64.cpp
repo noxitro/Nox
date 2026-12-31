@@ -18,19 +18,19 @@ bool nox::clipboard::Clear()
 {
 	if (::OpenClipboard(nullptr) == FALSE)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"OpenClipboard failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"OpenClipboard failed.");
 		return false;
 	}
 
 	if (::EmptyClipboard() == FALSE)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"EmptyClipboard failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"EmptyClipboard failed.");
 		return false;
 	}
 
 	if (::CloseClipboard() == FALSE)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"CloseClipboard failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"CloseClipboard failed.");
 		return false;
 	}
 	return true;
@@ -45,17 +45,17 @@ bool nox::clipboard::SetText(const std::u8string_view text)
 
 	if (::EmptyClipboard() == FALSE)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"EmptyClipboard failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"EmptyClipboard failed.");
 		return false;
 	}
 
 	::HGLOBAL handle_mem = ::GlobalAlloc(GMEM_MOVEABLE, text.size() + 1);
 	if (handle_mem == nullptr)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"GlobalAlloc failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"GlobalAlloc failed.");
 		if (::CloseClipboard() == FALSE)
 		{
-			NOX_ERROR_LINE(nox::log_id::OS, u8"CloseClipboard failed.");
+			NOX_ERROR_LINE(nox::log_id::kOS, u8"CloseClipboard failed.");
 			return false;
 		}
 		return false;
@@ -66,12 +66,12 @@ bool nox::clipboard::SetText(const std::u8string_view text)
 	const ::errno_t error = ::memcpy_s(str_ptr, (text.size() + 1) , text.data(), text.size() );
 	if (error != 0)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"memcpy_s failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"memcpy_s failed.");
 		::GlobalUnlock(handle_mem);
 		::GlobalFree(handle_mem);
 		if (::CloseClipboard() == FALSE)
 		{
-			NOX_ERROR_LINE(nox::log_id::OS, u8"CloseClipboard failed.");
+			NOX_ERROR_LINE(nox::log_id::kOS, u8"CloseClipboard failed.");
 			return false;
 		}
 		return false;
@@ -82,7 +82,7 @@ bool nox::clipboard::SetText(const std::u8string_view text)
 	::GlobalFree(handle_mem);
 	if (::CloseClipboard() == FALSE)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"CloseClipboard failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"CloseClipboard failed.");
 		return false;
 	}
 	return true;
@@ -97,7 +97,7 @@ std::optional<nox::U16StringView> nox::clipboard::GetText(std::span<nox::char16>
 {
 	if (::OpenClipboard(nullptr) == FALSE)
 	{
-		NOX_ERROR_LINE(nox::log_id::OS, u8"OpenClipboard failed.");
+		NOX_ERROR_LINE(nox::log_id::kOS, u8"OpenClipboard failed.");
 		return std::nullopt;
 	}
 

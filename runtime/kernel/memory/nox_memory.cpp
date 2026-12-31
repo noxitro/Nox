@@ -252,7 +252,7 @@ void	nox::memory::CheckMemoryLeak()
 			}
 
 			const nox::memory::SegmentType segment_type = heap_info.segment_type;
-			NOX_ERROR_LINE(nox::log_id::Memory, u"Memory Leak Detected\n\tsegment:{0}, size:{1}", nox::memory::GetSegmentTypeNameU32(segment_type), heap_info.size);
+			NOX_ERROR_LINE(nox::log_id::kMemory, u"Memory Leak Detected\n\tsegment:{0}, size:{1}", nox::memory::GetSegmentTypeNameU32(segment_type), heap_info.size);
 
             if (heap_info.profile_handle == 0)
             {
@@ -287,7 +287,7 @@ void	nox::memory::CheckMemoryLeak()
 
     if (leak_count > 0)
     {
-		NOX_ERROR_LINE(nox::log_id::Memory, u"Total Memory Leak Count: {0}", leak_count);
+		NOX_ERROR_LINE(nox::log_id::kMemory, u"Total Memory Leak Count: {0}", leak_count);
     }
 }
 
@@ -318,7 +318,7 @@ void    nox::memory::detail::EndMemorySegment()
 
     if (thread_memory_info.is_dirty==false)
     {
-        NOX_WARNING_LINE(nox::log_id::Memory, u"セグメント指定されましたが、メモリ確保はされませんでした");
+        NOX_WARNING_LINE(nox::log_id::kMemory, u"セグメント指定されましたが、メモリ確保はされませんでした");
     }
 }
 

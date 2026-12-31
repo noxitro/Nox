@@ -304,7 +304,7 @@ nox::services::AssetManager::LoadStatus nox::services::AssetManager::ProcessLoad
 	//	//	(b) ファイルサイズが0でないか(0は破損扱い)
 	//	if (file.GetSize() == 0)
 	//	{
-	//		NOX_ERROR_LINE(nox::log_id::Resource, u8"破損したアセットです(ファイルサイズ0):{0}", asset.GetPath());
+	//		NOX_ERROR_LINE(nox::log_id::kResource, u8"破損したアセットです(ファイルサイズ0):{0}", asset.GetPath());
 	//		return LoadStatus::Corrupted;
 	//	}
 	//}
@@ -312,7 +312,7 @@ nox::services::AssetManager::LoadStatus nox::services::AssetManager::ProcessLoad
 	////	3. 初期化処理(ネイティブコンバートが完了しているので初期化を呼び出す)
 	//if (asset.Initialize(full_native_path) == false)
 	//{
-	//	NOX_ERROR_LINE(nox::log_id::Resource, u8"アセットの初期化に失敗しました:{0}", asset.GetPath());
+	//	NOX_ERROR_LINE(nox::log_id::kResource, u8"アセットの初期化に失敗しました:{0}", asset.GetPath());
 	//	return LoadStatus::Corrupted;
 	//}
 

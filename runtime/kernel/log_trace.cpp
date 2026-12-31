@@ -50,7 +50,7 @@ void nox::debug::DetachLogHandler()
 
 void nox::debug::detail::TraceDirect(nox::debug::LogLevel log_category, const std::u8string_view channel, const std::u8string_view message, bool isNewLine, const std::source_location& source_location)
 {
-	std::array<nox::char16, 128> u16_channel_buffer = { 0 };
+	std::array<nox::char16, nox::log_id::LogId::kMaxLength + 1> u16_channel_buffer = { 0 };
 	const std::u16string_view u16_channel = nox::encoding::ascii::ConvertString(channel, std::span(u16_channel_buffer));
 
 	std::array<char16, 2048> buffer = { 0 };
@@ -89,7 +89,7 @@ void nox::debug::detail::TraceDirect(nox::debug::LogLevel log_category, const st
 
 void nox::debug::detail::TraceDirect(nox::debug::LogLevel log_category, const std::u8string_view channel, const std::u16string_view message, bool isNewLine, const std::source_location& source_location)
 {
-	std::array<nox::char16, 128> u16_channel_buffer = { 0 };
+	std::array<nox::char16, nox::log_id::LogId::kMaxLength + 1> u16_channel_buffer = { 0 };
 	const std::u16string_view u16_channel = nox::encoding::ascii::ConvertString(channel, std::span(u16_channel_buffer));
 
 	std::array<nox::char16, 2048> buffer = { 0 };
