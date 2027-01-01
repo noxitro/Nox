@@ -1287,17 +1287,35 @@ jobs:
           dotnet-version: '10.0.x'
 
       # --no-incremental を付けているのは、参照解決の破損は差分ビルドだと
-      # 前回の出力が残っていて見逃されることがあるため
+      # 前回の出力が残っていて見逃されることがあるため。
+      # NoxCheckCSharp は書き方と警告の検査 (csharp.props、規則は docs/csharp-coding-rules.md)。
+      # 1 つでもあれば落とす。build ジョブでも同じ Editor を建てるが、検査はここだけで行う
       - name: Build Editor/Studio.slnx
         id: build
         run: |
           $failed = @()
           foreach ($cfg in 'Debug', 'Release') {
-            dotnet build Editor\Studio.slnx -c $cfg --no-incremental -v minimal 2>&1 |
+            dotnet build Editor\Studio.slnx -c $cfg --no-incremental -v minimal -p:NoxCheckCSharp=true 2>&1 |
               Tee-Object -FilePath "editor-$cfg.log"
             if ($LASTEXITCODE -ne 0) { $failed += "$cfg (exit $LASTEXITCODE)" }
           }
           if ($failed.Count -gt 0) { throw ("失敗した構成: " + ($failed -join ', ')) }
+
+      # 生成器の書き方と警告の検査。ReflectionGenerator は runtime/bin/CustomTask.dll を
+      # 参照するので、先に CustomTask を建てて置く (startup.ps1 と同じ順)。
+      # Editor の違反と一度に見えるよう、上が落ちても走らせる
+      - name: Check code generators (C#)
+        if: always() && steps.build.outcome != 'skipped'
+        run: |
+          $failed = @()
+          foreach ($name in 'CustomTask', 'ReflectionGenerator', 'MakeAllIncludeHeader') {
+            dotnet build "runtime\bin\source\$name\$name.csproj" -c Debug --no-incremental -v minimal -p:NoxCheckCSharp=true
+            if ($LASTEXITCODE -ne 0) { $failed += "$name (exit $LASTEXITCODE)"; continue }
+            if ($name -eq 'CustomTask') {
+              Copy-Item runtime\bin\source\CustomTask\bin\Debug\netstandard2.0\CustomTask.dll runtime\bin\
+            }
+          }
+          if ($failed.Count -gt 0) { throw ("失敗した生成器: " + ($failed -join ', ')) }
 
       - name: Write job summary
         if: always()

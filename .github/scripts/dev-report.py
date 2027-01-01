@@ -293,7 +293,7 @@ def build_diff_payload(files, patches):
 
 
 # レビューの基準にする規約。フォルダごとに分けた AGENTS.md を足したら、ここにも足す
-RULE_FILES = ("AGENTS.md", "runtime/AGENTS.md", "Editor/AGENTS.md")
+RULE_FILES = ("AGENTS.md", "runtime/AGENTS.md", "Editor/AGENTS.md", "docs/csharp-coding-rules.md")
 
 
 def load_rules():
