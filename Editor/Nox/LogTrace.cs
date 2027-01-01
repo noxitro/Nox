@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox;
 
 public class LogSystem
@@ -50,7 +46,7 @@ public static class LogTrace
 		private const string LogLevelError = "Error";
 
 		#region 非公開フィールド
-		private static readonly System.Threading.Channels.Channel<string> _Channel = System.Threading.Channels.Channel.CreateUnbounded<string>(
+		private static readonly System.Threading.Channels.Channel<string> _channel = System.Threading.Channels.Channel.CreateUnbounded<string>(
 	new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true });
 
 		#endregion
@@ -95,7 +91,7 @@ public static class LogTrace
 
 			System.Diagnostics.Trace.WriteLine(s);
 			// 呼び出し元をブロックしない非同期書き込み
-		//	_Channel.Writer.TryWrite(s);
+		//	_channel.Writer.TryWrite(s);
 		}
 
 		private static string GetLogLevelString(LogLevel logLevel)
@@ -122,7 +118,7 @@ public static class LogTrace
 
 		private static void ConsumeLoop()
 		{
-			var reader = _Channel.Reader;
+			var reader = _channel.Reader;
 			while (true)
 			{
 				// メッセージが届くまでブロック

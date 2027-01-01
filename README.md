@@ -38,7 +38,7 @@ Runtime は現在 Windows のみ実装済みで、Linux / Android / macOS に対
   - Runtime の各プロジェクトは PlatformToolset `v145` を指定しています。
   - ソリューションは `.slnx` 形式のため、MSBuild 18 以降が必要です（`.sln` はリポジトリに存在しません）。
 - **.NET SDK 10.0 以降**
-  - Editor / ビルドツールは **.NET 10** (`net10.0` / `net10.0-windows`) を対象としています。
+  - Editor / ビルドツールは **.NET 11** (`net11.0` / `net11.0-windows`) を対象としています。
   - リフレクション生成器が依存する Roslyn アナライザ部分のみ `netstandard2.0` です。
 
 ### 対応コンパイラ (Toolchain)
@@ -62,7 +62,7 @@ Runtime は **C++23** (`/std:c++latest`) の x64 ビルドで、以下 2 つの�
 
 1. **コード生成器の準備** (C++ビルドの前に必須)
 
-   リポジトリ直下の `startup.bat` をダブルクリックする (PowerShell からは `./startup.ps1`)。必要なのは .NET 10 SDK。
+   リポジトリ直下の `startup.bat` をダブルクリックする (PowerShell からは `./startup.ps1`)。必要なのは .NET 11 SDK。
 
    `runtime/bin/source` にある C# 製のコード生成器 (CustomTask・ReflectionGenerator・MakeAllIncludeHeader) をビルドして `runtime/bin/` に置く。ここに置くバイナリは `.gitignore` 済みで、pull しても更新されない。**初回と、生成器のソースが変わった pull の後に実行する。**
 

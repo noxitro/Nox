@@ -1,12 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Microsoft.Build.Logging;
 using ReflectionGenerator.Parser;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
 
 namespace ReflectionGenerator.Parser2;
 
@@ -183,7 +178,9 @@ namespace ReflectionGenerator.Parser2;
 			{
 				var ta = cursor.GetTemplateArgument(i);
 				if (ta.kind == ClangSharp.Interop.CXTemplateArgumentKind.CXTemplateArgumentKind_Pack)
+				{
 					return true;
+				}
 			}
 			return false;
 		}
@@ -377,7 +374,10 @@ namespace ReflectionGenerator.Parser2;
 		{
 			def = ClangSharp.Interop.CXCursor.Null;
 
-			if (c.IsNull) return ResolveState.NoDeclFound;
+			if (c.IsNull)
+			{
+				return ResolveState.NoDeclFound;
+			}
 			if (c.IsDefinition)
 			{
 				def = c;
@@ -436,7 +436,9 @@ namespace ReflectionGenerator.Parser2;
 			// USR があるなら別 TU の可能性
 			string usr = c.GetNormalizedUsr();
 			if (!string.IsNullOrEmpty(usr))
+			{
 				return ResolveState.ExternalTU;
+			}
 
 			return ResolveState.ForwardOnly;
 		}
@@ -475,7 +477,9 @@ namespace ReflectionGenerator.Parser2;
 		{
 			// 原型
 			if (c.kind == ClangSharp.Interop.CXCursorKind.CXCursor_FunctionTemplate)
+			{
 				return FunctionTemplateSpecCategory.None;
+			}
 
 			// 関数系のみ対象
 			switch (c.kind)
@@ -523,7 +527,10 @@ namespace ReflectionGenerator.Parser2;
 		public static string GetNormalizedUsr(this ClangSharp.Interop.CXCursor cursor)
 		{
 			string usr = cursor.Usr.CString;
-			if (string.IsNullOrEmpty(usr)) return string.Empty;
+			if (string.IsNullOrEmpty(usr))
+			{
+				return string.Empty;
+			}
 
 			int len = usr.Length;
 			System.Text.StringBuilder? sb = null;
@@ -546,7 +553,10 @@ namespace ReflectionGenerator.Parser2;
 
 				// '#'+digits をスキップ
 				int j = gt + 2;
-				while (j < len && (uint)(usr[j] - '0') <= 9) j++;
+				while (j < len && (uint)(usr[j] - '0') <= 9)
+				{
+					j++;
+				}
 
 				// 末尾が '$' なら >#<digits>$ を >#$ に正規化
 				if (j < len && usr[j] == '$')
@@ -572,7 +582,10 @@ namespace ReflectionGenerator.Parser2;
 			}
 
 			// 置換が一度も無ければ元文字列を返す（アロケーション回避）
-			if (sb is null) return usr;
+			if (sb is null)
+			{
+				return usr;
+			}
 
 			// 末尾を追加
 			if (i < len)
@@ -583,8 +596,8 @@ namespace ReflectionGenerator.Parser2;
 			return sb.ToString();
 		}
 
-		private static uint _DeclIdCount = 0;
-		private static readonly Dictionary<ClangSharp.Interop.CXCursor, uint> _DeclIdDict = new(CxCursorHashFirstComparer.Instance);
+		private static uint _declIdCount = 0;
+		private static readonly Dictionary<ClangSharp.Interop.CXCursor, uint> _declIdDict = new(CxCursorHashFirstComparer.Instance);
 
 		/// <summary>
 		/// 宣言を一意に識別するIDを取得する
@@ -598,27 +611,27 @@ namespace ReflectionGenerator.Parser2;
 		/// </remarks>
 		public static uint GetDeclId(this in ClangSharp.Interop.CXCursor cursor)
 		{
-			if (_DeclIdDict.TryGetValue(cursor, out uint id) == true)
+			if (_declIdDict.TryGetValue(cursor, out uint id) == true)
 			{
 				return id;
 			}
 
-			id = ++_DeclIdCount;
-			_DeclIdDict.Add(cursor, id);
+			id = ++_declIdCount;
+			_declIdDict.Add(cursor, id);
 			return id;
 		}
 #if DEBUG
-		private static uint _HashCount = 0;
-		private static readonly Dictionary<uint, uint> _DebugHashSet = new();
+		private static uint _hashCount = 0;
+		private static readonly Dictionary<uint, uint> _debugHashSet = new();
 		public static uint MakeDebugHashCode(this in ClangSharp.Interop.CXCursor cursor)
 		{
-			if (_DebugHashSet.TryGetValue(cursor.Hash, out uint hash) == true)
+			if (_debugHashSet.TryGetValue(cursor.Hash, out uint hash) == true)
 			{
 				return hash;
 			}
 
-			hash = System.Threading.Interlocked.Increment(ref _HashCount);
-			_DebugHashSet.Add(cursor.Hash, hash);
+			hash = System.Threading.Interlocked.Increment(ref _hashCount);
+			_debugHashSet.Add(cursor.Hash, hash);
 			if (hash == 43521)
 			{
 				Util.BreakPoint();
@@ -636,7 +649,9 @@ namespace ReflectionGenerator.Parser2;
 		{
 			// 通常は Dictionary 側でハッシュ一致時のみ呼ばれるが、保険で早期リターン
 			if (x.Hash != y.Hash)
+			{
 				return false;
+			}
 
 			return ClangSharp.Interop.clang.equalCursors(x, y) != 0;
 		}
@@ -656,7 +671,9 @@ namespace ReflectionGenerator.Parser2;
 		{
 			// 通常は Dictionary 側でハッシュ一致時のみ呼ばれるが、保険で早期リターン
 			if (x.GetHashCode() != y.GetHashCode())
+			{
 				return false;
+			}
 
 			return ClangSharp.Interop.clang.equalTypes(x, y) != 0;
 		}
@@ -825,7 +842,9 @@ namespace ReflectionGenerator.Parser2;
 		{
 			// 通常は Dictionary 側でハッシュ一致時のみ呼ばれるが、保険で早期リターン
 			if (x.GetHashCode() != y.GetHashCode())
+			{
 				return false;
+			}
 			return false;
 		}
 		int System.Collections.Generic.IEqualityComparer<UniqueDeclKey>.GetHashCode(UniqueDeclKey obj)
@@ -848,10 +867,10 @@ namespace ReflectionGenerator.Parser2;
 
 		public MetaInfo()
 		{
-			_SourceLocation = $"{SourceFilePath}:{SourceLine.ToString()}:{SourceColumn.ToString()}";
+			_sourceLocation = $"{SourceFilePath}:{SourceLine.ToString()}:{SourceColumn.ToString()}";
 		}
 
-		private readonly string _SourceLocation = string.Empty;
+		private readonly string _sourceLocation = string.Empty;
 		public readonly ReadOnlySpan<char> SourceLocation => $"{SourceFilePath}:{SourceLine.ToString()}:{SourceColumn.ToString()}";
 	}
 
@@ -1047,7 +1066,7 @@ namespace ReflectionGenerator.Parser2;
 
 		public required TypeKind TypeKind { get; init; }
 		public required TypeAttributeFlag TypeAttributeFlags { get; init; }
-		public List<TypeAlias> _TypeAliasList { get; } = new List<TypeAlias>();
+		public List<TypeAlias> TypeAliasList { get; } = new List<TypeAlias>();
 		public uint DeclHash { get; init; } = 0;
 
 
@@ -1213,23 +1232,23 @@ public abstract class DeclBase
 		/// </summary>
 		public required uint DeclHash
 		{
-			get => _DeclHash;
+			get => _declHash;
 			init
 			{
-				_DeclHash = value;
+				_declHash = value;
 				Hash = value.ToString();
 			}
 		}
 		public required uint ParentDeclHash { get; init; }
 		public required UniqueDeclKey ParentUniqueDeclKey { get; init; }
 
-		private readonly MetaInfo _Meta;
+		private readonly MetaInfo _meta;
 		public required MetaInfo Meta
 		{
-			get => _Meta;
-			init => _Meta = value;
+			get => _meta;
+			init => _meta = value;
 		}
-		public ref readonly MetaInfo GetMeta() => ref _Meta;
+		public ref readonly MetaInfo GetMeta() => ref _meta;
 
 		public string Hash { get; private init; } = string.Empty;
 		public ReflectionGenerateKind ReflectionGenerateKind { get; set; } = ReflectionGenerateKind.None;
@@ -1243,7 +1262,7 @@ public abstract class DeclBase
 		protected virtual string DebuggerDisplay => ToString();
 #endif
     #region フィールド
-    private readonly uint _DeclHash;
+    private readonly uint _declHash;
 
 		#endregion
 	}
@@ -1418,12 +1437,12 @@ public class NamespaceNode : IDeclarationContainer
 {
     public required string PointeeDeclUsr { get; init; }
     public required uint PointeeDeclHash { get; init; } = 0;
-		private readonly MetaInfo _PointeeMeta;
+		private readonly MetaInfo _pointeeMeta;
 		public required MetaInfo PointeeMeta
 		{
-			init => _PointeeMeta = value;
+			init => _pointeeMeta = value;
 		}
-		public ref readonly MetaInfo GetPointeeMeta() => ref _PointeeMeta;
+		public ref readonly MetaInfo GetPointeeMeta() => ref _pointeeMeta;
 		public required TypeInfo PointeeType { get; init; }
 	}
 
@@ -1448,12 +1467,12 @@ public class NamespaceNode : IDeclarationContainer
 {
     public required uint PointeeDeclHash { get; init; }
     public required string PointeeDeclUsr { get; init; }
-		private readonly MetaInfo _PointeeMeta;
+		private readonly MetaInfo _pointeeMeta;
 		public required MetaInfo PointeeMeta
 		{
-			init => _PointeeMeta = value;
+			init => _pointeeMeta = value;
 		}
-		public ref readonly MetaInfo GetPointeeMeta() => ref _PointeeMeta;
+		public ref readonly MetaInfo GetPointeeMeta() => ref _pointeeMeta;
 
 		public required bool IsVirtualBase { get; init; }
 }
@@ -1569,10 +1588,10 @@ public class EnumDecl : TypeDecl
 		/// </summary>
 		public required uint DeclHash
 		{
-			get => _DeclHash;
+			get => _declHash;
 			init
 			{
-				_DeclHash = value;
+				_declHash = value;
 				Hash = value.ToString();
 			}
 		}
@@ -1582,7 +1601,7 @@ public class EnumDecl : TypeDecl
     public required string AttrName { get; init; }
     public required string Value { get; init; }
 
-		private readonly uint _DeclHash;
+		private readonly uint _declHash;
 	}
 	#endregion
 
@@ -1683,35 +1702,35 @@ public class EnumDecl : TypeDecl
 		#region フィールド
 		private const string REFLECTION_OBJECT_FQN = "nox::reflection::ReflectionObject";
 
-    private string _ProjectRootDirectory = string.Empty;
+    private string _projectRootDirectory = string.Empty;
 
 		//private readonly Dictionary<int, TypeInfo> _TypeDict = new();
-		private readonly Dictionary<ClangSharp.Interop.CXType, TypeInfo> _TypeDict2 = new(CxTypeHashFirstComparer.Instance);
+		private readonly Dictionary<ClangSharp.Interop.CXType, TypeInfo> _typeDict2 = new(CxTypeHashFirstComparer.Instance);
 
-    private NamespaceNode NamespaceNodeRoot => _NamespaceNodeDict[string.Empty];
-		private readonly Dictionary<string, NamespaceNode> _NamespaceNodeDict = new Dictionary<string, NamespaceNode>();
+    private NamespaceNode NamespaceNodeRoot => _namespaceNodeDict[string.Empty];
+		private readonly Dictionary<string, NamespaceNode> _namespaceNodeDict = new Dictionary<string, NamespaceNode>();
 		/// <summary>
 		/// key:GetDeclId(), Value:DeclBase
 		/// </summary>
-    private readonly Dictionary<uint, DeclBase> _DeclWithHashDict = new();
-    private readonly Dictionary<UniqueDeclKey, DeclBase> _DeclWithUsrDict = new();
-		private readonly Dictionary<string, List<NamespaceDecl>> _NamespaceDeclListWithProjectName = new();
-		private readonly List<NamespaceDecl> _NamespaceDeclList = new();
+    private readonly Dictionary<uint, DeclBase> _declWithHashDict = new();
+    private readonly Dictionary<UniqueDeclKey, DeclBase> _declWithUsrDict = new();
+		private readonly Dictionary<string, List<NamespaceDecl>> _namespaceDeclListWithProjectName = new();
+		private readonly List<NamespaceDecl> _namespaceDeclList = new();
 
-		private NamespaceDecl? _RootNamespaceDecl = null;
+		private NamespaceDecl? _rootNamespaceDecl = null;
 		private NamespaceDecl RootNamespaceDecl
 		{
 			get
 			{
-				Util.Assert(_RootNamespaceDecl != null);
-				return _RootNamespaceDecl;
+				Util.Assert(_rootNamespaceDecl != null);
+				return _rootNamespaceDecl;
 			}
 		}
 		#endregion
 
 		#region 公開プロパティ
-		public IReadOnlyList<NamespaceDecl> NamespaceDeclList => _NamespaceDeclList;
-		public IReadOnlyDictionary<string, List<NamespaceDecl>> NamespaceDeclListWithProjectNameDict => _NamespaceDeclListWithProjectName;
+		public IReadOnlyList<NamespaceDecl> NamespaceDeclList => _namespaceDeclList;
+		public IReadOnlyDictionary<string, List<NamespaceDecl>> NamespaceDeclListWithProjectNameDict => _namespaceDeclListWithProjectName;
 		#endregion
 
 		#region 公開メソッド
@@ -1778,7 +1797,7 @@ public class EnumDecl : TypeDecl
 
     public bool Parse(in SetupDesc setupParam)
 		{
-			_ProjectRootDirectory = System.IO.Path.GetDirectoryName(setupParam.SolutionPath) ?? string.Empty;
+			_projectRootDirectory = System.IO.Path.GetDirectoryName(setupParam.SolutionPath) ?? string.Empty;
 
 			ClangSharp.Interop.CXIndex rootIndex = default;
 			ClangSharp.Interop.CXTranslationUnit translationUnit = default;
@@ -1939,7 +1958,7 @@ public class EnumDecl : TypeDecl
         uint hash = cursor.GetDeclId();
         uint parentDeclHash = 0;
 
-			_RootNamespaceDecl = new NamespaceDecl()
+			_rootNamespaceDecl = new NamespaceDecl()
         {
 				Usr = cursor.GetNormalizedUsr(),
             Name = string.Empty,
@@ -1955,14 +1974,14 @@ public class EnumDecl : TypeDecl
 				DebugHashCode = cursor.MakeDebugHashCode(),
 #endif
 			};
-        AddDecl(_RootNamespaceDecl);
+        AddDecl(_rootNamespaceDecl);
 
-        NamespaceNode node = _NamespaceNodeDict[""] = new NamespaceNode()
+        NamespaceNode node = _namespaceNodeDict[""] = new NamespaceNode()
         {
             Name = string.Empty,
             FullName = string.Empty,
         };
-        node.NamespaceDeclList.Add(_RootNamespaceDecl);
+        node.NamespaceDeclList.Add(_rootNamespaceDecl);
 
         List<(ClangSharp.Interop.CXCursor, long, int index)> msList = new();
         System.Diagnostics.Stopwatch sw = new();
@@ -2018,7 +2037,7 @@ public class EnumDecl : TypeDecl
     {
 			bool success = true;
 			//	ノードの構築
-			foreach (DeclBase decl in _DeclWithHashDict.Values)
+			foreach (DeclBase decl in _declWithHashDict.Values)
 			{
 				if (decl.ParentDeclHash == 0)
 				{
@@ -2030,7 +2049,7 @@ public class EnumDecl : TypeDecl
 				//			ソリューション内のプロジェクトの宣言であれば解析の不具合としてエラーにする
 				bool isProjectDecl = decl.GetMeta().ProjectName != Define.UNKNOWN_MODULE_NAME;
 
-				if (_DeclWithHashDict.TryGetValue(decl.ParentDeclHash, out DeclBase? parentDecl) == false)
+				if (_declWithHashDict.TryGetValue(decl.ParentDeclHash, out DeclBase? parentDecl) == false)
 				{
 					if (isProjectDecl == true)
 					{
@@ -2046,14 +2065,14 @@ public class EnumDecl : TypeDecl
 
 				if (decl is NamespaceDecl namespaceDecl)
 				{
-					if (_NamespaceNodeDict.TryGetValue(namespaceDecl.FullName, out NamespaceNode? node) == false)
+					if (_namespaceNodeDict.TryGetValue(namespaceDecl.FullName, out NamespaceNode? node) == false)
 					{
 						node = new NamespaceNode()
 						{
 							Name = namespaceDecl.Name,
 							FullName = namespaceDecl.FullName,
 						};
-						_NamespaceNodeDict.Add(namespaceDecl.FullName, node);
+						_namespaceNodeDict.Add(namespaceDecl.FullName, node);
 
 						string parentNamespaceName;
 						if (namespaceDecl.FullName.Contains("::") == false)
@@ -2066,7 +2085,7 @@ public class EnumDecl : TypeDecl
 							parentNamespaceName = namespaceDecl.FullName.Substring(0, index);
 						}
 
-                    _NamespaceNodeDict[parentNamespaceName].Children.Add(node);
+                    _namespaceNodeDict[parentNamespaceName].Children.Add(node);
 					}
 
 					((NamespaceDecl)parentDecl).NamespaceList.Add(namespaceDecl);
@@ -2152,7 +2171,7 @@ public class EnumDecl : TypeDecl
 			VerifyReflectionGenerateKind_Namespace(RootNamespaceDecl, null);
 
 			//	post process2
-			foreach (DeclBase decl in _DeclWithHashDict.Values)
+			foreach (DeclBase decl in _declWithHashDict.Values)
 			{
 				if (decl.ParentDeclHash == 0)
 				{
@@ -2338,7 +2357,7 @@ public class EnumDecl : TypeDecl
 			UniqueDeclKey parentUniqueDeclKey = CreateUniqueDeclKey(parentCursor);
 
 			NamespaceDecl namespaceDecl;
-			if (_DeclWithHashDict.TryGetValue(hash, out DeclBase? outDecl) == true)
+			if (_declWithHashDict.TryGetValue(hash, out DeclBase? outDecl) == true)
         {
             namespaceDecl = (NamespaceDecl)outDecl;
 			}
@@ -2367,12 +2386,12 @@ public class EnumDecl : TypeDecl
 					namespaceDecl.ReflectionGenerateKind = ReflectionGenerateKind.ImplicitReflection;
 				}
 
-				if (_NamespaceDeclListWithProjectName.TryGetValue(namespaceDecl.Meta.ProjectName, out List<NamespaceDecl>? declList) == false)
+				if (_namespaceDeclListWithProjectName.TryGetValue(namespaceDecl.Meta.ProjectName, out List<NamespaceDecl>? declList) == false)
 				{
-					_NamespaceDeclListWithProjectName.Add(namespaceDecl.Meta.ProjectName, declList = new List<NamespaceDecl>());
+					_namespaceDeclListWithProjectName.Add(namespaceDecl.Meta.ProjectName, declList = new List<NamespaceDecl>());
 				}
 				declList.Add(namespaceDecl);
-				_NamespaceDeclList.Add(namespaceDecl);
+				_namespaceDeclList.Add(namespaceDecl);
 				AddDecl(namespaceDecl);
 			}
 
@@ -3469,7 +3488,7 @@ public class EnumDecl : TypeDecl
         //    return typeInfo;
 			}
 
-			if (_TypeDict2.TryGetValue(type, out TypeInfo? typeInfo) == true)
+			if (_typeDict2.TryGetValue(type, out TypeInfo? typeInfo) == true)
 			{
 				return typeInfo;
 			}
@@ -3479,7 +3498,7 @@ public class EnumDecl : TypeDecl
 			//	ソースに書いた型名 (別名・名前空間で修飾した型・テンプレートの特殊化など) は、正規の型へ進めてから扱う。
 			//	libclang 21 までは、こうした型名が Elaborated に包まれて届き、その case で正規の型へ進めていた。
 			//	22 で Elaborated が無くなり、型そのものが修飾を持つ形で届くので、同じ結果になるようここで進める (IsWrittenTypeName)。
-			//	21 の Elaborated と同じく、書いた型名の方は _TypeDict2 に入れない。
+			//	21 の Elaborated と同じく、書いた型名の方は _typeDict2 に入れない。
 			if (type.IsWrittenTypeName() == true)
 			{
 				return GetOrCreateTypeInfo(type.CanonicalType, typeAttributeFlags);
@@ -3810,7 +3829,7 @@ public class EnumDecl : TypeDecl
 					break;
         }
 
-			_TypeDict2[type] = typeInfo;
+			_typeDict2[type] = typeInfo;
 //			_TypeDict[hash] = typeInfo;
 			return typeInfo;
 		}
@@ -3819,7 +3838,7 @@ public class EnumDecl : TypeDecl
 		#region 非公開メソッド
 		private void AddDecl(DeclBase decl)
 		{
-			bool success = _DeclWithHashDict.TryAdd(decl.DeclHash, decl);
+			bool success = _declWithHashDict.TryAdd(decl.DeclHash, decl);
 #if DEBUG
 			if(success == false)
 			{
@@ -3830,7 +3849,7 @@ public class EnumDecl : TypeDecl
 
 			{
 				ref readonly var meta = ref decl.GetMeta();
-				success = _DeclWithUsrDict.TryAdd(meta.UniqueDeclKey, decl);
+				success = _declWithUsrDict.TryAdd(meta.UniqueDeclKey, decl);
 #if DEBUG
 				if (success == false)
 				{
@@ -3843,12 +3862,12 @@ public class EnumDecl : TypeDecl
 
 		private bool ContainsDecl(uint hash)
 		{
-			return _DeclWithHashDict.ContainsKey(hash);
+			return _declWithHashDict.ContainsKey(hash);
 		}
 
 		private bool ContainsDecl(in UniqueDeclKey key)
 		{
-			if (_DeclWithUsrDict.TryGetValue(key, out var _) == false)
+			if (_declWithUsrDict.TryGetValue(key, out var _) == false)
 			{
 				return false;
 			}
@@ -3858,19 +3877,19 @@ public class EnumDecl : TypeDecl
 
 		private T? FindDecl<T>(uint hash) where T : DeclBase
     {
-        _DeclWithHashDict.TryGetValue(hash, out DeclBase? decl);
+        _declWithHashDict.TryGetValue(hash, out DeclBase? decl);
         return decl as T;
 		}
 
 		private DeclBase GetDecl(uint hash)
     {
-        Util.Assert(_DeclWithHashDict.ContainsKey(hash));
-        return _DeclWithHashDict[hash];
+        Util.Assert(_declWithHashDict.ContainsKey(hash));
+        return _declWithHashDict[hash];
 		}
 
 		private T GetDecl<T>(uint hash) where T : DeclBase
 		{
-			_DeclWithHashDict.TryGetValue(hash, out DeclBase? decl);
+			_declWithHashDict.TryGetValue(hash, out DeclBase? decl);
 			Util.Assert(decl != null, $"Declaration with hash {hash} not found.");
 			T? v = decl as T;
 			Util.Assert(v != null, $"Declaration type mismatch. Expected: {typeof(T).Name}, Actual: {decl.GetType().Name}");
@@ -3879,13 +3898,13 @@ public class EnumDecl : TypeDecl
 
 		public DeclBase GetDecl(in UniqueDeclKey key)
 		{
-			Util.Assert(_DeclWithUsrDict.ContainsKey(key));
-			return _DeclWithUsrDict[key];
+			Util.Assert(_declWithUsrDict.ContainsKey(key));
+			return _declWithUsrDict[key];
 		}
 
 		public T GetDecl<T>(in UniqueDeclKey key) where T : DeclBase
 		{
-			_DeclWithUsrDict.TryGetValue(key, out DeclBase? decl);
+			_declWithUsrDict.TryGetValue(key, out DeclBase? decl);
 			Util.Assert(decl != null, $"Declaration with usr {key} not found.");
 			T? v = decl as T;
 			Util.Assert(v != null, $"Declaration type mismatch. Expected: {typeof(T).Name}, Actual: {decl.GetType().Name}");
@@ -4090,7 +4109,7 @@ public class EnumDecl : TypeDecl
 			string moduleName = Define.UNKNOWN_MODULE_NAME;
 
 			//  ルートディレクトリ内か？
-			if (path == null || path.StartsWith(_ProjectRootDirectory) == false)
+			if (path == null || path.StartsWith(_projectRootDirectory) == false)
 			{
 				return new () {
 					ProjectName = moduleName,
@@ -4115,7 +4134,7 @@ public class EnumDecl : TypeDecl
 					break;
 				}
 
-				if (_ProjectRootDirectory == path)
+				if (_projectRootDirectory == path)
 				{
 					break;
 				}

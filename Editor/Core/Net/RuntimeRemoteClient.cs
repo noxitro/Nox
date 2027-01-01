@@ -1,12 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Microsoft.VisualStudio.TextManager.Interop;
 using Nox.Utility;
-using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 
 namespace Core.Net;
 
@@ -31,33 +27,33 @@ namespace Core.Net;
 		#region 非公開フィールド
 		private const ushort FQN_BYTES_MAX = 512; // FQNの最大バイト数（UTF-8エンコード後）
 
-		private uint _QueryIdCounter = 0;
-		private long _RemoteInstanceIdCounter = 0;
+		private uint _queryIdCounter = 0;
+		private long _remoteInstanceIdCounter = 0;
 
-		private readonly Queue<Core.RuntimeRemote.Query> _QueryQueue = new();
-		private readonly Dictionary<uint, Action<Core.RuntimeRemote.Response>> _ResponseDict = new();
+		private readonly Queue<Core.RuntimeRemote.Query> _queryQueue = new();
+		private readonly Dictionary<uint, Action<Core.RuntimeRemote.Response>> _responseDict = new();
 
-		private readonly System.Threading.Lock _LockWriter = new ();
-		private readonly System.Threading.Lock _LockQueryList = new ();
-		private readonly Nox.ActionHandler _EventRuntimeConnected = new();
+		private readonly System.Threading.Lock _lockWriter = new ();
+		private readonly System.Threading.Lock _lockQueryList = new ();
+		private readonly Nox.ActionHandler _eventRuntimeConnected = new();
 
-		private readonly RemoteWriterStream _WriterStream;
-		private readonly RemoteReaderStream _ReaderStream;
+		private readonly RemoteWriterStream _writerStream;
+		private readonly RemoteReaderStream _readerStream;
 
-		private System.Threading.Thread? _SendThread;
-		private System.Threading.Thread? _RecvThread;
-		private System.Threading.Thread? _DeserializeThread;
-		private readonly System.Threading.ManualResetEventSlim _SendSignal = new();
-		private readonly System.Threading.ManualResetEventSlim _DeserializeSignal = new();
+		private System.Threading.Thread? _sendThread;
+		private System.Threading.Thread? _recvThread;
+		private System.Threading.Thread? _deserializeThread;
+		private readonly System.Threading.ManualResetEventSlim _sendSignal = new();
+		private readonly System.Threading.ManualResetEventSlim _deserializeSignal = new();
 
 		//	インスタンスIDが正の数ならエディタオブジェクト、負の数ならランタイムオブジェクトとする
-		private readonly Dictionary<long, Core.RuntimeObject> _RuntimeObjectDict = new();
-		private readonly Dictionary<long, Core.RuntimeObject> _EditorObjectDict = new();
+		private readonly Dictionary<long, Core.RuntimeObject> _runtimeObjectDict = new();
+		private readonly Dictionary<long, Core.RuntimeObject> _editorObjectDict = new();
 
-		private Nox.Utility.RWParallelExecuteChecker _RemoteObjectDictParallelExecuteChecker = new ();
-		private readonly System.Threading.ReaderWriterLockSlim _RemoteDictRWLock = new();
+		private Nox.Utility.RWParallelExecuteChecker _remoteObjectDictParallelExecuteChecker = new ();
+		private readonly System.Threading.ReaderWriterLockSlim _remoteDictRWLock = new();
 
-		private readonly IReadOnlyDictionary<int, Func<Core.RuntimeRemote.Entity>> _RemoteEntityTypeDict;
+		private readonly Dictionary<int, Func<Core.RuntimeRemote.Entity>> _remoteEntityTypeDict;
 		#endregion
 
 		#region 非公開プロパティ
@@ -72,7 +68,7 @@ namespace Core.Net;
 		/// <summary>runtime から届いて実行した Query の数 (ログなど。<see cref="DeserializedEntityCount"/> は Response だけを数える)</summary>
 		public int ExecutedQueryCount { get; private set; }
 		/// <summary>受信したがまだデシリアライズしていないバイト数</summary>
-		public int BufferedByteCount => _ReaderStream.Available;
+		public int BufferedByteCount => _readerStream.Available;
 		public string LastWorkerError { get; private set; } = string.Empty;
 		#endregion
 
@@ -88,15 +84,15 @@ namespace Core.Net;
 		public RuntimeRemoteClient(RuntimeSession session)
 		{
 			Session = session;
-			_WriterStream = new RemoteWriterStream(this);
-			_ReaderStream = new RemoteReaderStream(this);
+			_writerStream = new RemoteWriterStream(this);
+			_readerStream = new RemoteReaderStream(this);
 
 			{
 				Span<char> runtimeFQNBuffer = stackalloc char[512];
 
 				//	リフレクションでRuntimeRemote.Query/Responseのサブクラスを列挙してIDと型の対応表を作る
 				Dictionary<int, Func<Core.RuntimeRemote.Entity>> dict = new();
-				_RemoteEntityTypeDict = dict;
+				_remoteEntityTypeDict = dict;
 
 				foreach (var type in TypeDB.AllTypeList)
 				{
@@ -151,14 +147,14 @@ namespace Core.Net;
 		{
 			Shutdown();
 			StopWorkerThreads();
-			_EventRuntimeConnected.Dispose();
-			_WriterStream.Dispose();
-			_ReaderStream.Dispose();
+			_eventRuntimeConnected.Dispose();
+			_writerStream.Dispose();
+			_readerStream.Dispose();
 		}
 
 		public Nox.DelegateHandle RegisterRuntimeConnectedEvent(Action ev)
 		{
-			return _EventRuntimeConnected.Add(ev);
+			return _eventRuntimeConnected.Add(ev);
 		}
 
 		private static int ReplaceDotWithDoubleColon(ReadOnlySpan<char> src, Span<char> dst)
@@ -169,14 +165,18 @@ namespace Core.Net;
 				if (src[si] == '.')
 				{
 					if (di + 2 > dst.Length)
+					{
 						break; // バッファオーバーラン防止
+					}
 					dst[di++] = ':';
 					dst[di++] = ':';
 				}
 				else
 				{
 					if (di + 1 > dst.Length)
+					{
 						break;
+					}
 					dst[di++] = src[si];
 				}
 			}
@@ -194,36 +194,36 @@ namespace Core.Net;
 
 		public void SendQuery<T>(T query, Action<Core.RuntimeRemote.Response>? response) where T : Core.RuntimeRemote.Query
 		{
-			uint queryId = System.Threading.Interlocked.Increment(ref _QueryIdCounter);
+			uint queryId = System.Threading.Interlocked.Increment(ref _queryIdCounter);
 			query.SetRemoteClient(this);
 
-			lock (_LockQueryList)
+			lock (_lockQueryList)
 			{
          query.SetId(queryId);
-				_QueryQueue.Enqueue(query);
+				_queryQueue.Enqueue(query);
 
 				if (response != null)
 				{
-					_ResponseDict[queryId] = response;
+					_responseDict[queryId] = response;
 				}
 			}
 
-			_SendSignal.Set();
+			_sendSignal.Set();
 		}
 
 		public void RegisterRemoteObject(Core.RuntimeObject obj)
 		{
 			Nox.Util.Assert(obj.RemoteInstanceId == 0, "registered remote object");
 
-			long instanceId = System.Threading.Interlocked.Increment(ref _RemoteInstanceIdCounter);
+			long instanceId = System.Threading.Interlocked.Increment(ref _remoteInstanceIdCounter);
 			RegisterRemoteObject(obj, instanceId);
 		}
 
 		public void RegisterRemoteObject(Core.RuntimeObject obj, long instanceId)
 		{
-			using var _ = _RemoteObjectDictParallelExecuteChecker.EnterWriteScope();
+			using var _ = _remoteObjectDictParallelExecuteChecker.EnterWriteScope();
 
-			Dictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _EditorObjectDict : _RuntimeObjectDict;
+			Dictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _editorObjectDict : _runtimeObjectDict;
 			if (dict.TryAdd(instanceId, obj) == false)
 			{
 				Nox.Util.Assert(false, $"インスタンスID {instanceId} は既に登録されています");
@@ -235,9 +235,9 @@ namespace Core.Net;
 
 		public Core.RuntimeObject? FindRemoteInstance(long instanceId)
 		{
-			using var _ = _RemoteObjectDictParallelExecuteChecker.EnterReadScope();
+			using var _ = _remoteObjectDictParallelExecuteChecker.EnterReadScope();
 
-			IReadOnlyDictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _EditorObjectDict : _RuntimeObjectDict;
+			Dictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _editorObjectDict : _runtimeObjectDict;
 			
 			if (dict.TryGetValue(instanceId, out var obj))
 			{
@@ -248,12 +248,12 @@ namespace Core.Net;
 
 		public RemoteInstanceSnapshot[] GetRemoteInstanceSnapshots()
 		{
-			using var _ = _RemoteObjectDictParallelExecuteChecker.EnterReadScope();
+			using var _ = _remoteObjectDictParallelExecuteChecker.EnterReadScope();
 
-			RemoteInstanceSnapshot[] snapshots = new RemoteInstanceSnapshot[_EditorObjectDict.Count + _RuntimeObjectDict.Count];
+			RemoteInstanceSnapshot[] snapshots = new RemoteInstanceSnapshot[_editorObjectDict.Count + _runtimeObjectDict.Count];
 			int index = 0;
-			AppendRemoteInstanceSnapshots(_EditorObjectDict, "Editor", snapshots, ref index);
-			AppendRemoteInstanceSnapshots(_RuntimeObjectDict, "Runtime", snapshots, ref index);
+			AppendRemoteInstanceSnapshots(_editorObjectDict, "Editor", snapshots, ref index);
+			AppendRemoteInstanceSnapshots(_runtimeObjectDict, "Runtime", snapshots, ref index);
 			return snapshots;
 		}
 
@@ -264,8 +264,8 @@ namespace Core.Net;
 				return;
 			}
 
-			using var _ = _RemoteObjectDictParallelExecuteChecker.EnterWriteScope();
-			Dictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _EditorObjectDict : _RuntimeObjectDict;
+			using var _ = _remoteObjectDictParallelExecuteChecker.EnterWriteScope();
+			Dictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _editorObjectDict : _runtimeObjectDict;
 			dict.Remove(instanceId);
 		}
 		#endregion
@@ -302,19 +302,19 @@ namespace Core.Net;
 
 		protected override void OnConneced()
 		{
-			_SendThread = new System.Threading.Thread(SendProcess);
-			_SendThread.Name = "送信スレッド";
-			_SendThread.Start();
+			_sendThread = new System.Threading.Thread(SendProcess);
+			_sendThread.Name = "送信スレッド";
+			_sendThread.Start();
 
-			_RecvThread = new System.Threading.Thread(RecvProcess);
-			_RecvThread.Name =　"受信スレッド";
-			_RecvThread.Start();
+			_recvThread = new System.Threading.Thread(RecvProcess);
+			_recvThread.Name =　"受信スレッド";
+			_recvThread.Start();
 
-			_DeserializeThread = new System.Threading.Thread(DeserializeProcess);
-			_DeserializeThread.Name = "Deserializeスレッド";
-			_DeserializeThread.Start();
+			_deserializeThread = new System.Threading.Thread(DeserializeProcess);
+			_deserializeThread.Name = "Deserializeスレッド";
+			_deserializeThread.Start();
 
-			_EventRuntimeConnected?.Invoke();
+			_eventRuntimeConnected?.Invoke();
 		}
 
 		protected override void OnDisconnected()
@@ -326,24 +326,24 @@ namespace Core.Net;
 
 		private void StopWorkerThreads()
 		{
-			if (_SendThread != null)
+			if (_sendThread != null)
 			{
-				_SendSignal.Set();
-				_SendThread.Join();
-				_SendThread = null;
+				_sendSignal.Set();
+				_sendThread.Join();
+				_sendThread = null;
 			}
 
-			if (_RecvThread != null)
+			if (_recvThread != null)
 			{
-				_RecvThread.Join();
-				_RecvThread = null;
+				_recvThread.Join();
+				_recvThread = null;
 			}
 
-			if (_DeserializeThread != null)
+			if (_deserializeThread != null)
 			{
-				_DeserializeSignal.Set();
-				_DeserializeThread.Join();
-				_DeserializeThread = null;
+				_deserializeSignal.Set();
+				_deserializeThread.Join();
+				_deserializeThread = null;
 			}
 		}
 
@@ -359,17 +359,17 @@ namespace Core.Net;
 			{
 				while (IsDisconnected == false)
 				{
-					_SendSignal.Wait();
-					_SendSignal.Reset();
+					_sendSignal.Wait();
+					_sendSignal.Reset();
 
-					lock (_LockQueryList)
+					lock (_lockQueryList)
 					{
 						bool failed = false;
-	                    using (var binaryWriter = new System.IO.BinaryWriter(_WriterStream, System.Text.Encoding.UTF8, leaveOpen: true))
+	                    using (var binaryWriter = new System.IO.BinaryWriter(_writerStream, System.Text.Encoding.UTF8, leaveOpen: true))
 						{
-	                      while (_QueryQueue.Count > 0)
+	                      while (_queryQueue.Count > 0)
 							{
-								var query = _QueryQueue.Dequeue();
+								var query = _queryQueue.Dequeue();
 								
 								//	データの送信
 								try
@@ -394,7 +394,7 @@ namespace Core.Net;
 
 						if (failed)
 						{
-							_QueryQueue.Clear();
+							_queryQueue.Clear();
 						}
 					}
 				}
@@ -432,7 +432,7 @@ namespace Core.Net;
 					if (received > 0)
 					{
 						ReceivedByteCount += received;
-						_ReaderStream.AddBuffer(buffer.Slice(0, received));
+						_readerStream.AddBuffer(buffer.Slice(0, received));
 
 						// 1パケット分揃うたびに通知する。
 						// 同じバーストの中で 1 度しか通知しないと、Deserialize スレッドがその通知で揃っていた分を処理して
@@ -440,9 +440,9 @@ namespace Core.Net;
 						// 接続直後の runtime は溜めていた起動ログを続けて送り、GetMainSceneView の応答がその後に続くので、
 						// 応答が受信バッファに残ると RuntimeView が runtime のウィンドウを取り込めない
 						// (CI run 38105934968 の Received=1536, Deserialized=0 はこの形と見ている)。
-						if (_ReaderStream.CanReadBody())
+						if (_readerStream.CanReadBody())
 						{
-							_DeserializeSignal.Set();
+							_deserializeSignal.Set();
 						}
 					}
 					else if (received < 0)
@@ -472,14 +472,14 @@ namespace Core.Net;
 			{
 				while (IsDisconnected == false)
 				{
-					_DeserializeSignal.Wait();
-					_DeserializeSignal.Reset();
+					_deserializeSignal.Wait();
+					_deserializeSignal.Reset();
 
-					using var binaryReader = new System.IO.BinaryReader(_ReaderStream, System.Text.Encoding.UTF8, leaveOpen: true);
+					using var binaryReader = new System.IO.BinaryReader(_readerStream, System.Text.Encoding.UTF8, leaveOpen: true);
 
 					// 1パケット分揃っている間は連続処理
 
-					while (_ReaderStream.CanReadBody())
+					while (_readerStream.CanReadBody())
 					{
 						// パケット全長ヘッダ（LEB128）を消費
 						binaryReader.Read7BitEncodedInt64();
@@ -488,7 +488,7 @@ namespace Core.Net;
 						ReadOnlySpan<char> runtimeFQN = binaryReader.ReadString();
 						// ✅ コンストラクタ側と同じ方法でハッシュ計算
 						int fqnHash = string.GetHashCode(runtimeFQN, StringComparison.Ordinal);
-						if (_RemoteEntityTypeDict.TryGetValue(fqnHash, out Func<Core.RuntimeRemote.Entity>? factory) == false)
+						if (_remoteEntityTypeDict.TryGetValue(fqnHash, out Func<Core.RuntimeRemote.Entity>? factory) == false)
 						{
 							Nox.Util.Assert(false, $"{runtimeFQN}がdictに存在しません");
 						}
@@ -499,7 +499,10 @@ namespace Core.Net;
 						if (entity is Core.RuntimeRemote.Query query)
 						{
 							Nox.Util.Assert(query != null, $"型 {runtimeFQN} のインスタンスを作成できませんでした");
-							if (query == null) continue;
+							if (query == null)
+							{
+								continue;
+							}
 							query.Deserialize(binaryReader);
 							query.Execute();
 							ExecutedQueryCount++;
@@ -507,16 +510,19 @@ namespace Core.Net;
 						else if (entity is Core.RuntimeRemote.Response response)
 						{
 							Nox.Util.Assert(response != null, $"型 {runtimeFQN} のインスタンスを作成できませんでした");
-							if (response == null) continue;
+							if (response == null)
+							{
+								continue;
+							}
 							response.Deserialize(binaryReader);
 							DeserializedEntityCount++;
 
 	                       Action<Core.RuntimeRemote.Response>? callback = null;
-							lock (_LockQueryList)
+							lock (_lockQueryList)
 							{
-								if (_ResponseDict.TryGetValue(response.Id, out callback))
+								if (_responseDict.TryGetValue(response.Id, out callback))
 								{
-									_ResponseDict.Remove(response.Id);
+									_responseDict.Remove(response.Id);
 								}
 							}
 

@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Nox;
 
 	public static class EnumExtensions
@@ -17,13 +14,13 @@ namespace Nox;
 	public static class EnumUtility<T> where T : struct, Enum
 	{
 		#region 公開プロパティ
-		public static ReadOnlySpan<T> ValueList => _ValueList;
-		public static T[] ValueListRaw => _ValueList;
+		public static ReadOnlySpan<T> ValueList => _valueList;
+		public static T[] ValueListRaw => _valueList;
 
-		public static ReadOnlySpan<string> NameList => _NameList;
-		public static string[] NameListRaw => _NameList;
+		public static ReadOnlySpan<string> NameList => _nameList;
+		public static string[] NameListRaw => _nameList;
 
-		public static int Count => _ValueList.Length;
+		public static int Count => _valueList.Length;
 
 		public static ReadOnlySpan<U> GetIntegerValueList<U>() where U : struct, System.Numerics.IBinaryInteger<U>
 			=> GetIntegerValueListRaw<U>();
@@ -34,8 +31,8 @@ namespace Nox;
 
 		public static ReadOnlySpan<char> GetName(T value)
 		{
-			ulong index = _IndexDict[value];
-			return _NameList[index];
+			ulong index = _indexDict[value];
+			return _nameList[index];
 		}
 
 		#endregion
@@ -43,9 +40,9 @@ namespace Nox;
 		#region 内部型定義
 		private unsafe static class IntegerHolder<U> where U : struct, System.Numerics.INumberBase<U>, System.Numerics.IBinaryInteger<U>
 		{
-			public static U[] IntegerValueList => _IntegerValueList;
+			public static U[] IntegerValueList => _integerValueList;
 
-			public static readonly U[] _IntegerValueList = ((Func<U[]>)(() =>
+			public static readonly U[] _integerValueList = ((Func<U[]>)(() =>
 			{
 				Type underlying = Enum.GetUnderlyingType(typeof(T));
 
@@ -66,14 +63,14 @@ namespace Nox;
 		#endregion
 
 		#region 非公開フィールド
-		private static readonly T[] _ValueList = System.Enum.GetValues<T>();
-		private static readonly string[] _NameList = System.Enum.GetNames<T>();
-		private static readonly Dictionary<T, ulong> _IndexDict = ((Func<Dictionary<T, ulong>>)(() =>
+		private static readonly T[] _valueList = System.Enum.GetValues<T>();
+		private static readonly string[] _nameList = System.Enum.GetNames<T>();
+		private static readonly Dictionary<T, ulong> _indexDict = ((Func<Dictionary<T, ulong>>)(() =>
 		{
 			Dictionary<T, ulong> dict = new ();
-			for (uint i = 0; i < _ValueList.Length; i++)
+			for (uint i = 0; i < _valueList.Length; i++)
 			{
-				dict[_ValueList[i]] = i;
+				dict[_valueList[i]] = i;
 			}
 			return dict;
 		})).Invoke();

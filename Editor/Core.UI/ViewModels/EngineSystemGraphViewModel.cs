@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
 
@@ -9,7 +8,7 @@ namespace Core.UI.ViewModels;
 
 	public sealed class EngineSystemGraphViewModel : NoxUI.ViewModelBase
 	{
-		private bool _RuntimeGraphPending;
+		private bool _runtimeGraphPending;
 
 		public ObservableCollection<PropertyInspectorFieldViewModel> GraphFields { get; } = new();
 
@@ -41,16 +40,16 @@ namespace Core.UI.ViewModels;
 				StatusText = "Runtime is not connected. Showing editor EngineSystem graph only.";
 				return;
 			}
-			if (_RuntimeGraphPending)
+			if (_runtimeGraphPending)
 			{
 				return;
 			}
 
-			_RuntimeGraphPending = true;
+			_runtimeGraphPending = true;
 			StatusText = "Requesting runtime EngineSystem graph...";
 			session.RemoteClient.SendQuery(new Core.RuntimeRemote.GetRuntimeDependencyGraphQuery(), response =>
 			{
-				_RuntimeGraphPending = false;
+				_runtimeGraphPending = false;
 				Core.RuntimeRemote.RuntimeDependencyGraphResponse graphResponse = Nox.Util.Cast<Core.RuntimeRemote.RuntimeDependencyGraphResponse>(response);
 				Core.DependencyGraphSnapshot snapshot = Core.DependencyGraphSnapshot.FromRuntimeText("Runtime EngineSystem Phases", graphResponse.GraphText);
 

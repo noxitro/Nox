@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Core;
 
 	public static class TypeDB
@@ -20,7 +16,7 @@ namespace Core;
 					var types = asm.GetTypes();
 					typeList.AddRange(types);
 				}
-				catch (System.Reflection.ReflectionTypeLoadException ex)
+				catch (System.Reflection.ReflectionTypeLoadException)
 				{
 				}
 			}
@@ -48,6 +44,6 @@ namespace Core;
 			return result;
 		}
 
-		private static readonly System.Type[] _AllTypeList = CollectTypeList();
-		public static ReadOnlySpan<System.Type> AllTypeList => _AllTypeList;
+		private static readonly System.Type[] _allTypeList = CollectTypeList();
+		public static ReadOnlySpan<System.Type> AllTypeList => _allTypeList;
 	}

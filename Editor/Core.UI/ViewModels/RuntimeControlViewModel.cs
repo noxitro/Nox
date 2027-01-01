@@ -25,9 +25,9 @@ namespace Core.UI.ViewModels;
 		/// </summary>
 		private static readonly System.TimeSpan StateInterval = System.TimeSpan.FromMilliseconds(500);
 
-		private readonly System.Windows.Threading.DispatcherTimer _StateTimer;
-		private bool _IsProcessRunning;
-		private RuntimeLinkState _LinkState;
+		private readonly System.Windows.Threading.DispatcherTimer _stateTimer;
+		private bool _isProcessRunning;
+		private RuntimeLinkState _linkState;
 		#endregion
 
 		#region 公開プロパティ
@@ -39,10 +39,10 @@ namespace Core.UI.ViewModels;
 		/// <summary>Runtime プロセスが起動しているか。</summary>
 		public bool IsProcessRunning
 		{
-			get => _IsProcessRunning;
+			get => _isProcessRunning;
 			private set
 			{
-				if (SetProperty(ref _IsProcessRunning, value))
+				if (SetProperty(ref _isProcessRunning, value))
 				{
 					RaisePropertyChanged(nameof(ProcessStateText));
 				}
@@ -50,15 +50,15 @@ namespace Core.UI.ViewModels;
 		}
 
 		/// <summary>Runtime プロセスの状態の短い名前。</summary>
-		public string ProcessStateText => _IsProcessRunning ? "Running" : "Stopped";
+		public string ProcessStateText => _isProcessRunning ? "Running" : "Stopped";
 
 		/// <summary>Runtime との TCP 接続の状態。</summary>
 		public RuntimeLinkState LinkState
 		{
-			get => _LinkState;
+			get => _linkState;
 			private set
 			{
-				if (SetProperty(ref _LinkState, value))
+				if (SetProperty(ref _linkState, value))
 				{
 					RaisePropertyChanged(nameof(LinkStateText));
 				}
@@ -66,7 +66,7 @@ namespace Core.UI.ViewModels;
 		}
 
 		/// <summary>接続の状態の短い名前。</summary>
-		public string LinkStateText => _LinkState switch
+		public string LinkStateText => _linkState switch
 		{
 			RuntimeLinkState.Connected => "Connected",
 			RuntimeLinkState.Connecting => "Connecting",
@@ -76,19 +76,19 @@ namespace Core.UI.ViewModels;
 
 		public RuntimeControlViewModel()
 		{
-			_StateTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
+			_stateTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
 			{
 				Interval = StateInterval,
 			};
-			_StateTimer.Tick += OnStateTimerTick;
-			_StateTimer.Start();
+			_stateTimer.Tick += OnStateTimerTick;
+			_stateTimer.Start();
 			UpdateState();
 		}
 
 		public override void Dispose()
 		{
-			_StateTimer.Stop();
-			_StateTimer.Tick -= OnStateTimerTick;
+			_stateTimer.Stop();
+			_stateTimer.Tick -= OnStateTimerTick;
 			base.Dispose();
 		}
 

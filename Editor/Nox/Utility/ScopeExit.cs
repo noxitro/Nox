@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox.Utility;
 
 	/// <summary>
@@ -15,12 +11,12 @@ namespace Nox.Utility;
 	{
 		public ScopeExit(T state, delegate* managed<T, void> action)
 		{
-			_State = state;
-			_Action = action;
+			_state = state;
+			_action = action;
 		}
 
-		readonly void IDisposable.Dispose() => _Action(_State);
+		readonly void IDisposable.Dispose() => _action(_state);
 
-		private readonly T _State;
-		private readonly delegate* managed<T, void> _Action;
+		private readonly T _state;
+		private readonly delegate* managed<T, void> _action;
 	}

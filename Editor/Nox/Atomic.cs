@@ -1,15 +1,12 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Threading;
-
 namespace Nox;
 
 	public interface IAtomic<T> where T : struct, System.Numerics.INumber<T>
 	{
-		public T Increment();
-		public T RawValue { get; }
+		T Increment();
+		T RawValue { get; }
 	}
 
 	/// <summary>
@@ -20,9 +17,9 @@ namespace Nox;
 	{
 		public int Increment()
 		{
-			return Interlocked.Increment(ref _Value);
+			return Interlocked.Increment(ref _value);
 		}
 
-		private int _Value;
-		public readonly int RawValue => _Value;
+		private int _value;
+		public readonly int RawValue => _value;
 	}

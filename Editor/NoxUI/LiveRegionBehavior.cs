@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 
 namespace NoxUI;

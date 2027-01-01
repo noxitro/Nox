@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Core.Attributes;
 using Nox.Extensions;
 using System.Numerics;
 using System.Reflection;
@@ -20,15 +19,15 @@ namespace Core;
     /// <summary>
     /// メンバ変数リスト
     /// </summary>
-		private readonly object[] _VariableList;
-		private readonly bool[] _VariableDirtyList;
-		private readonly string _RuntimeFqn;
+		private readonly object?[] _variableList;
+		private readonly bool[] _variableDirtyList;
+		private readonly string _runtimeFqn;
 
 		/// <summary>
 		/// c++の関数だが、プロパティとして扱うもののリスト
 		/// </summary>
-		private readonly object[] _PropertyValueList;
-		private readonly bool[] _PropertyDirtyList;
+		private readonly object?[] _propertyValueList;
+		private readonly bool[] _propertyDirtyList;
 
 		#endregion
 
@@ -36,14 +35,14 @@ namespace Core;
 		public Core.RuntimeRecordDecl RuntimeRecordDecl { get; init; }
 		public long RemoteInstanceId { get; set; } = 0;
 		public Core.Net.RuntimeRemoteClient? RemoteClient { get; private set; }
-		public ReadOnlySpan<object> VariableList => _VariableList;
-		public ReadOnlySpan<object> PropertyValueList => _PropertyValueList;
-		public string RuntimeFqn => _RuntimeFqn;
+		public ReadOnlySpan<object?> VariableList => _variableList;
+		public ReadOnlySpan<object?> PropertyValueList => _propertyValueList;
+		public string RuntimeFqn => _runtimeFqn;
 
-		public Span<object> RefVariableList => _VariableList;
-		public Span<object> RefPropertyValueList => _PropertyValueList;
-		public ReadOnlySpan<bool> VariableDirtyList => _VariableDirtyList;
-		public ReadOnlySpan<bool> PropertyDirtyList => _PropertyDirtyList;
+		public Span<object?> RefVariableList => _variableList;
+		public Span<object?> RefPropertyValueList => _propertyValueList;
+		public ReadOnlySpan<bool> VariableDirtyList => _variableDirtyList;
+		public ReadOnlySpan<bool> PropertyDirtyList => _propertyDirtyList;
 		#endregion
 
 		#region 公開メソッド
@@ -57,16 +56,16 @@ namespace Core;
 					$"RuntimeWrapperAttribute が付与されているか確認してください。");
 				RuntimeRecordDecl = decl;
 			}
-			_RuntimeFqn = GetRuntimeFqn(GetType());
+			_runtimeFqn = GetRuntimeFqn(GetType());
 
-			(_VariableList, _VariableDirtyList, _PropertyValueList, _PropertyDirtyList) = CreateRuntimeStorage(RuntimeRecordDecl);
+			(_variableList, _variableDirtyList, _propertyValueList, _propertyDirtyList) = CreateRuntimeStorage(RuntimeRecordDecl);
 		}
 
 		protected RuntimeObject(RuntimeRecordDecl runtimeRecordDecl)
 		{
 			RuntimeRecordDecl = runtimeRecordDecl;
-			_RuntimeFqn = runtimeRecordDecl.FullName;
-			(_VariableList, _VariableDirtyList, _PropertyValueList, _PropertyDirtyList) = CreateRuntimeStorage(RuntimeRecordDecl);
+			_runtimeFqn = runtimeRecordDecl.FullName;
+			(_variableList, _variableDirtyList, _propertyValueList, _propertyDirtyList) = CreateRuntimeStorage(RuntimeRecordDecl);
 		}
 
 		private static (object[] Variables, bool[] VariableDirtyFlags, object[] PropertyValues, bool[] PropertyDirtyFlags) CreateRuntimeStorage(RuntimeRecordDecl runtimeRecordDecl)
@@ -104,7 +103,7 @@ namespace Core;
 				Nox.Util.Assert(false, $"変数 '{name}' は存在しません。");
 			}
 
-			return _VariableList[index];
+			return _variableList[index];
 		}
 
 		public void SetValue(string name, object? value)
@@ -114,8 +113,8 @@ namespace Core;
 			{
 				Nox.Util.Assert(false, $"変数 '{name}' は存在しません。");
 			}
-			_VariableList[index] = value;
-			_VariableDirtyList[index] = true;
+			_variableList[index] = value;
+			_variableDirtyList[index] = true;
 			SetMatchingPropertyValueFromVariable(name, value, isDirty: true);
 		}
 
@@ -127,20 +126,20 @@ namespace Core;
 				Nox.Util.Assert(false, $"変数 '{name}' は存在しません。");
 			}
 
-			return _VariableDirtyList[index];
+			return _variableDirtyList[index];
 		}
 
 		public bool IsVariableDirty(int index)
 		{
-			Nox.Util.Assert((uint)index < (uint)_VariableDirtyList.Length, "Variable index is out of range. Index={0}", index);
-			return _VariableDirtyList[index];
+			Nox.Util.Assert((uint)index < (uint)_variableDirtyList.Length, "Variable index is out of range. Index={0}", index);
+			return _variableDirtyList[index];
 		}
 
 		internal void SetSyncedValue(int index, object? value)
 		{
-			Nox.Util.Assert((uint)index < (uint)_VariableList.Length, "Variable index is out of range. Index={0}", index);
-			_VariableList[index] = value;
-			_VariableDirtyList[index] = false;
+			Nox.Util.Assert((uint)index < (uint)_variableList.Length, "Variable index is out of range. Index={0}", index);
+			_variableList[index] = value;
+			_variableDirtyList[index] = false;
 			SetMatchingPropertyValueFromVariable(RuntimeRecordDecl.VariableList[index].Name, value, isDirty: false);
 		}
 
@@ -152,7 +151,7 @@ namespace Core;
 				Nox.Util.Assert(false, $"プロパティ '{name}' は存在しません。");
 			}
 
-			return _PropertyValueList[index];
+			return _propertyValueList[index];
 		}
 
 		public void SetPropertyValue(string name, object? value)
@@ -163,29 +162,29 @@ namespace Core;
 				Nox.Util.Assert(false, $"プロパティ '{name}' は存在しません。");
 			}
 
-			_PropertyValueList[index] = value;
-			_PropertyDirtyList[index] = true;
+			_propertyValueList[index] = value;
+			_propertyDirtyList[index] = true;
 			SetMatchingVariableValueFromProperty(index, value, isDirty: true);
 		}
 
 		public bool IsPropertyDirty(int index)
 		{
-			Nox.Util.Assert((uint)index < (uint)_PropertyDirtyList.Length, "Property index is out of range. Index={0}", index);
-			return _PropertyDirtyList[index];
+			Nox.Util.Assert((uint)index < (uint)_propertyDirtyList.Length, "Property index is out of range. Index={0}", index);
+			return _propertyDirtyList[index];
 		}
 
 		internal void SetSyncedPropertyValue(int index, object? value)
 		{
-			Nox.Util.Assert((uint)index < (uint)_PropertyValueList.Length, "Property index is out of range. Index={0}", index);
-			_PropertyValueList[index] = value;
-			_PropertyDirtyList[index] = false;
+			Nox.Util.Assert((uint)index < (uint)_propertyValueList.Length, "Property index is out of range. Index={0}", index);
+			_propertyValueList[index] = value;
+			_propertyDirtyList[index] = false;
 			SetMatchingVariableValueFromProperty(index, value, isDirty: false);
 		}
 
 		public void ClearDirtyFlags()
 		{
-			Array.Clear(_VariableDirtyList);
-			Array.Clear(_PropertyDirtyList);
+			Array.Clear(_variableDirtyList);
+			Array.Clear(_propertyDirtyList);
 		}
 
 		public virtual void Sync(Core.Net.SyncMode syncMode, Action? callback = null)
@@ -347,8 +346,8 @@ namespace Core;
 					continue;
 				}
 
-				_PropertyValueList[i] = value;
-				_PropertyDirtyList[i] = isDirty;
+				_propertyValueList[i] = value;
+				_propertyDirtyList[i] = isDirty;
 			}
 		}
 
@@ -367,8 +366,8 @@ namespace Core;
 				return;
 			}
 
-			_VariableList[variableIndex] = value;
-			_VariableDirtyList[variableIndex] = isDirty;
+			_variableList[variableIndex] = value;
+			_variableDirtyList[variableIndex] = isDirty;
 		}
 
 		private static string GetRuntimeFqn(System.Type type)

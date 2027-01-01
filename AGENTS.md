@@ -16,6 +16,7 @@
 | --- | --- |
 | `runtime/` の設計・実装・レビュー (C++ の規約、Reflection、ECS、module、ビルド) | `runtime/AGENTS.md` |
 | `Editor/` の設計・実装・レビュー (ViewModel、WPF テーマ、ビルド) | `Editor/AGENTS.md` |
+| C# を書く・レビューする (`Editor/` と、生成器の `runtime/bin/source`) | `docs/csharp-coding-rules.md` |
 | 生成器 (`runtime/bin/source`) や CI を変える、CI の結果を読む | `docs/ci.md` |
 | ローカルでビルド・テストする | `docs/local-build.md` |
 

@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core;
 
 	public enum SelectionKind : byte
@@ -21,15 +19,15 @@ namespace Core;
 	public sealed class SelectionService
 	{
 		#region 非公開フィールド
-		private EventHandler? _Changed;
+		private EventHandler? _changed;
 		#endregion
 
 		#region 公開プロパティ
 		public SelectionInfo Current { get; private set; } = new(SelectionKind.None, null, "Nothing selected", string.Empty);
 		public event EventHandler? Changed
 		{
-			add => _Changed += value;
-			remove => _Changed -= value;
+			add => _changed += value;
+			remove => _changed -= value;
 		}
 		#endregion
 
@@ -46,7 +44,7 @@ namespace Core;
 				node,
 				node.Name,
 				node.Kind.ToString());
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 
 		public void SelectAsset(ProjectAsset? asset)
@@ -62,12 +60,12 @@ namespace Core;
 				asset,
 				asset.Name,
 				asset.RelativePath);
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 
 		public void Clear()
 		{
 			Current = new SelectionInfo(SelectionKind.None, null, "Nothing selected", string.Empty);
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 	}

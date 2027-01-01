@@ -1,18 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace Core.UI.Views;
 
@@ -22,7 +11,7 @@ namespace Core.UI.Views;
 	public partial class RutnimeSceneView : System.Windows.Controls.UserControl, NoxUI.IDependencyObject<RutnimeSceneView>
 	{
 		#region 非公開フィールド
-		private readonly Core.UI.Views.SceneViewPanel _SceneViewPanel = new();
+		private readonly Core.UI.Views.SceneViewPanel _sceneViewPanel = new();
 		//private Core.RuntimeWrapper.SceneView? _SubscribedSceneView;
 
 		#endregion
@@ -70,10 +59,12 @@ namespace Core.UI.Views;
 			InitializeComponent();
 #if DEBUG
 			if (System.ComponentModel.DesignerProperties.GetIsInDesignMode(this))
+			{
 				return;
+			}
 #endif
-//			_SceneViewPanel = new SceneViewPanel();
-			this.WinFormsHost.Child = _SceneViewPanel;
+//			_sceneViewPanel = new SceneViewPanel();
+			this.WinFormsHost.Child = _sceneViewPanel;
 			Loaded += OnLoaded;
 			Unloaded += OnUnloaded;
 		}
@@ -118,7 +109,7 @@ namespace Core.UI.Views;
 		private void OnUnloaded(object sender, RoutedEventArgs e)
 		{
 		//	UpdateSceneViewSubscription(null);
-			_SceneViewPanel.Detach();
+			_sceneViewPanel.Detach();
 			IsAttached = false;
 			AttachError = string.Empty;
 		}
@@ -146,7 +137,7 @@ namespace Core.UI.Views;
 		{
 			if (IsLoaded == false || NoxUI.DispatcherHelper.IsShuttingDown(Dispatcher))
 			{
-				_SceneViewPanel.Detach();
+				_sceneViewPanel.Detach();
 				IsAttached = false;
 				AttachError = string.Empty;
 				return;
@@ -162,9 +153,9 @@ namespace Core.UI.Views;
 			{
 				try
 				{
-					_SceneViewPanel.Attach(windowHandle);
-					IsAttached = _SceneViewPanel.IsAttached;
-					AttachError = _SceneViewPanel.LastAttachError;
+					_sceneViewPanel.Attach(windowHandle);
+					IsAttached = _sceneViewPanel.IsAttached;
+					AttachError = _sceneViewPanel.LastAttachError;
 				}
 				catch (Exception ex)
 				{
@@ -175,7 +166,7 @@ namespace Core.UI.Views;
 			}
 			else
 			{
-				_SceneViewPanel.Detach();
+				_sceneViewPanel.Detach();
 				IsAttached = false;
 				AttachError = string.Empty;
 			}

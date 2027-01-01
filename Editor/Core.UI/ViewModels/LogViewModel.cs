@@ -48,13 +48,13 @@ namespace Core.UI.ViewModels;
 		private const int MaxDrainCountPerTick = 1000;
 
 		#region 非公開フィールド
-		private readonly Core.LogService _LogService;
-		private readonly System.Windows.Threading.DispatcherTimer _DrainTimer;
-		private NoxUI.ViewModelCommand? _ClearCommand;
-		private string _SearchText = string.Empty;
-		private string _SelectedLevelFilter = AllLevelsFilter;
-		private string _SelectedChannelFilter = AllChannelsFilter;
-		private bool _Disposed;
+		private readonly Core.LogService _logService;
+		private readonly System.Windows.Threading.DispatcherTimer _drainTimer;
+		private NoxUI.ViewModelCommand? _clearCommand;
+		private string _searchText = string.Empty;
+		private string _selectedLevelFilter = AllLevelsFilter;
+		private string _selectedChannelFilter = AllChannelsFilter;
+		private bool _disposed;
 		#endregion
 
 		private const string AllLevelsFilter = "All Levels";
@@ -68,14 +68,14 @@ namespace Core.UI.ViewModels;
 		public string StatusText => IsFilterActive == false
 			? $"{Items.Count} trace item(s)"
 			: $"{FilteredItems.Cast<object>().Count()} / {Items.Count} trace item(s)";
-		public NoxUI.ViewModelCommand ClearCommand => _ClearCommand ??= new(Clear);
+		public NoxUI.ViewModelCommand ClearCommand => _clearCommand ??= new(Clear);
 
 		public string SearchText
 		{
-			get => _SearchText;
+			get => _searchText;
 			set
 			{
-				if (SetProperty(ref _SearchText, value))
+				if (SetProperty(ref _searchText, value))
 				{
 					FilteredItems.Refresh();
 					RaisePropertyChanged(nameof(StatusText));
@@ -85,11 +85,11 @@ namespace Core.UI.ViewModels;
 
 		public string SelectedLevelFilter
 		{
-			get => _SelectedLevelFilter;
+			get => _selectedLevelFilter;
 			set
 			{
 				value = string.IsNullOrEmpty(value) ? AllLevelsFilter : value;
-				if (SetProperty(ref _SelectedLevelFilter, value))
+				if (SetProperty(ref _selectedLevelFilter, value))
 				{
 					RefreshFilter();
 				}
@@ -98,11 +98,11 @@ namespace Core.UI.ViewModels;
 
 		public string SelectedChannelFilter
 		{
-			get => _SelectedChannelFilter;
+			get => _selectedChannelFilter;
 			set
 			{
 				value = string.IsNullOrEmpty(value) ? AllChannelsFilter : value;
-				if (SetProperty(ref _SelectedChannelFilter, value))
+				if (SetProperty(ref _selectedChannelFilter, value))
 				{
 					RefreshFilter();
 				}
@@ -117,15 +117,15 @@ namespace Core.UI.ViewModels;
 
 		public LogViewModel(Core.LogService logService)
 		{
-			_LogService = logService;
+			_logService = logService;
 			FilteredItems = CollectionViewSource.GetDefaultView(Items);
 			FilteredItems.Filter = FilterLogItem;
-			_DrainTimer = new System.Windows.Threading.DispatcherTimer
+			_drainTimer = new System.Windows.Threading.DispatcherTimer
 			{
 				Interval = System.TimeSpan.FromMilliseconds(50),
 			};
-			_DrainTimer.Tick += (_, _) => DrainPendingLogs();
-			_DrainTimer.Start();
+			_drainTimer.Tick += (_, _) => DrainPendingLogs();
+			_drainTimer.Start();
 		}
 
 		#region 非公開メソッド
@@ -133,7 +133,7 @@ namespace Core.UI.ViewModels;
 		{
 			int addedCount = 0;
 
-			while (addedCount < MaxDrainCountPerTick && _LogService.TryDequeue(out Core.LogService.Data data))
+			while (addedCount < MaxDrainCountPerTick && _logService.TryDequeue(out Core.LogService.Data data))
 			{
 				Add(data);
 				++addedCount;
@@ -225,7 +225,7 @@ namespace Core.UI.ViewModels;
 
 		private void Clear()
 		{
-			_LogService.ClearPending();
+			_logService.ClearPending();
 			Items.Clear();
 			ResetFilters();
 			FilteredItems.Refresh();
@@ -238,8 +238,8 @@ namespace Core.UI.ViewModels;
 			ChannelFilters.Clear();
 			LevelFilters.Add(AllLevelsFilter);
 			ChannelFilters.Add(AllChannelsFilter);
-			_SelectedLevelFilter = string.Empty;
-			_SelectedChannelFilter = string.Empty;
+			_selectedLevelFilter = string.Empty;
+			_selectedChannelFilter = string.Empty;
 			SelectedLevelFilter = AllLevelsFilter;
 			SelectedChannelFilter = AllChannelsFilter;
 		}
@@ -255,13 +255,13 @@ namespace Core.UI.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_DrainTimer.Stop();
-			_Disposed = true;
+			_drainTimer.Stop();
+			_disposed = true;
 		}
 		#endregion
 	}

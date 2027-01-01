@@ -1,11 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace MakeAllIncludeHeader;
 
@@ -30,17 +26,17 @@ namespace MakeAllIncludeHeader;
 		}
 
 		#region 非公開フィールド
-		private StreamWriter _Stream;
+		private StreamWriter _stream;
 
-		private Stack<ScopeType> _ScopeStack = new Stack<ScopeType>();
-		private Stack<string> _NestList = new Stack<string>();
+		private Stack<ScopeType> _scopeStack = new Stack<ScopeType>();
+		private Stack<string> _nestList = new Stack<string>();
 
 		/// <summary>
-		/// 書き出し先のパス。閉じるまではメモリ (_Stream の下の MemoryStream) に溜める
+		/// 書き出し先のパス。閉じるまではメモリ (_stream の下の MemoryStream) に溜める
 		/// </summary>
-		private readonly string _FilePath;
+		private readonly string _filePath;
 
-		private bool _IsClosed = false;
+		private bool _isClosed = false;
 		#endregion
 
 		/// <summary>
@@ -50,18 +46,18 @@ namespace MakeAllIncludeHeader;
 		public CodeWriter(string path)
 		{
 			//	BOM なしの UTF-8 で書く (Encoding.UTF8 は BOM を付ける)。AGENTS.md の「ファイル形式」
-			_Stream = new StreamWriter(new MemoryStream(), new UTF8Encoding(false));
-			_FilePath = path;
+			_stream = new StreamWriter(new MemoryStream(), new UTF8Encoding(false));
+			_filePath = path;
 		}
 
 
 		public void Dispose()
 		{
 			//  ネストのエラーチェック
-			if (_NestList.Count > 0 || _ScopeStack.Count > 0)
+			if (_nestList.Count > 0 || _scopeStack.Count > 0)
 			{
 #if DEBUG
-				Console.WriteLine("ネストが正しく記述されていません thisName: ", _FilePath);
+				Console.WriteLine("ネストが正しく記述されていません thisName: ", _filePath);
 #endif
 			}
 
@@ -75,21 +71,21 @@ namespace MakeAllIncludeHeader;
 		/// </summary>
 		public void Close()
 		{
-			if (_IsClosed)
+			if (_isClosed)
 			{
 				return;
 			}
-			_IsClosed = true;
+			_isClosed = true;
 
-			_Stream.Flush();
-			MemoryStream memoryStream = (MemoryStream)_Stream.BaseStream;
+			_stream.Flush();
+			MemoryStream memoryStream = (MemoryStream)_stream.BaseStream;
 			ReadOnlySpan<byte> content = memoryStream.GetBuffer().AsSpan(0, (int)memoryStream.Length);
-			if (IsSameContent(_FilePath, content) == false)
+			if (IsSameContent(_filePath, content) == false)
 			{
-				using FileStream fileStream = new(_FilePath, FileMode.Create, FileAccess.Write);
+				using FileStream fileStream = new(_filePath, FileMode.Create, FileAccess.Write);
 				fileStream.Write(content);
 			}
-			_Stream.Close();
+			_stream.Close();
 		}
 
 		private static bool IsSameContent(string path, ReadOnlySpan<byte> content)
@@ -106,12 +102,12 @@ namespace MakeAllIncludeHeader;
 
 		public void Push()
 		{
-			_NestList.Push("\t");
+			_nestList.Push("\t");
 		}
 
 		public void PushScope(ScopeType scopeType)
 		{
-			_ScopeStack.Push(scopeType);
+			_scopeStack.Push(scopeType);
 
 			switch (scopeType)
 			{
@@ -134,14 +130,14 @@ namespace MakeAllIncludeHeader;
 
 		public void Pop()
 		{
-			_NestList.Pop();
+			_nestList.Pop();
 		}
 
 		public void PopScope()
 		{
 			Pop();  //  先にネストを抜けてから
 
-			ScopeType scopeType = _ScopeStack.Pop();
+			ScopeType scopeType = _scopeStack.Pop();
 
 			switch (scopeType)
 			{
@@ -170,7 +166,7 @@ namespace MakeAllIncludeHeader;
 		/// <param name="str"></param>
 		public void WriteLineNoneScope(string str)
 		{
-			_Stream.WriteLine(str);
+			_stream.WriteLine(str);
 		}
 
 		public void WriteLineNoneScope(string str, params object[] args) => WriteLineNoneScope(string.Format(str, args));
@@ -178,22 +174,22 @@ namespace MakeAllIncludeHeader;
 		public void Write(string str)
 		{
 
-			_Stream.Write(str);
+			_stream.Write(str);
 		}
 
 		public void WriteNoneScope(string str)
 		{
-			_Stream.WriteLine(str);
+			_stream.WriteLine(str);
 		}
 
 		public void WriteNest()
 		{
 			string str = string.Empty;
-			foreach (var nest in _NestList)
+			foreach (var nest in _nestList)
 			{
 				str = nest + str;
 			}
-			_Stream.Write(str);
+			_stream.Write(str);
 		}
 
 		/// <summary>
@@ -202,11 +198,11 @@ namespace MakeAllIncludeHeader;
 		/// <param name="str"></param>
 		public void WriteLine(string str)
 		{
-			foreach (var nest in _NestList)
+			foreach (var nest in _nestList)
 			{
 				str = nest + str;
 			}
-			_Stream.WriteLine(str);
+			_stream.WriteLine(str);
 		}
 
 		public void WriteLine(string str, params object[] args)
@@ -218,7 +214,7 @@ namespace MakeAllIncludeHeader;
 		{
 			for (int i = 0; i < line; i++)
 			{
-				_Stream.WriteLine(string.Empty);
+				_stream.WriteLine(string.Empty);
 			}
 		}
 

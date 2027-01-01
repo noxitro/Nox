@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Threading;
@@ -20,11 +19,11 @@ namespace Core.UI.ViewModels;
 
 	public sealed class MemoryProfilerViewModel : NoxUI.ViewModelBase, IDisposable, NoxUI.IViewVisibilityAware
 	{
-		private readonly DispatcherTimer _RefreshTimer;
-		private readonly object _SnapshotPendingLock = new();
-		private bool _SnapshotPending;
-		private bool _ViewVisible;
-		private bool _Disposed;
+		private readonly DispatcherTimer _refreshTimer;
+		private readonly object _snapshotPendingLock = new();
+		private bool _snapshotPending;
+		private bool _viewVisible;
+		private bool _disposed;
 
 		public ObservableCollection<MemoryAllocationViewModel> Allocations { get; } = new();
 
@@ -56,11 +55,11 @@ namespace Core.UI.ViewModels;
 
 		public MemoryProfilerViewModel()
 		{
-			_RefreshTimer = new DispatcherTimer
+			_refreshTimer = new DispatcherTimer
 			{
 				Interval = TimeSpan.FromMilliseconds(1000),
 			};
-			_RefreshTimer.Tick += (_, _) => Refresh();
+			_refreshTimer.Tick += (_, _) => Refresh();
 			// 最初の取得とタイマーの開始は、View が見えたとき (OnViewVisibilityChanged) に行う
 		}
 
@@ -70,14 +69,14 @@ namespace Core.UI.ViewModels;
 		/// </summary>
 		public void OnViewVisibilityChanged(bool isVisible)
 		{
-			if (_ViewVisible == isVisible)
+			if (_viewVisible == isVisible)
 			{
 				return;
 			}
 
-			_ViewVisible = isVisible;
+			_viewVisible = isVisible;
 			UpdateRefreshTimer();
-			if (isVisible && AutoRefresh && _Disposed == false)
+			if (isVisible && AutoRefresh && _disposed == false)
 			{
 				Refresh();
 			}
@@ -85,7 +84,7 @@ namespace Core.UI.ViewModels;
 
 		private void UpdateRefreshTimer()
 		{
-			_RefreshTimer.IsEnabled = AutoRefresh && _ViewVisible && _Disposed == false;
+			_refreshTimer.IsEnabled = AutoRefresh && _viewVisible && _disposed == false;
 		}
 
 		private void Refresh()
@@ -109,7 +108,7 @@ namespace Core.UI.ViewModels;
 			session.RemoteClient.SendQuery(new Core.RuntimeRemote.GetMemoryProfilerSnapshotQuery(), response =>
 			{
 				EndSnapshotRequest();
-				if (_Disposed)
+				if (_disposed)
 				{
 					return;
 				}
@@ -136,23 +135,23 @@ namespace Core.UI.ViewModels;
 
 		private bool BeginSnapshotRequest()
 		{
-			lock (_SnapshotPendingLock)
+			lock (_snapshotPendingLock)
 			{
-				if (_SnapshotPending)
+				if (_snapshotPending)
 				{
 					return false;
 				}
 
-				_SnapshotPending = true;
+				_snapshotPending = true;
 				return true;
 			}
 		}
 
 		private void EndSnapshotRequest()
 		{
-			lock (_SnapshotPendingLock)
+			lock (_snapshotPendingLock)
 			{
-				_SnapshotPending = false;
+				_snapshotPending = false;
 			}
 		}
 
@@ -209,27 +208,27 @@ namespace Core.UI.ViewModels;
 
 		private static string FormatBytes(uint bytes)
 		{
-			const double kib = 1024.0;
-			const double mib = kib * 1024.0;
-			if (bytes >= mib)
+			const double KiB = 1024.0;
+			const double MiB = KiB * 1024.0;
+			if (bytes >= MiB)
 			{
-				return (bytes / mib).ToString("F2", CultureInfo.InvariantCulture) + " MiB";
+				return (bytes / MiB).ToString("F2", CultureInfo.InvariantCulture) + " MiB";
 			}
-			if (bytes >= kib)
+			if (bytes >= KiB)
 			{
-				return (bytes / kib).ToString("F2", CultureInfo.InvariantCulture) + " KiB";
+				return (bytes / KiB).ToString("F2", CultureInfo.InvariantCulture) + " KiB";
 			}
 			return bytes.ToString(CultureInfo.InvariantCulture) + " B";
 		}
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_RefreshTimer.Stop();
-			_Disposed = true;
+			_refreshTimer.Stop();
+			_disposed = true;
 		}
 	}

@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core;
 
 public static partial class Util

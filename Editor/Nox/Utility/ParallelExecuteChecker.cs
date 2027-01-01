@@ -1,24 +1,20 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox.Utility;
 
 	public ref struct ParallelExecuteCheckScope : IDisposable
 	{
 		public ParallelExecuteCheckScope(ref ParallelExecuteChecker checker)
 		{
-			_Checker = ref checker;
-			_Checker.Enter();
+			_checker = ref checker;
+			_checker.Enter();
 		}
 		void IDisposable.Dispose()
 		{
-			_Checker.Exit();
+			_checker.Exit();
 		}
-		private readonly ref ParallelExecuteChecker _Checker;
+		private readonly ref ParallelExecuteChecker _checker;
 	}
 
 	public struct ParallelExecuteChecker
@@ -27,47 +23,47 @@ namespace Nox.Utility;
 
 		public void Enter()
 		{
-			if (System.Threading.Interlocked.Increment(ref _Counter) > 1)
+			if (System.Threading.Interlocked.Increment(ref _counter) > 1)
 			{
-				System.Threading.Interlocked.Decrement(ref _Counter);
+				System.Threading.Interlocked.Decrement(ref _counter);
 				Nox.LogTrace.ErrorLine<Nox.LogId.Kernel>($"並列実行を検知しました:\n{Environment.StackTrace}");
 			}
 		}
 
 		public void Exit()
 		{
-			System.Threading.Interlocked.Decrement(ref _Counter);
+			System.Threading.Interlocked.Decrement(ref _counter);
 		}
 
-		private int _Counter = 0;
+		private int _counter = 0;
 	}
 
 	public ref struct ReadParallelExecuteCheckScope : System.IDisposable
 	{
 		public ReadParallelExecuteCheckScope(ref RWParallelExecuteChecker checker)
 		{
-			_Checker = ref checker;
-			_Checker.EnterRead();
+			_checker = ref checker;
+			_checker.EnterRead();
 		}
 		readonly void IDisposable.Dispose()
 		{
-			_Checker.ExitRead();
+			_checker.ExitRead();
 		}
-		private readonly ref RWParallelExecuteChecker _Checker;
+		private readonly ref RWParallelExecuteChecker _checker;
 	}
 
 	public ref struct WriteParallelExecuteCheckScope : System.IDisposable
 	{
 		public WriteParallelExecuteCheckScope(ref RWParallelExecuteChecker checker)
 		{
-			_Checker = ref checker;
-			_Checker.EnterWrite();
+			_checker = ref checker;
+			_checker.EnterWrite();
 		}
 		readonly void IDisposable.Dispose()
 		{
-			_Checker.ExitWrite();
+			_checker.ExitWrite();
 		}
-		private readonly ref RWParallelExecuteChecker _Checker;
+		private readonly ref RWParallelExecuteChecker _checker;
 	}
 
 	public struct RWParallelExecuteChecker
@@ -75,26 +71,26 @@ namespace Nox.Utility;
 		public RWParallelExecuteChecker() { }
 		public void EnterRead()
 		{
-			System.Threading.Interlocked.Increment(ref _ReadCounter);
+			System.Threading.Interlocked.Increment(ref _readCounter);
 		}
 		public void ExitRead()
 		{
-			System.Threading.Interlocked.Decrement(ref _ReadCounter);
+			System.Threading.Interlocked.Decrement(ref _readCounter);
 		}
 		public void EnterWrite()
 		{
-			if (System.Threading.Interlocked.Increment(ref _WriteCounter) > 1 || _ReadCounter > 0)
+			if (System.Threading.Interlocked.Increment(ref _writeCounter) > 1 || _readCounter > 0)
 			{
-				System.Threading.Interlocked.Decrement(ref _WriteCounter);
+				System.Threading.Interlocked.Decrement(ref _writeCounter);
 				Nox.LogTrace.ErrorLine<Nox.LogId.Kernel>($"並列実行を検知しました:\n{Environment.StackTrace}");
 			}
 		}
 		public void ExitWrite()
 		{
-			System.Threading.Interlocked.Decrement(ref _WriteCounter);
+			System.Threading.Interlocked.Decrement(ref _writeCounter);
 		}
-		private int _ReadCounter = 0;
-		private int _WriteCounter = 0;
+		private int _readCounter = 0;
+		private int _writeCounter = 0;
 	}
 
 	public static class ParallelExecuteCheckerExtensions

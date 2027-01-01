@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Windows.Input;
 
 namespace NoxUI;
@@ -13,34 +12,34 @@ namespace NoxUI;
 	/// </summary>
 	public class ViewModelCommand : ICommand
 	{
-		private readonly CommunityToolkit.Mvvm.Input.RelayCommand _Inner;
+		private readonly CommunityToolkit.Mvvm.Input.RelayCommand _inner;
 
 		public ViewModelCommand(Action executeMethod)
 		{
-			_Inner = new(executeMethod);
+			_inner = new(executeMethod);
 		}
 
 		public ViewModelCommand(Action executeMethod, Func<bool> canExecuteMethod)
 		{
-			_Inner = new(executeMethod, canExecuteMethod);
+			_inner = new(executeMethod, canExecuteMethod);
 		}
 
 		public event EventHandler? CanExecuteChanged
 		{
-			add => _Inner.CanExecuteChanged += value;
-			remove => _Inner.CanExecuteChanged -= value;
+			add => _inner.CanExecuteChanged += value;
+			remove => _inner.CanExecuteChanged -= value;
 		}
 
-		public bool CanExecute(object? parameter) => _Inner.CanExecute(parameter);
+		public bool CanExecute(object? parameter) => _inner.CanExecute(parameter);
 
-		public void Execute(object? parameter) => _Inner.Execute(parameter);
-
-		/// <summary>引数を取らないコマンド向けの短縮形。</summary>
-		public bool CanExecute() => _Inner.CanExecute(null);
+		public void Execute(object? parameter) => _inner.Execute(parameter);
 
 		/// <summary>引数を取らないコマンド向けの短縮形。</summary>
-		public void Execute() => _Inner.Execute(null);
+		public bool CanExecute() => _inner.CanExecute(null);
+
+		/// <summary>引数を取らないコマンド向けの短縮形。</summary>
+		public void Execute() => _inner.Execute(null);
 
 		/// <summary>CanExecute の再評価を要求する。RelayCommand.NotifyCanExecuteChanged と同じ。</summary>
-		public void RaiseCanExecuteChanged() => _Inner.NotifyCanExecuteChanged();
+		public void RaiseCanExecuteChanged() => _inner.NotifyCanExecuteChanged();
 	}

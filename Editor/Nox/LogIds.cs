@@ -5,7 +5,7 @@ namespace Nox.LogId;
 
 public interface ILogId<T> where T : struct, ILogId<T>
 {
-    public string Tag => typeof(T).Name;
+    string Tag => typeof(T).Name;
 }
 
 public readonly struct Unknown : ILogId<Unknown>

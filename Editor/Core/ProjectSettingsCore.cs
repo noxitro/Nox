@@ -1,19 +1,16 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.Runtime.Serialization;
-using System.Text;
 
 namespace Core;
 
-internal class ProjectSettingRuntimeCore : ProjectSettingRuntime
+internal sealed class ProjectSettingRuntimeCore : ProjectSettingRuntime
 {
     public override string Name => "Core";
 }
 
-internal class ProjectSettingEditorCore : ProjectSettingEditor
+internal sealed class ProjectSettingEditorCore : ProjectSettingEditor
 {
     public override string Name => "Core";
 

@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core.Net;
 
 /// <summary>
@@ -11,9 +9,9 @@ namespace Core.Net;
 public sealed class RemoteWriterStream : System.IO.Stream
 {
     #region 非公開フィールド
-    private readonly RuntimeRemoteClient _Client;
-    private readonly byte[] _Buffer;
-    private int _Position;
+    private readonly RuntimeRemoteClient _client;
+    private readonly byte[] _buffer;
+    private int _position;
 
 		// LEB128(uint64)の最大バイト数。先頭に予約しておく
 		private const int HeaderReservedBytes = 10;
@@ -23,10 +21,10 @@ public sealed class RemoteWriterStream : System.IO.Stream
 		public override bool CanRead => false;
 		public override bool CanSeek => false;
 		public override bool CanWrite => true;
-		public override long Length => _Position;
+		public override long Length => _position;
 		public override long Position
 		{
-			get => _Position;
+			get => _position;
 			set => throw new NotSupportedException();
 		}
 		#endregion
@@ -35,9 +33,9 @@ public sealed class RemoteWriterStream : System.IO.Stream
 		public RemoteWriterStream(RuntimeRemoteClient client, int capacity = 8192)
     {
         Nox.Util.Assert(Nox.Util.IsPowOf(capacity, 2), "capacity must be power of 2.");
-        _Client = client;
-        _Buffer = new byte[capacity];
-			_Position = HeaderReservedBytes; // 先頭に LEB128 の最大バイト数分を予約
+        _client = client;
+        _buffer = new byte[capacity];
+			_position = HeaderReservedBytes; // 先頭に LEB128 の最大バイト数分を予約
 		}
 		#endregion
 
@@ -45,16 +43,16 @@ public sealed class RemoteWriterStream : System.IO.Stream
 		public override void Write(ReadOnlySpan<byte> buffer)
 		{
         int writeSize = buffer.Length;
-			if (_Position + writeSize > _Buffer.Length)
+			if (_position + writeSize > _buffer.Length)
 			{
 				Nox.Util.Assert(false, "Buffer overflow. Position={0}, WriteSize={1}, Capacity={2}",
-					_Position, writeSize, _Buffer.Length);
+					_position, writeSize, _buffer.Length);
 				throw new InvalidOperationException("Buffer overflow");
 			}
 
-			_Position += writeSize;
+			_position += writeSize;
 
-			buffer.CopyTo(new Span<byte>(_Buffer, _Position - writeSize, writeSize));
+			buffer.CopyTo(new Span<byte>(_buffer, _position - writeSize, writeSize));
 		}
 
 		/// <summary>
@@ -62,7 +60,7 @@ public sealed class RemoteWriterStream : System.IO.Stream
 		/// </summary>
 		public override void Flush()
 		{
-			int payloadSize = _Position - HeaderReservedBytes;
+			int payloadSize = _position - HeaderReservedBytes;
 			if (payloadSize <= 0)
 			{
 				return;
@@ -72,11 +70,11 @@ public sealed class RemoteWriterStream : System.IO.Stream
 			int headerBytes = WriteLeb128ToEnd(HeaderReservedBytes, (uint)payloadSize);
 			int sendStart = HeaderReservedBytes - headerBytes;
 
-     if (_Client.Send(_Buffer.AsSpan(sendStart, headerBytes + payloadSize)) == false)
+     if (_client.Send(_buffer.AsSpan(sendStart, headerBytes + payloadSize)) == false)
 			{
 				throw new InvalidOperationException("Socket send failed");
 			}
-			_Position = HeaderReservedBytes;
+			_position = HeaderReservedBytes;
 		}
 
 		/// <summary>
@@ -84,7 +82,7 @@ public sealed class RemoteWriterStream : System.IO.Stream
 		/// </summary>
 		public void Clear()
     {
-      _Position = HeaderReservedBytes;
+      _position = HeaderReservedBytes;
     }
 
 		public override void Write(byte[] buffer, int offset, int count)
@@ -108,12 +106,12 @@ public sealed class RemoteWriterStream : System.IO.Stream
 					b |= 0x80;  // 継続ビット
 				}
 
-				if (_Position >= _Buffer.Length)
+				if (_position >= _buffer.Length)
 				{
 					throw new InvalidOperationException("Buffer overflow");
 				}
 
-				_Buffer[_Position++] = b;
+				_buffer[_position++] = b;
 
 			} while (value != 0);
 		}
@@ -131,13 +129,16 @@ public sealed class RemoteWriterStream : System.IO.Stream
 			{
 				byte b = (byte)(value & 0x7F);
 				value >>= 7;
-				if (value != 0) b |= 0x80;
+				if (value != 0)
+				{
+					b |= 0x80;
+				}
 				temp[count++] = b;
 			} while (value != 0);
 
 			// 予約領域の末尾に右詰めでコピー
 			int startPos = reservedEnd - count;
-			temp.Slice(0, count).CopyTo(_Buffer.AsSpan(startPos, count));
+			temp.Slice(0, count).CopyTo(_buffer.AsSpan(startPos, count));
 			return count;
 		}
 		#endregion

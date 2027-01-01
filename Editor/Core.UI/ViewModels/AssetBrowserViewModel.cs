@@ -1,11 +1,9 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Xml.Linq;
 
 namespace Core.UI.ViewModels;
@@ -21,7 +19,7 @@ namespace Core.UI.ViewModels;
 	public sealed class AssetTreeNodeViewModel : NoxUI.ViewModelBase
 	{
 		#region Non-public fields
-		private readonly bool _IsRoot;
+		private readonly bool _isRoot;
 		#endregion
 
 		#region Public properties
@@ -34,7 +32,7 @@ namespace Core.UI.ViewModels;
 		}
 		public string RelativePath => Model.RelativePath;
 		public bool IsFolder => true;
-		public bool CanRename => _IsRoot == false;
+		public bool CanRename => _isRoot == false;
 		public string EditingName
 		{
 			get => field;
@@ -45,7 +43,7 @@ namespace Core.UI.ViewModels;
 			get => field;
 			set => SetProperty(ref field, value);
 		}
-		public string DisplayPath => _IsRoot || string.IsNullOrWhiteSpace(RelativePath) ? "Assets://" : $"Assets://{NormalizePath(RelativePath)}";
+		public string DisplayPath => _isRoot || string.IsNullOrWhiteSpace(RelativePath) ? "Assets://" : $"Assets://{NormalizePath(RelativePath)}";
 		public string Icon => "";
 
 		public bool IsExpanded
@@ -64,8 +62,8 @@ namespace Core.UI.ViewModels;
 		public AssetTreeNodeViewModel(Core.AssetTreeNode model, bool isRoot = false)
 		{
 			Model = model;
-			_IsRoot = isRoot;
-			Name = _IsRoot ? "Assets://" : Model.Name;
+			_isRoot = isRoot;
+			Name = _isRoot ? "Assets://" : Model.Name;
 			EditingName = Name;
 			foreach (Core.AssetTreeNode child in model.Children.Where(static child => child.IsFolder))
 			{
@@ -161,19 +159,19 @@ namespace Core.UI.ViewModels;
 	public sealed class AssetBrowserViewModel : NoxUI.ViewModelBase, IDisposable
 	{
 		#region Non-public fields
-		private readonly Core.Workspace _Workspace;
-		private readonly Core.AssetManager _AssetManager;
-		private AssetTreeNodeViewModel? _SelectedTreeNode;
-		private NoxUI.ViewModelCommand? _RefreshCommand;
-		private NoxUI.ViewModelCommand? _OpenInExplorerCommand;
-		private NoxUI.ViewModelCommand? _RenameAssetCommand;
-		private NoxUI.ViewModelCommand? _RenameFolderCommand;
-		private NoxUI.ViewModelCommand? _CreateFolderCommand;
-		private NoxUI.ViewModelCommand? _CreateScriptCommand;
-		private string? _PendingTreeSelectionRelativePath;
-		private string? _PendingAssetSelectionRelativePath;
-		private string? _PendingFolderRenameRelativePath;
-		private bool _Disposed;
+		private readonly Core.Workspace _workspace;
+		private readonly Core.AssetManager _assetManager;
+		private AssetTreeNodeViewModel? _selectedTreeNode;
+		private NoxUI.ViewModelCommand? _refreshCommand;
+		private NoxUI.ViewModelCommand? _openInExplorerCommand;
+		private NoxUI.ViewModelCommand? _renameAssetCommand;
+		private NoxUI.ViewModelCommand? _renameFolderCommand;
+		private NoxUI.ViewModelCommand? _createFolderCommand;
+		private NoxUI.ViewModelCommand? _createScriptCommand;
+		private string? _pendingTreeSelectionRelativePath;
+		private string? _pendingAssetSelectionRelativePath;
+		private string? _pendingFolderRenameRelativePath;
+		private bool _disposed;
 		#endregion
 
 		#region Public properties
@@ -204,16 +202,16 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					_Workspace.Selection.SelectAsset(value?.Asset);
-					_OpenInExplorerCommand?.RaiseCanExecuteChanged();
-					_RenameAssetCommand?.RaiseCanExecuteChanged();
+					_workspace.Selection.SelectAsset(value?.Asset);
+					_openInExplorerCommand?.RaiseCanExecuteChanged();
+					_renameAssetCommand?.RaiseCanExecuteChanged();
 				}
 			}
 		}
 
 		public AssetTreeNodeViewModel? SelectedTreeNode
 		{
-			get => _SelectedTreeNode;
+			get => _selectedTreeNode;
 			set => UpdateSelectedTreeNode(value);
 		}
 
@@ -235,19 +233,19 @@ namespace Core.UI.ViewModels;
 		public string SelectedFolderText => SelectedTreeNode?.DisplayPath ?? "Assets://";
 		public string StatusText => $"{Assets.Count} item(s) in {SelectedFolderText}";
 
-		public NoxUI.ViewModelCommand RefreshCommand => _RefreshCommand ??= new(Refresh);
-		public NoxUI.ViewModelCommand OpenInExplorerCommand => _OpenInExplorerCommand ??= new(OpenInExplorer, CanOpenInExplorer);
-		public NoxUI.ViewModelCommand RenameAssetCommand => _RenameAssetCommand ??= new(BeginRenameAsset, CanRenameAsset);
-		public NoxUI.ViewModelCommand RenameFolderCommand => _RenameFolderCommand ??= new(BeginRenameFolder, CanRenameFolder);
-		public NoxUI.ViewModelCommand CreateFolderCommand => _CreateFolderCommand ??= new(CreateFolder);
-		public NoxUI.ViewModelCommand CreateScriptCommand => _CreateScriptCommand ??= new(CreateScript, CanCreateScript);
+		public NoxUI.ViewModelCommand RefreshCommand => _refreshCommand ??= new(Refresh);
+		public NoxUI.ViewModelCommand OpenInExplorerCommand => _openInExplorerCommand ??= new(OpenInExplorer, CanOpenInExplorer);
+		public NoxUI.ViewModelCommand RenameAssetCommand => _renameAssetCommand ??= new(BeginRenameAsset, CanRenameAsset);
+		public NoxUI.ViewModelCommand RenameFolderCommand => _renameFolderCommand ??= new(BeginRenameFolder, CanRenameFolder);
+		public NoxUI.ViewModelCommand CreateFolderCommand => _createFolderCommand ??= new(CreateFolder);
+		public NoxUI.ViewModelCommand CreateScriptCommand => _createScriptCommand ??= new(CreateScript, CanCreateScript);
 		#endregion
 
 		public AssetBrowserViewModel()
 		{
-			_Workspace = Core.StudioManager.Instance.Workspace;
-			_AssetManager = _Workspace.AssetManager;
-			_AssetManager.Changed += OnAssetManagerChanged;
+			_workspace = Core.StudioManager.Instance.Workspace;
+			_assetManager = _workspace.AssetManager;
+			_assetManager.Changed += OnAssetManagerChanged;
 			SelectedViewMode = ViewModes.FirstOrDefault(static option => option.Value == AssetBrowserContentViewMode.Details);
 			Refresh();
 		}
@@ -255,35 +253,35 @@ namespace Core.UI.ViewModels;
 		#region Non-public methods
 		private void Refresh()
 		{
-			_AssetManager.Refresh();
+			_assetManager.Refresh();
 		}
 
 		private void RefreshTree()
 		{
-			string selectedPath = _PendingTreeSelectionRelativePath ?? SelectedTreeNode?.RelativePath ?? string.Empty;
-			_PendingTreeSelectionRelativePath = null;
+			string selectedPath = _pendingTreeSelectionRelativePath ?? SelectedTreeNode?.RelativePath ?? string.Empty;
+			_pendingTreeSelectionRelativePath = null;
 
 			RootNodes.Clear();
-			AssetTreeNodeViewModel rootNode = new(_AssetManager.RootNode, isRoot: true);
+			AssetTreeNodeViewModel rootNode = new(_assetManager.RootNode, isRoot: true);
 			RootNodes.Add(rootNode);
 
 			AssetTreeNodeViewModel selectedNode = FindTreeNode(rootNode, selectedPath) ?? rootNode;
 			UpdateSelectedTreeNode(selectedNode);
-			if (string.Equals(_PendingFolderRenameRelativePath, selectedNode.RelativePath, StringComparison.OrdinalIgnoreCase))
+			if (string.Equals(_pendingFolderRenameRelativePath, selectedNode.RelativePath, StringComparison.OrdinalIgnoreCase))
 			{
 				selectedNode.BeginRename();
 			}
 
-			_PendingFolderRenameRelativePath = null;
+			_pendingFolderRenameRelativePath = null;
 		}
 
 		private void RefreshAssetList()
 		{
-			string? selectedAssetPath = _PendingAssetSelectionRelativePath ?? SelectedAsset?.RelativePath;
-			_PendingAssetSelectionRelativePath = null;
+			string? selectedAssetPath = _pendingAssetSelectionRelativePath ?? SelectedAsset?.RelativePath;
+			_pendingAssetSelectionRelativePath = null;
 
 			Assets.Clear();
-			foreach (Core.ProjectAsset asset in _AssetManager.Search(SearchKeyword).Where(IsInSelectedFolder))
+			foreach (Core.ProjectAsset asset in _assetManager.Search(SearchKeyword).Where(IsInSelectedFolder))
 			{
 				Assets.Add(new ProjectAssetViewModel(asset));
 			}
@@ -292,7 +290,7 @@ namespace Core.UI.ViewModels;
 				? null
 				: Assets.FirstOrDefault(asset => string.Equals(asset.RelativePath, selectedAssetPath, StringComparison.OrdinalIgnoreCase));
 			RaisePropertyChanged(nameof(StatusText));
-			_RenameAssetCommand?.RaiseCanExecuteChanged();
+			_renameAssetCommand?.RaiseCanExecuteChanged();
 		}
 
 		private void OnAssetManagerChanged(object? sender, EventArgs e)
@@ -368,11 +366,11 @@ namespace Core.UI.ViewModels;
 		{
 			try
 			{
-				string newRelativePath = _AssetManager.CreateFolder(SelectedTreeNode?.RelativePath ?? string.Empty, "New Folder");
-				_PendingTreeSelectionRelativePath = newRelativePath;
-				_PendingAssetSelectionRelativePath = null;
-				_PendingFolderRenameRelativePath = newRelativePath;
-				_AssetManager.Refresh();
+				string newRelativePath = _assetManager.CreateFolder(SelectedTreeNode?.RelativePath ?? string.Empty, "New Folder");
+				_pendingTreeSelectionRelativePath = newRelativePath;
+				_pendingAssetSelectionRelativePath = null;
+				_pendingFolderRenameRelativePath = newRelativePath;
+				_assetManager.Refresh();
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
 			{
@@ -451,12 +449,12 @@ namespace Core.UI.ViewModels;
 				return SelectedTreeNode.Model.Asset.FullPath;
 			}
 
-			return _Workspace.AssetRootPath;
+			return _workspace.AssetRootPath;
 		}
 
 		private string GetAppRootPath()
 		{
-			return Path.Combine(_Workspace.RuntimeRootPath, "app");
+			return Path.Combine(_workspace.RuntimeRootPath, "app");
 		}
 
 		private void UpdateSelectedTreeNode(AssetTreeNodeViewModel? value)
@@ -472,7 +470,7 @@ namespace Core.UI.ViewModels;
 				previous.IsSelected = false;
 			}
 
-			SetProperty(ref _SelectedTreeNode, value, nameof(SelectedTreeNode));
+			SetProperty(ref _selectedTreeNode, value, nameof(SelectedTreeNode));
 			if (value != null)
 			{
 				value.IsSelected = true;
@@ -480,9 +478,9 @@ namespace Core.UI.ViewModels;
 
 			RefreshAssetList();
 			RaisePropertyChanged(nameof(SelectedFolderText));
-			_OpenInExplorerCommand?.RaiseCanExecuteChanged();
-			_RenameFolderCommand?.RaiseCanExecuteChanged();
-			_CreateScriptCommand?.RaiseCanExecuteChanged();
+			_openInExplorerCommand?.RaiseCanExecuteChanged();
+			_renameFolderCommand?.RaiseCanExecuteChanged();
+			_createScriptCommand?.RaiseCanExecuteChanged();
 		}
 
 		private static AssetTreeNodeViewModel? FindTreeNode(AssetTreeNodeViewModel root, string relativePath)
@@ -754,11 +752,11 @@ namespace Core.UI.ViewModels;
 
 			try
 			{
-				string newRelativePath = _AssetManager.Rename(asset.Asset, asset.EditingName);
+				string newRelativePath = _assetManager.Rename(asset.Asset, asset.EditingName);
 				asset.IsRenaming = false;
-				_PendingTreeSelectionRelativePath = GetParentRelativePath(newRelativePath);
-				_PendingAssetSelectionRelativePath = newRelativePath;
-				_AssetManager.Refresh();
+				_pendingTreeSelectionRelativePath = GetParentRelativePath(newRelativePath);
+				_pendingAssetSelectionRelativePath = newRelativePath;
+				_assetManager.Refresh();
 			}
 			catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
 			{
@@ -792,12 +790,12 @@ namespace Core.UI.ViewModels;
 
 			try
 			{
-				string newRelativePath = _AssetManager.Rename(node.Model.Asset, node.EditingName);
+				string newRelativePath = _assetManager.Rename(node.Model.Asset, node.EditingName);
 				node.IsRenaming = false;
-				_PendingTreeSelectionRelativePath = newRelativePath;
-				_PendingAssetSelectionRelativePath = null;
+				_pendingTreeSelectionRelativePath = newRelativePath;
+				_pendingAssetSelectionRelativePath = null;
 				SelectedAsset = null;
-				_AssetManager.Refresh();
+				_assetManager.Refresh();
 			}
 			catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
 			{
@@ -818,13 +816,13 @@ namespace Core.UI.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_AssetManager.Changed -= OnAssetManagerChanged;
-			_Disposed = true;
+			_assetManager.Changed -= OnAssetManagerChanged;
+			_disposed = true;
 		}
 		#endregion
 	}

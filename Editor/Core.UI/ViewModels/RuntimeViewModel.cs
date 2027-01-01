@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core.UI.ViewModels;
 
 	/// <summary>
@@ -11,9 +9,9 @@ namespace Core.UI.ViewModels;
 	public class RuntimeViewModel : ToolViewModel, IDisposable
 	{
 		#region 非公開フィールド
-		private readonly Core.RuntimeSession _RuntimeSession;
-		private readonly System.Windows.Threading.DispatcherTimer _StatusUpdateTimer;
-		private bool _Disposed;
+		private readonly Core.RuntimeSession _runtimeSession;
+		private readonly System.Windows.Threading.DispatcherTimer _statusUpdateTimer;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
@@ -34,22 +32,22 @@ namespace Core.UI.ViewModels;
 		public RuntimeViewModel()
 		{
 			Title = "Runtime";
-			_RuntimeSession = Core.StudioManager.Instance.Workspace.RuntimeSessions.GetActiveOrMainSession();
-			_RuntimeSession.ProcessChanged += OnRuntimeProcessChanged;
-			_RuntimeSession.MainSceneViewChanged += OnMainSceneViewChanged;
-			_StatusUpdateTimer = new System.Windows.Threading.DispatcherTimer
+			_runtimeSession = Core.StudioManager.Instance.Workspace.RuntimeSessions.GetActiveOrMainSession();
+			_runtimeSession.ProcessChanged += OnRuntimeProcessChanged;
+			_runtimeSession.MainSceneViewChanged += OnMainSceneViewChanged;
+			_statusUpdateTimer = new System.Windows.Threading.DispatcherTimer
 			{
 				Interval = TimeSpan.FromMilliseconds(250),
 			};
-			_StatusUpdateTimer.Tick += (_, _) => UpdateDebugStatus();
-			_StatusUpdateTimer.Start();
+			_statusUpdateTimer.Tick += (_, _) => UpdateDebugStatus();
+			_statusUpdateTimer.Start();
 			UpdateMainView();
 			UpdateDebugStatus();
 		}
 
 		private void OnRuntimeProcessChanged(object? sender, EventArgs e)
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
@@ -59,7 +57,7 @@ namespace Core.UI.ViewModels;
 
 		private void OnMainSceneViewChanged(object? sender, EventArgs e)
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
@@ -81,19 +79,19 @@ namespace Core.UI.ViewModels;
 				return;
 			}
 
-			//MainView = _RuntimeSession.MainSceneView;
-			MainWindowHandle = _RuntimeSession.MainSceneViewWindowHandle;
+			//MainView = _runtimeSession.MainSceneView;
+			MainWindowHandle = _runtimeSession.MainSceneViewWindowHandle;
 			UpdateDebugStatus();
 		}
 
 		private void UpdateDebugStatus()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			Core.Net.RuntimeRemoteClient remoteClient = _RuntimeSession.RemoteClient;
+			Core.Net.RuntimeRemoteClient remoteClient = _runtimeSession.RemoteClient;
 			Core.Net.SocketScheduler socketScheduler = Core.StudioManager.Instance.GetEngineSystem<Core.Net.SocketScheduler>();
 			string handle = MainWindowHandle == IntPtr.Zero ? "null" : $"0x{MainWindowHandle.ToInt64():X}";
 			DebugStatus = $"State={remoteClient.State}; Attempts={remoteClient.ConnectionAttemptCount}; Sent={remoteClient.SentQueryCount}; Received={remoteClient.ReceivedByteCount}; Deserialized={remoteClient.DeserializedEntityCount}; ExecutedQueries={remoteClient.ExecutedQueryCount}; Buffered={remoteClient.BufferedByteCount}; Handle={handle}; Error={remoteClient.LastWorkerError}; ConnectError={remoteClient.LastConnectionError}; Scheduler={socketScheduler.UpdateCount}; Clients={socketScheduler.ClientCount}; PendingClients={socketScheduler.PendingClientRequestCount}; SchedulerError={socketScheduler.LastError}";
@@ -101,14 +99,14 @@ namespace Core.UI.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_RuntimeSession.ProcessChanged -= OnRuntimeProcessChanged;
-			_RuntimeSession.MainSceneViewChanged -= OnMainSceneViewChanged;
-			_StatusUpdateTimer.Stop();
-			_Disposed = true;
+			_runtimeSession.ProcessChanged -= OnRuntimeProcessChanged;
+			_runtimeSession.MainSceneViewChanged -= OnMainSceneViewChanged;
+			_statusUpdateTimer.Stop();
+			_disposed = true;
 		}
 	}

@@ -1,67 +1,63 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox;
 
 	public ref struct FixedString
 	{
 		#region 非公開フィールド
-		private Span<char> _Buffer;
-		private int _Length;
+		private Span<char> _buffer;
+		private int _length;
 		#endregion
 
 		#region 公開プロパティ
-		public int Length => _Length;
-		public int Capacity => _Buffer.Length;
+		public int Length => _length;
+		public int Capacity => _buffer.Length;
 		#endregion
 
 		#region 公開メソッド
 		public FixedString(Span<char> buffer)
 		{
-			_Buffer = buffer;
-			_Length = 0;
+			_buffer = buffer;
+			_length = 0;
 		}
 
 		public ReadOnlySpan<char> AsSpan()
 		{
-			return _Buffer.Slice(0, _Length);
+			return _buffer.Slice(0, _length);
 		}
 
 		public override string ToString()
 		{
 			// 必要なときだけ string を生成（GC を気にする箇所では呼ばない）
-			return _Buffer.Slice(0, _Length).ToString();
+			return _buffer.Slice(0, _length).ToString();
 		}
 
 		public void Clear()
 		{
-			_Length = 0;
+			_length = 0;
 		}
 
 		public bool TryAppend(char c)
 		{
-			if (_Length >= _Buffer.Length)
+			if (_length >= _buffer.Length)
 			{
 				return false;
 			}
 
-			_Buffer[_Length++] = c;
+			_buffer[_length++] = c;
 			return true;
 		}
 
 		public bool TryAppend(ReadOnlySpan<char> value)
 		{
-			if (value.Length > _Buffer.Length - _Length)
+			if (value.Length > _buffer.Length - _length)
 			{
 				return false;
 			}
 
-			value.CopyTo(_Buffer.Slice(_Length));
-			_Length += value.Length;
+			value.CopyTo(_buffer.Slice(_length));
+			_length += value.Length;
 			return true;
 		}
 

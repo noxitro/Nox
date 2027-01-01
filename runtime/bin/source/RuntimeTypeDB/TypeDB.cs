@@ -175,7 +175,7 @@ namespace ReflectionGenerator.RuntimeTypeDB;
 	[MessagePack.MessagePackObject(true)]
 	public class DeclBase { }
 
-	file class RuntimeInvalidDecl : DeclBase
+	file sealed class RuntimeInvalidDecl : DeclBase
 	{
 		public static readonly RuntimeInvalidDecl Invalid = new ();
 	}

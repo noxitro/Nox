@@ -1,14 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Core.Net;
-using Nox.Extensions;
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
-using System.Text;
 
 namespace Core.RuntimeRemote;
 
@@ -46,7 +40,10 @@ public abstract class Entity
 			object? value = prop.GetValue(this);
 			Nox.Util.Assert(value != null,
 				$"Entity property value must not be null. type={type.FullName}, prop={prop.Name}");
-			if (value == null) continue;
+			if (value == null)
+			{
+				continue;
+			}
 
 			Type propType = prop.PropertyType;
 
@@ -133,7 +130,10 @@ public abstract class Entity
 					ReadOnlySpan<char> runtimeFqn = reader.ReadString();
 					RuntimeObject? runtimeObject = Core.StudioManager.Instance.GetEngineSystem<Runtime>().CreateRuntimeObject(runtimeFqn);
 					Nox.Util.Assert(runtimeObject != null, $"RuntimeObjectの生成に失敗しました。fqn={runtimeFqn}");
-					if (runtimeObject == null) continue;
+					if (runtimeObject == null)
+					{
+						continue;
+					}
 
 					remoteClient.RegisterRemoteObject(runtimeObject, instanceId);
 
@@ -160,7 +160,7 @@ public abstract class Entity
 
 	#region 非公開フィールド
 	/// <summary>型ごとのプロパティリストキャッシュ（リフレクションコスト削減）</summary>
-	private static readonly ConcurrentDictionary<Type, IReadOnlyList<PropertyInfo>> _PropertyInfoCache = new();
+	private static readonly ConcurrentDictionary<Type, IReadOnlyList<PropertyInfo>> _propertyInfoCache = new();
 	#endregion
 
 	#region 非公開メソッド
@@ -250,7 +250,7 @@ public abstract class Entity
 	/// </summary>
 	private static IReadOnlyList<PropertyInfo> GetRemotePropertyInfoList(Type type)
 	{
-		return _PropertyInfoCache.GetOrAdd(type, static t =>
+		return _propertyInfoCache.GetOrAdd(type, static t =>
 		{
 			// private プロパティも含める（LogQuery.Str 等）
 			var propList = t.GetProperties(
@@ -262,9 +262,15 @@ public abstract class Entity
 			var result = new List<PropertyInfo>();
 			foreach (var prop in propList)
 			{
-				if (!prop.CanRead || !prop.CanWrite) continue;
+				if (!prop.CanRead || !prop.CanWrite)
+				{
+					continue;
+				}
 				// Id は Entity 基底が書き込み済みのため除外
-				if (prop.Name == nameof(Id)) continue;
+				if (prop.Name == nameof(Id))
+				{
+					continue;
+				}
 				result.Add(prop);
 			}
 			return result.AsReadOnly();

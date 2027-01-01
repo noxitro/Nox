@@ -1,11 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-
 namespace Core;
 
 	public struct StudioInfo
@@ -21,18 +16,18 @@ public class StudioManager : Core.EngineSystem, Nox.ISingleton<StudioManager>
 		#endregion
 
 		#region 非公開フィールド
-		private static string? _ConfiguredProjectPath;
-		private StudioInfo _StudioInfo;
-		private ProjectSettings _ProjectSettings = new();
-		private Workspace _Workspace;
-  private readonly List<EngineSystem> _EngineSystemList = new();
-  private bool _Terminated;
+		private static string? _configuredProjectPath;
+		private StudioInfo _studioInfo;
+		private ProjectSettings _projectSettings = new();
+		private Workspace _workspace;
+  private readonly List<EngineSystem> _engineSystemList = new();
+  private bool _terminated;
 		#endregion
 
 		#region 公開プロパティ
-		public ref readonly StudioInfo StudioInfo => ref _StudioInfo;
-		public ProjectSettings ProjectSettings => _ProjectSettings;
-		public Workspace Workspace => _Workspace;
+		public ref readonly StudioInfo StudioInfo => ref _studioInfo;
+		public ProjectSettings ProjectSettings => _projectSettings;
+		public Workspace Workspace => _workspace;
   public static StudioManager Instance => Nox.ISingleton<StudioManager>.Instance;
 		#endregion
 
@@ -40,7 +35,7 @@ public class StudioManager : Core.EngineSystem, Nox.ISingleton<StudioManager>
 
 		public static void ConfigureProjectPath(string? projectPath)
 		{
-			_ConfiguredProjectPath = string.IsNullOrWhiteSpace(projectPath) ? null : Path.GetFullPath(projectPath);
+			_configuredProjectPath = string.IsNullOrWhiteSpace(projectPath) ? null : Path.GetFullPath(projectPath);
 		}
 
 		public static void CreateInstance()
@@ -57,27 +52,27 @@ public class StudioManager : Core.EngineSystem, Nox.ISingleton<StudioManager>
 		public StudioManager()
 		{
 			string projectPath = ResolveProjectPath();
-			_ProjectSettings = ProjectSettings.LoadOrCreate(projectPath);
-			_Workspace = new Workspace(projectPath, _ProjectSettings);
+			_projectSettings = ProjectSettings.LoadOrCreate(projectPath);
+			_workspace = new Workspace(projectPath, _projectSettings);
 
-			_StudioInfo = new StudioInfo()
+			_studioInfo = new StudioInfo()
 			{
-				ProjectPath = _Workspace.ProjectPath,
-				RuntimeSolutionDir = _Workspace.RuntimeRootPath,
+				ProjectPath = _workspace.ProjectPath,
+				RuntimeSolutionDir = _workspace.RuntimeRootPath,
 			};
 
-			RegisterEngineSystem(_Workspace.AssetManager);
-			RegisterEngineSystem(_Workspace.SceneHierarchy);
+			RegisterEngineSystem(_workspace.AssetManager);
+			RegisterEngineSystem(_workspace.SceneHierarchy);
 		}
 
 		public void RegisterEngineSystem(EngineSystem engineSystem)
 		{
-			_EngineSystemList.Add(engineSystem);
+			_engineSystemList.Add(engineSystem);
 		}
 
 		public T GetEngineSystem<T>() where T : EngineSystem
 		{
-			foreach (EngineSystem engineSystem in _EngineSystemList)
+			foreach (EngineSystem engineSystem in _engineSystemList)
 			{
 				if (engineSystem is T typedEngineSystem)
 				{
@@ -90,7 +85,7 @@ public class StudioManager : Core.EngineSystem, Nox.ISingleton<StudioManager>
 
 		public IReadOnlyList<EngineSystem> GetEngineSystemList()
 		{
-			return _EngineSystemList;
+			return _engineSystemList;
 		}
 
 		public void InvokeInit()
@@ -105,19 +100,19 @@ public class StudioManager : Core.EngineSystem, Nox.ISingleton<StudioManager>
 
 		public void InvokeTerminate()
 		{
-      if (_Terminated)
+      if (_terminated)
 			{
 				return;
 			}
 
-			_Terminated = true;
+			_terminated = true;
 			Invoke(SystemPhaseType.Terminate);
-			_Workspace.Dispose();
+			_workspace.Dispose();
 		}
 
 		private void Invoke(SystemPhaseType phaseType)
 		{
-        List<PhaseRegister> phaseRegisters = _EngineSystemList
+        List<PhaseRegister> phaseRegisters = _engineSystemList
 				.SelectMany(system => system.GetPhaseRegisterList())
 				.Where(register => register.Phase.PhaseType == phaseType)
 				.ToList();
@@ -171,9 +166,9 @@ public class StudioManager : Core.EngineSystem, Nox.ISingleton<StudioManager>
 
 		private static string ResolveProjectPath()
 		{
-			if (string.IsNullOrWhiteSpace(_ConfiguredProjectPath) == false)
+			if (string.IsNullOrWhiteSpace(_configuredProjectPath) == false)
 			{
-				return _ConfiguredProjectPath;
+				return _configuredProjectPath;
 			}
 
 			string? environmentProjectPath = Environment.GetEnvironmentVariable(ProjectPathEnvironmentVariableName);

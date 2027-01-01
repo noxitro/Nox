@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System.Configuration;
-using System.Data;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,8 +11,8 @@ namespace Studio.Wpf;
 	/// </summary>
 	public partial class App : Application
 	{
-		private List<Core.UI.EntryBase> UIEntryList = new();
-		private ServiceProvider? _ServiceProvider;
+		private List<Core.UI.EntryBase> _uiEntryList = new();
+		private ServiceProvider? _serviceProvider;
 
 		public App()
 		{
@@ -33,7 +31,7 @@ namespace Studio.Wpf;
 				if (uiEntryType != type && uiEntryType.IsAssignableFrom(type))
 				{
 					Core.UI.EntryBase entry = (Core.UI.EntryBase)System.Activator.CreateInstance(type)!;
-					UIEntryList.Add(entry);
+					_uiEntryList.Add(entry);
 				}
 			}
 		}
@@ -90,10 +88,10 @@ namespace Studio.Wpf;
 			// EngineModule の起動 (InvokeStart) が先、登録 (ConfigureServices) が後。
 			ServiceCollection services = new();
 			ConfigureServices(services);
-			_ServiceProvider = services.BuildServiceProvider();
-			NoxUI.ServiceLocator.Current = _ServiceProvider;
+			_serviceProvider = services.BuildServiceProvider();
+			NoxUI.ServiceLocator.Current = _serviceProvider;
 
-			MainWindow shell = _ServiceProvider.GetRequiredService<MainWindow>();
+			MainWindow shell = _serviceProvider.GetRequiredService<MainWindow>();
 			MainWindow = shell;
 			shell.Show();
 		}
@@ -102,7 +100,7 @@ namespace Studio.Wpf;
 		{
 			Core.EngineModule.DeleteInstance();
 			NoxUI.ServiceLocator.Current = null;
-			_ServiceProvider?.Dispose();
+			_serviceProvider?.Dispose();
 			base.OnExit(e);
 		}
 
@@ -114,7 +112,7 @@ namespace Studio.Wpf;
 			services.AddTransient<Studio.Wpf.ViewModels.MainWindowViewModel>();
 			services.AddTransient<MainWindow>();
 
-			foreach(var entry in UIEntryList)
+			foreach(var entry in _uiEntryList)
 			{
 				entry.RegisterTypes(services);
 			}

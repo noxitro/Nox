@@ -8,8 +8,8 @@ namespace Nox.CustomTask;
 [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)]
 public class Data
 {
-	const int StringSize = 256;
-	const int IncludeDirectoriesStringSize = 8192;
+	private const int StringSize = 256;
+	private const int IncludeDirectoriesStringSize = 8192;
 
 	/// <summary>
 	/// c++バージョン

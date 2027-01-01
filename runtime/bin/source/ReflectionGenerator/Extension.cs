@@ -1,12 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace ReflectionGenerator;
 
 public static class Extension
@@ -32,12 +26,7 @@ public static class HashSetExtension
     #region 公開メソッド
     public static bool TryAdd<T>(this HashSet<T> hashSet, T val)
     {
-        if (!hashSet.Contains(val))
-        {
-            hashSet.Add(val);
-            return true;
-        }
-        return false;
+        return hashSet.Add(val);
     }
 
     #endregion

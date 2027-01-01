@@ -1,12 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Render;
 
-	internal class RenderManager
+	internal sealed class RenderManager
 	{
 	}

@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core.UI.Views;
 
 	/// <summary>
@@ -12,14 +10,14 @@ namespace Core.UI.Views;
 	public class SceneViewPanel : System.Windows.Forms.Panel
 	{
 		#region 非公開フィールド
-		private IntPtr _AttachHandle = IntPtr.Zero;
-		private IntPtr _OriginalParent = IntPtr.Zero;
-		private int? _OriginalStyle = null;
+		private IntPtr _attachHandle = IntPtr.Zero;
+		private IntPtr _originalParent = IntPtr.Zero;
+		private int? _originalStyle = null;
 		#endregion
 
 		#region 公開プロパティ
-		public IntPtr AttachHandle => _AttachHandle;
-		public bool IsAttached => _AttachHandle != IntPtr.Zero;
+		public IntPtr AttachHandle => _attachHandle;
+		public bool IsAttached => _attachHandle != IntPtr.Zero;
 		public string LastAttachError { get; private set; } = string.Empty;
 		#endregion
 
@@ -42,7 +40,7 @@ namespace Core.UI.Views;
 				return;
 			}
 
-			if (_AttachHandle == windowHandle)
+			if (_attachHandle == windowHandle)
 			{
 				ResizeChild();
 				return;
@@ -50,33 +48,33 @@ namespace Core.UI.Views;
 
 			Detach();
 
-			_AttachHandle = windowHandle;
-			_OriginalParent = Nox.Win32API.GetParent(_AttachHandle);
-			_OriginalStyle = Nox.Win32API.GetWindowLong(_AttachHandle, Nox.Win32API.GWL_STYLE);
+			_attachHandle = windowHandle;
+			_originalParent = Nox.Win32API.GetParent(_attachHandle);
+			_originalStyle = Nox.Win32API.GetWindowLong(_attachHandle, Nox.Win32API.GWL_STYLE);
 
-			Nox.Win32API.WindowStyle style = (Nox.Win32API.WindowStyle)_OriginalStyle.Value;
+			Nox.Win32API.WindowStyle style = (Nox.Win32API.WindowStyle)_originalStyle.Value;
 
 			style &= ~(Nox.Win32API.WindowStyle.CAPTION | Nox.Win32API.WindowStyle.THICKFRAME | Nox.Win32API.WindowStyle.MINIMIZE | Nox.Win32API.WindowStyle.MAXIMIZE | Nox.Win32API.WindowStyle.SYSMENU | Nox.Win32API.WindowStyle.BORDER | Nox.Win32API.WindowStyle.POPUP);
 			style |= Nox.Win32API.WindowStyle.CHILD | Nox.Win32API.WindowStyle.VISIBLE;
-			Nox.Win32API.SetWindowLong(_AttachHandle, Nox.Win32API.GWL_STYLE, (int)style);
+			Nox.Win32API.SetWindowLong(_attachHandle, Nox.Win32API.GWL_STYLE, (int)style);
 
 			System.Runtime.InteropServices.Marshal.SetLastPInvokeError(0);
-			IntPtr previousParent = Nox.Win32API.SetParent(_AttachHandle, Handle);
+			IntPtr previousParent = Nox.Win32API.SetParent(_attachHandle, Handle);
 			int setParentError = System.Runtime.InteropServices.Marshal.GetLastPInvokeError();
 			if (previousParent == IntPtr.Zero && setParentError != 0)
 			{
 				LastAttachError = $"SetParent failed. Error={setParentError}";
-				Nox.LogTrace.ErrorLine<Core.LogId.Runtime>("Runtime window SetParent failed. hWnd={0}, error={1}", _AttachHandle, setParentError);
-				Nox.Win32API.SetWindowLong(_AttachHandle, Nox.Win32API.GWL_STYLE, _OriginalStyle.Value);
-				Nox.Win32API.SetWindowPos(_AttachHandle, IntPtr.Zero, 0, 0, 0, 0, Nox.Win32API.SWP_NOMOVE | Nox.Win32API.SWP_NOSIZE | Nox.Win32API.SWP_NOZORDER | Nox.Win32API.SWP_FRAMECHANGED);
-				_AttachHandle = IntPtr.Zero;
-				_OriginalParent = IntPtr.Zero;
-				_OriginalStyle = null;
+				Nox.LogTrace.ErrorLine<Core.LogId.Runtime>("Runtime window SetParent failed. hWnd={0}, error={1}", _attachHandle, setParentError);
+				Nox.Win32API.SetWindowLong(_attachHandle, Nox.Win32API.GWL_STYLE, _originalStyle.Value);
+				Nox.Win32API.SetWindowPos(_attachHandle, IntPtr.Zero, 0, 0, 0, 0, Nox.Win32API.SWP_NOMOVE | Nox.Win32API.SWP_NOSIZE | Nox.Win32API.SWP_NOZORDER | Nox.Win32API.SWP_FRAMECHANGED);
+				_attachHandle = IntPtr.Zero;
+				_originalParent = IntPtr.Zero;
+				_originalStyle = null;
 				return;
 			}
 
-			Nox.Win32API.ShowWindow(_AttachHandle, (int)Nox.Win32API.ShowWindowCommand.SHOW);
-			Nox.Win32API.SetWindowPos(_AttachHandle, IntPtr.Zero, 0, 0, Width, Height, Nox.Win32API.SWP_NOZORDER | Nox.Win32API.SWP_FRAMECHANGED);
+			Nox.Win32API.ShowWindow(_attachHandle, (int)Nox.Win32API.ShowWindowCommand.SHOW);
+			Nox.Win32API.SetWindowPos(_attachHandle, IntPtr.Zero, 0, 0, Width, Height, Nox.Win32API.SWP_NOZORDER | Nox.Win32API.SWP_FRAMECHANGED);
 			LastAttachError = string.Empty;
 
 			ResizeChild();
@@ -84,17 +82,20 @@ namespace Core.UI.Views;
 
 		public void Detach()
 		{
-			if (_AttachHandle == IntPtr.Zero) return;
-			Nox.Win32API.ShowWindow(_AttachHandle, (int)Nox.Win32API.ShowWindowCommand.HIDE);
-			if (_OriginalStyle.HasValue)
+			if (_attachHandle == IntPtr.Zero)
 			{
-				Nox.Win32API.SetWindowLong(_AttachHandle, Nox.Win32API.GWL_STYLE, _OriginalStyle.Value);
+				return;
 			}
-			Nox.Win32API.SetParent(_AttachHandle, _OriginalParent);
-			Nox.Win32API.SetWindowPos(_AttachHandle, IntPtr.Zero, 0, 0, 0, 0, Nox.Win32API.SWP_NOMOVE | Nox.Win32API.SWP_NOSIZE | Nox.Win32API.SWP_NOZORDER | Nox.Win32API.SWP_FRAMECHANGED);
-			_AttachHandle = IntPtr.Zero;
-			_OriginalParent = IntPtr.Zero;
-			_OriginalStyle = null;
+			Nox.Win32API.ShowWindow(_attachHandle, (int)Nox.Win32API.ShowWindowCommand.HIDE);
+			if (_originalStyle.HasValue)
+			{
+				Nox.Win32API.SetWindowLong(_attachHandle, Nox.Win32API.GWL_STYLE, _originalStyle.Value);
+			}
+			Nox.Win32API.SetParent(_attachHandle, _originalParent);
+			Nox.Win32API.SetWindowPos(_attachHandle, IntPtr.Zero, 0, 0, 0, 0, Nox.Win32API.SWP_NOMOVE | Nox.Win32API.SWP_NOSIZE | Nox.Win32API.SWP_NOZORDER | Nox.Win32API.SWP_FRAMECHANGED);
+			_attachHandle = IntPtr.Zero;
+			_originalParent = IntPtr.Zero;
+			_originalStyle = null;
 		}
 		#endregion
 
@@ -107,7 +108,10 @@ namespace Core.UI.Views;
 
 		protected override void Dispose(bool disposing)
 		{
-			if (disposing) Detach();
+			if (disposing)
+			{
+				Detach();
+			}
 			base.Dispose(disposing);
 		}
 
@@ -119,8 +123,11 @@ namespace Core.UI.Views;
 
 		private void ResizeChild()
 		{
-			if (_AttachHandle == IntPtr.Zero) return;
-			Nox.Win32API.MoveWindow(_AttachHandle, 0, 0, Width, Height, true);
+			if (_attachHandle == IntPtr.Zero)
+			{
+				return;
+			}
+			Nox.Win32API.MoveWindow(_attachHandle, 0, 0, Width, Height, true);
 		}
 		#endregion
 	}

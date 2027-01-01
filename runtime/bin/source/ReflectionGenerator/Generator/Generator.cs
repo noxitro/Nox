@@ -1,14 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using ClangSharp;
 using static ReflectionGenerator.Parser2.ParseExtensions;
 using static ReflectionGenerator.Parser.ClangSharpExtension;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text;
 
 namespace ReflectionGenerator.Generator;
 
@@ -58,18 +52,18 @@ public class Generator
 		#endregion
 
 		#region 定数
-		const string ClassInfoStr = "ClassDecl";
-    const string GlobalDeclStr = "GlobalDecl";
-    const int NUM_DIGIT_INDEX = 2;
+		private const string ClassInfoStr = "ClassDecl";
+    private const string GlobalDeclStr = "GlobalDecl";
+    private const int NUM_DIGIT_INDEX = 2;
     private const string NOX_REFLECTION_GEN_NAMESPACE_STR = "nox::reflection::gen";
 		#endregion
 
 		#region 非公開フィールド
-		private string _BaseDirectory = string.Empty;
+		private string _baseDirectory = string.Empty;
 
-    private string _AdditionalModuleIncludeStr = string.Empty;
+    private string _additionalModuleIncludeStr = string.Empty;
 
-    private bool _HasError = false;
+    private bool _hasError = false;
     #endregion
 
     #region 公開プロパティ
@@ -138,12 +132,12 @@ public class Generator
 			string baseGenHeaderFilePath = $"{OutputDirectory}/gen.h";
 
         //  出力先ディレクトリを決定
-        _BaseDirectory = Path.GetFullPath($"{OutputDirectory}/{Platform}/{Configuration}/");
+        _baseDirectory = Path.GetFullPath($"{OutputDirectory}/{Platform}/{Configuration}/");
 
-        if (Directory.Exists(_BaseDirectory) == false)
+        if (Directory.Exists(_baseDirectory) == false)
         {
             //  ディレクトリが存在しない場合作成
-            Directory.CreateDirectory(_BaseDirectory);
+            Directory.CreateDirectory(_baseDirectory);
         }
 
 
@@ -155,13 +149,13 @@ public class Generator
                 continue;
             }
 
-            if (_AdditionalModuleIncludeStr == string.Empty)
+            if (_additionalModuleIncludeStr == string.Empty)
             {
-					_AdditionalModuleIncludeStr = $"#include\t\"../../../../{moduleInfo.RelativePath}\"";
+					_additionalModuleIncludeStr = $"#include\t\"../../../../{moduleInfo.RelativePath}\"";
 				}
 				else
             {
-					_AdditionalModuleIncludeStr += $"\r\n#include\t\"../../../../{moduleInfo.RelativePath}\"";
+					_additionalModuleIncludeStr += $"\r\n#include\t\"../../../../{moduleInfo.RelativePath}\"";
 				}
 			}
 
@@ -169,7 +163,7 @@ public class Generator
 			//  ~/gen/BuildSpec/Platform/gen_BuildSpec_Platform_ModuleName.h
 			{
 
-            string genHeaderFilePath = System.IO.Path.GetFullPath($"{_BaseDirectory}/gen_{Platform}_{Configuration}.g.h");
+            string genHeaderFilePath = System.IO.Path.GetFullPath($"{_baseDirectory}/gen_{Platform}_{Configuration}.g.h");
 
             using (CodeWriter codeWriter = new CodeWriter(genHeaderFilePath))
             {
@@ -209,7 +203,7 @@ public class Generator
 
         //  統括ソースファイルを生成
         {
-            string unitySourceFilePath = System.IO.Path.GetFullPath($"{_BaseDirectory}/gen_{Platform}_{Configuration}.g.cpp");
+            string unitySourceFilePath = System.IO.Path.GetFullPath($"{_baseDirectory}/gen_{Platform}_{Configuration}.g.cpp");
             using (CodeWriter codeWriter = new CodeWriter(unitySourceFilePath))
             {
                 codeWriter.WriteLineSource();
@@ -306,12 +300,12 @@ public class Generator
         //            );
         //#endif
 
-        return _HasError == false;
+        return _hasError == false;
     }
     #endregion
 
     #region 非公開メソッド
-    private static int calcIndex(int index, int length, int numOfDivision)
+    private static int CalcIndex(int index, int length, int numOfDivision)
     {
         if (numOfDivision <= 0)
         {
@@ -342,12 +336,12 @@ public class Generator
 		//		{
 
 		//			{
-		//				string path = System.IO.Path.GetFullPath($"{_BaseDirectory}/{artifactName}/{artifactName}_{ClassInfoStr}_{i}.cpp");
+		//				string path = System.IO.Path.GetFullPath($"{_baseDirectory}/{artifactName}/{artifactName}_{ClassInfoStr}_{i}.cpp");
 		//				codeWriterWithClassList[i] = new CodeWriter(path);
 		//			}
 
 		//			{
-		//				string path = System.IO.Path.GetFullPath($"{_BaseDirectory}/{artifactName}/{artifactName}_GlobalDecl_{i}.cpp");
+		//				string path = System.IO.Path.GetFullPath($"{_baseDirectory}/{artifactName}/{artifactName}_GlobalDecl_{i}.cpp");
 		//				codeWriterWithGlobalList[i] = new CodeWriter(path);
 		//			}
 
@@ -469,12 +463,12 @@ public class Generator
 				{
 
 					{
-						string path = System.IO.Path.GetFullPath($"{_BaseDirectory}/class_decl_{i}.g.cpp");
+						string path = System.IO.Path.GetFullPath($"{_baseDirectory}/class_decl_{i}.g.cpp");
 						codeWriterWithClassList[i] = new CodeWriter(path);
 					}
 
 					{
-						string path = System.IO.Path.GetFullPath($"{_BaseDirectory}/global_decl_{i}.g.cpp");
+						string path = System.IO.Path.GetFullPath($"{_baseDirectory}/global_decl_{i}.g.cpp");
 						codeWriterWithGlobalList[i] = new CodeWriter(path);
 					}
 
@@ -503,7 +497,7 @@ public class Generator
 						codeWriter.WriteNewLine();
 						codeWriter.WriteIncludePch();
 						codeWriter.WriteLineInclude(baseHeaderFilePath);
-                    codeWriter.WriteLine(_AdditionalModuleIncludeStr);
+                    codeWriter.WriteLine(_additionalModuleIncludeStr);
 
 						codeWriter.WriteNewLine();
 
@@ -734,7 +728,7 @@ public class Generator
                     }
 
                     //  書き込むコードのインデックスを取得
-                    int codeWriterWithGlobalIndex = calcIndex(globalDeclarationIndex, globalDeclarationLength, codeWriterWithGlobalList.Length);
+                    int codeWriterWithGlobalIndex = CalcIndex(globalDeclarationIndex, globalDeclarationLength, codeWriterWithGlobalList.Length);
                     CodeWriter codeWriterWithGlobal = codeWriterWithGlobalList[codeWriterWithGlobalIndex];
 
                     //  CodeWriterへ登録
@@ -748,7 +742,7 @@ public class Generator
                 {
                     //  クラス宣言
                     int classDeclarationIndex = index - globalDeclarationLength;
-                    int codeWriterWithClassIndex = calcIndex(classDeclarationIndex, classInfoList.Count, codeWriterWithClassList.Length);
+                    int codeWriterWithClassIndex = CalcIndex(classDeclarationIndex, classInfoList.Count, codeWriterWithClassList.Length);
                     Parser2.RecordDecl classInfo = classInfoList[classDeclarationIndex];
 
                     if (classInfo.Namespace.StartsWith("nox") == false)

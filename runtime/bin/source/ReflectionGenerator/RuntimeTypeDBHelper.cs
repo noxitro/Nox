@@ -1,12 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace ReflectionGenerator;
 
 	internal static class RuntimeTypeDBHelper
@@ -73,7 +67,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.EnumDecl[] CreateEnumDeclList(IReadOnlyList<Parser2.EnumDecl> sourceList)
+		private static RuntimeTypeDB.EnumDecl[] CreateEnumDeclList(List<Parser2.EnumDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)
@@ -117,7 +111,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.RecordDecl[] CreateRecordDeclList(IReadOnlyList<Parser2.RecordDecl> sourceList)
+		private static RuntimeTypeDB.RecordDecl[] CreateRecordDeclList(List<Parser2.RecordDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)
@@ -156,7 +150,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.FunctionDecl[] CreateFunctionDeclList(IReadOnlyList<Parser2.FunctionDecl> sourceList)
+		private static RuntimeTypeDB.FunctionDecl[] CreateFunctionDeclList(List<Parser2.FunctionDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)
@@ -199,10 +193,13 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.VariableDecl[] CreateVariableDeclList(IReadOnlyList<Parser2.VariableDecl> sourceList)
+		private static RuntimeTypeDB.VariableDecl[] CreateVariableDeclList(List<Parser2.VariableDecl> sourceList)
 		{
 			int count = sourceList.Count;
-			if (count == 0) return [];
+			if (count == 0)
+			{
+				return [];
+			}
 
 			var declList = new RuntimeTypeDB.VariableDecl[count];
 			for (int i = 0; i < count; i++)

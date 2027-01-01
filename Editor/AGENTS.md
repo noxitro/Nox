@@ -2,6 +2,8 @@
 
 `Editor/` だけに当てはまる規則。全体の規則 (最優先ルール、ブランチ、検証、ファイル形式など) はリポジトリ直下の [AGENTS.md](../AGENTS.md) にあり、まだ読んでいなければ先に読む。パスはリポジトリのルートから書く。
 
+C# の書き方、プロジェクトの分け方、失敗の伝え方は [docs/csharp-coding-rules.md](../docs/csharp-coding-rules.md) にある。コードを書く前に読む。
+
 ## ビルド
 
 ### Editor (WPF)

@@ -1,23 +1,20 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Core;
 
 	public abstract class EngineModule
 	{
-  private static EngineModule? _Instance;
-		private readonly List<EngineSystem> _EngineSystemList = new();
-		private bool _Finalized;
+  private static EngineModule? _instance;
+		private readonly List<EngineSystem> _engineSystemList = new();
+		private bool _finalized;
 
    public virtual EngineSystem[] CreateEngineSystems()
 		{
 			return Array.Empty<EngineSystem>();
 		}
 
-		public static EngineModule Instance => _Instance ?? throw new InvalidOperationException("EngineModule is not initialized.");
+		public static EngineModule Instance => _instance ?? throw new InvalidOperationException("EngineModule is not initialized.");
 
 		public static void CreateInstance()
 		{
@@ -26,25 +23,25 @@ namespace Core;
 
 		public static void DeleteInstance()
 		{
-			if (_Instance == null)
+			if (_instance == null)
 			{
 				return;
 			}
 
-     _Instance.InvokeFinalize();
-			_Instance = null;
+     _instance.InvokeFinalize();
+			_instance = null;
 		}
 
 		private static EngineModule InstanceOrCreate
 		{
 			get
 			{
-				if (_Instance == null)
+				if (_instance == null)
 				{
-					_Instance = new CoreModule();
+					_instance = new CoreModule();
 				}
 
-				return _Instance;
+				return _instance;
 			}
 		}
 
@@ -55,11 +52,11 @@ namespace Core;
 		public void InvokeStart()
 		{
 			StudioManager.CreateInstance();
-      _Finalized = false;
-			_EngineSystemList.Clear();
-			_EngineSystemList.AddRange(CreateEngineSystems());
+      _finalized = false;
+			_engineSystemList.Clear();
+			_engineSystemList.AddRange(CreateEngineSystems());
 
-			foreach (EngineSystem engineSystem in _EngineSystemList)
+			foreach (EngineSystem engineSystem in _engineSystemList)
 			{
 				StudioManager.Instance.RegisterEngineSystem(engineSystem);
 			}
@@ -70,18 +67,18 @@ namespace Core;
 
 		public void InvokeFinalize()
 		{
-      if (_Finalized)
+      if (_finalized)
 			{
 				return;
 			}
 
-       _Finalized = true;
+       _finalized = true;
 			StudioManager.DeleteInstance();
 		}
 	}
 
 
-	file class CoreModule : EngineModule
+	file sealed class CoreModule : EngineModule
 	{
  public CoreModule()
 		{

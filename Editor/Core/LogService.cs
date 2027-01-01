@@ -1,9 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Collections.Concurrent;
-using System.Threading;
 
 namespace Core;
 
@@ -28,25 +26,25 @@ public sealed class LogService : System.IDisposable
     }
 
     #region フィールド
-    private readonly LogHubTraceListener _LogHubTraceListener;
-    private readonly ConcurrentQueue<Data> _DataQueue = new();
-    private int _QueuedCount;
-    private int _Initialized;
+    private readonly LogHubTraceListener _logHubTraceListener;
+    private readonly ConcurrentQueue<Data> _dataQueue = new();
+    private int _queuedCount;
+    private int _initialized;
     #endregion
 
     public LogService()
     {
-        _LogHubTraceListener = new LogHubTraceListener(this);
+        _logHubTraceListener = new LogHubTraceListener(this);
     }
 
     public void Initialize()
     {
-        if (Interlocked.Exchange(ref _Initialized, 1) == 1)
+        if (Interlocked.Exchange(ref _initialized, 1) == 1)
         {
             return;
         }
 
-        System.Diagnostics.Trace.Listeners.Add(_LogHubTraceListener);
+        System.Diagnostics.Trace.Listeners.Add(_logHubTraceListener);
     }
 
     public void Append(string logLevel, string source, string message, string channel)
@@ -57,15 +55,15 @@ public sealed class LogService : System.IDisposable
         }
 
         Data data = new(System.DateTime.Now, logLevel, source, channel, message);
-        _DataQueue.Enqueue(data);
-        Interlocked.Increment(ref _QueuedCount);
+        _dataQueue.Enqueue(data);
+        Interlocked.Increment(ref _queuedCount);
     }
 
     public bool TryDequeue(out Data data)
     {
-        if (_DataQueue.TryDequeue(out data))
+        if (_dataQueue.TryDequeue(out data))
         {
-            Interlocked.Decrement(ref _QueuedCount);
+            Interlocked.Decrement(ref _queuedCount);
             return true;
         }
 
@@ -74,30 +72,30 @@ public sealed class LogService : System.IDisposable
 
     public void ClearPending()
     {
-        while (_DataQueue.TryDequeue(out _))
+        while (_dataQueue.TryDequeue(out _))
         {
-            Interlocked.Decrement(ref _QueuedCount);
+            Interlocked.Decrement(ref _queuedCount);
         }
     }
 
-    public bool HasPendingData => Volatile.Read(ref _QueuedCount) > 0;
+    public bool HasPendingData => Volatile.Read(ref _queuedCount) > 0;
 
     void System.IDisposable.Dispose()
     {
-        if (Interlocked.Exchange(ref _Initialized, 0) == 1)
+        if (Interlocked.Exchange(ref _initialized, 0) == 1)
         {
-            System.Diagnostics.Trace.Listeners.Remove(_LogHubTraceListener);
+            System.Diagnostics.Trace.Listeners.Remove(_logHubTraceListener);
         }
     }
 }
 
 internal sealed class LogHubTraceListener : System.Diagnostics.TraceListener
 {
-    private readonly LogService _LogService;
+    private readonly LogService _logService;
 
     public LogHubTraceListener(LogService logService)
     {
-        _LogService = logService;
+        _logService = logService;
     }
 
     public override void Write(string? message)
@@ -118,7 +116,7 @@ internal sealed class LogHubTraceListener : System.Diagnostics.TraceListener
         }
 
         ParseTraceMessage(message, out string logLevel, out string source, out string body);
-        _LogService.Append(logLevel, "Editor", body, NormalizeEditorChannel(source));
+        _logService.Append(logLevel, "Editor", body, NormalizeEditorChannel(source));
     }
 
     private static string NormalizeEditorChannel(string channel)

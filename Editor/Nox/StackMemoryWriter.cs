@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Buffers.Binary;
 
 namespace Nox;
@@ -10,45 +9,47 @@ namespace Nox;
 	public ref struct StackMemoryWriter
 	{
 		#region 非公開フィールド
-		private Span<byte> _Buffer;
-		private int _Position;
+		private Span<byte> _buffer;
+		private int _position;
 		#endregion
 
 		#region 公開プロパティ
-		public readonly int Position => _Position;
-		public readonly int Length => _Buffer.Length;
-		public readonly bool IsEnd => _Position >= _Buffer.Length;
+		public readonly int Position => _position;
+		public readonly int Length => _buffer.Length;
+		public readonly bool IsEnd => _position >= _buffer.Length;
 
 		/// <summary>書き込み済み領域</summary>
-		public readonly ReadOnlySpan<byte> WrittenSpan => _Buffer.Slice(0, _Position);
+		public readonly ReadOnlySpan<byte> WrittenSpan => _buffer.Slice(0, _position);
 		#endregion
 
 		#region 公開メソッド
 		public StackMemoryWriter(Span<byte> buffer)
 		{
-			_Buffer = buffer;
-			_Position = 0;
+			_buffer = buffer;
+			_position = 0;
 		}
 
 		public void WriteBytes(scoped ReadOnlySpan<byte> data)
 		{
-			if (data.Length > _Buffer.Length - _Position)
+			if (data.Length > _buffer.Length - _position)
 			{
 				throw new InvalidOperationException(
-					$"Buffer overflow. Position={_Position}, WriteSize={data.Length}, Capacity={_Buffer.Length}");
+					$"Buffer overflow. Position={_position}, WriteSize={data.Length}, Capacity={_buffer.Length}");
 			}
-			data.CopyTo(_Buffer.Slice(_Position));
-			_Position += data.Length;
+			data.CopyTo(_buffer.Slice(_position));
+			_position += data.Length;
 		}
 
 		public void Write(bool value) => Write((byte)(value ? 1 : 0));
 
 		public void Write(byte value)
 		{
-			if (_Position >= _Buffer.Length)
+			if (_position >= _buffer.Length)
+			{
 				throw new InvalidOperationException(
-					$"Buffer overflow. Position={_Position}, Capacity={_Buffer.Length}");
-			_Buffer[_Position++] = value;
+					$"Buffer overflow. Position={_position}, Capacity={_buffer.Length}");
+			}
+			_buffer[_position++] = value;
 		}
 
 		public void Write(sbyte value) => Write((byte)value);
@@ -133,7 +134,10 @@ namespace Nox;
 			{
 				byte b = (byte)(value & 0x7F);
 				value >>= 7;
-				if (value != 0) b |= 0x80;
+				if (value != 0)
+				{
+					b |= 0x80;
+				}
 				Write(b);
 			} while (value != 0);
 		}

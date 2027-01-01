@@ -1,12 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Runtime.Serialization;
 using System.Text.Json;
 
 namespace Core;
@@ -80,15 +75,15 @@ namespace Core;
 		#endregion
 
 		#region 非公開フィールド
-		private readonly Dictionary<System.Type, ProjectSettingRuntime> _RuntimeSettings = new();
-		private readonly Dictionary<System.Type, ProjectSettingEditor> _EditorSettings = new();
+		private readonly Dictionary<System.Type, ProjectSettingRuntime> _runtimeSettings = new();
+		private readonly Dictionary<System.Type, ProjectSettingEditor> _editorSettings = new();
 		#endregion
 
 		#region 公開プロパティ
 		public string AssetFolderName { get; set; } = Workspace.DefaultAssetFolderName;
 		public string RuntimeRootRelativePath { get; set; } = "runtime";
-		public IReadOnlyCollection<ProjectSettingRuntime> RuntimeSettings => _RuntimeSettings.Values;
-		public IReadOnlyCollection<ProjectSettingEditor> EditorSettings => _EditorSettings.Values;
+		public IReadOnlyCollection<ProjectSettingRuntime> RuntimeSettings => _runtimeSettings.Values;
+		public IReadOnlyCollection<ProjectSettingEditor> EditorSettings => _editorSettings.Values;
 		#endregion
 
 		#region 公開メソッド
@@ -124,7 +119,7 @@ namespace Core;
 
 		public T GetRuntimeSetting<T>() where T : ProjectSettingRuntime
 		{
-			if (_RuntimeSettings.TryGetValue(typeof(T), out var setting) == false)
+			if (_runtimeSettings.TryGetValue(typeof(T), out var setting) == false)
 			{
 				throw new InvalidOperationException($"Runtime setting of type {typeof(T).FullName} not found.");
         }
@@ -133,7 +128,7 @@ namespace Core;
 
 		public T GetEditorSetting<T>() where T : ProjectSettingEditor
 		{
-			if (_EditorSettings.TryGetValue(typeof(T), out var setting) == false)
+			if (_editorSettings.TryGetValue(typeof(T), out var setting) == false)
 			{
 				throw new InvalidOperationException($"Editor setting of type {typeof(T).FullName} not found.");
 			}
@@ -170,17 +165,17 @@ namespace Core;
 
 		private void InitializeSettings()
 		{
-			_RuntimeSettings.Clear();
-			_EditorSettings.Clear();
+			_runtimeSettings.Clear();
+			_editorSettings.Clear();
 
 			foreach (Type type in EnumerateSettingTypes<ProjectSettingRuntime>())
 			{
-				_RuntimeSettings.Add(type, (ProjectSettingRuntime)Activator.CreateInstance(type, nonPublic: true)!);
+				_runtimeSettings.Add(type, (ProjectSettingRuntime)Activator.CreateInstance(type, nonPublic: true)!);
 			}
 
 			foreach (Type type in EnumerateSettingTypes<ProjectSettingEditor>())
 			{
-				_EditorSettings.Add(type, (ProjectSettingEditor)Activator.CreateInstance(type, nonPublic: true)!);
+				_editorSettings.Add(type, (ProjectSettingEditor)Activator.CreateInstance(type, nonPublic: true)!);
 			}
 		}
 
@@ -201,8 +196,8 @@ namespace Core;
 				RuntimeRootRelativePath = runtimeRootElement.GetString() ?? RuntimeRootRelativePath;
 			}
 
-			LoadSettingValues(root, nameof(RuntimeSettings), _RuntimeSettings);
-			LoadSettingValues(root, nameof(EditorSettings), _EditorSettings);
+			LoadSettingValues(root, nameof(RuntimeSettings), _runtimeSettings);
+			LoadSettingValues(root, nameof(EditorSettings), _editorSettings);
 		}
 
 		private void WriteJson(Utf8JsonWriter writer)
@@ -210,8 +205,8 @@ namespace Core;
 			writer.WriteStartObject();
 			writer.WriteString(nameof(AssetFolderName), AssetFolderName);
 			writer.WriteString(nameof(RuntimeRootRelativePath), RuntimeRootRelativePath);
-			WriteSettingValues(writer, nameof(RuntimeSettings), _RuntimeSettings);
-			WriteSettingValues(writer, nameof(EditorSettings), _EditorSettings);
+			WriteSettingValues(writer, nameof(RuntimeSettings), _runtimeSettings);
+			WriteSettingValues(writer, nameof(EditorSettings), _editorSettings);
 			writer.WriteEndObject();
 		}
 
@@ -253,7 +248,7 @@ namespace Core;
 			writer.WriteEndObject();
 		}
 
-		private static IEnumerable<Type> EnumerateSettingTypes<TSetting>() where TSetting : ProjectSettingBase
+		private static List<Type> EnumerateSettingTypes<TSetting>() where TSetting : ProjectSettingBase
 		{
 			Type baseType = typeof(TSetting);
 			List<Type> settingTypes = new();

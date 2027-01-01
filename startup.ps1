@@ -70,7 +70,7 @@ function Copy-ChangedFiles
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue))
 {
-	throw 'dotnet が見つかりません。.NET 10 SDK を入れてください。'
+	throw 'dotnet が見つかりません。.NET 11 SDK を入れてください。'
 }
 
 # 1. CustomTask
@@ -88,7 +88,7 @@ Write-Host "      $copied 個のファイルを配置しました"
 Write-Host '[2/3] ReflectionGenerator をビルドします'
 $generatorDir = Join-Path $sourceDir 'ReflectionGenerator'
 Invoke-DotnetBuild (Join-Path $generatorDir 'ReflectionGenerator.csproj')
-$generatorOut = Join-Path $generatorDir 'bin\Debug\net10.0'
+$generatorOut = Join-Path $generatorDir 'bin\Debug\net11.0'
 $copied = Copy-ChangedFiles -BaseDir $generatorOut -Files (Get-ChildItem -LiteralPath $generatorOut -Recurse -File) -To $binDir
 Write-Host "      $copied 個のファイルを配置しました"
 
@@ -96,7 +96,7 @@ Write-Host "      $copied 個のファイルを配置しました"
 Write-Host '[3/3] MakeAllIncludeHeader をビルドします'
 $allIncludeDir = Join-Path $sourceDir 'MakeAllIncludeHeader'
 Invoke-DotnetBuild (Join-Path $allIncludeDir 'MakeAllIncludeHeader.csproj')
-$allIncludeOut = Join-Path $allIncludeDir 'bin\Debug\net10.0'
+$allIncludeOut = Join-Path $allIncludeDir 'bin\Debug\net11.0'
 $copied = Copy-ChangedFiles -BaseDir $allIncludeOut -Files (Get-ChildItem -LiteralPath $allIncludeOut -Recurse -File) -To $binDir
 Write-Host "      $copied 個のファイルを配置しました"
 

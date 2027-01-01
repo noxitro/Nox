@@ -1,34 +1,30 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox.Extensions;
 
 	public static class LockExtensions
 	{
 		public readonly ref struct ReadLockScope : IDisposable
 		{
-			private readonly System.Threading.ReaderWriterLockSlim _Lock;
+			private readonly System.Threading.ReaderWriterLockSlim _lock;
 			public ReadLockScope(System.Threading.ReaderWriterLockSlim lock_)
 			{
-				_Lock = lock_;
-				_Lock.EnterReadLock();
+				_lock = lock_;
+				_lock.EnterReadLock();
 			}
-			readonly void IDisposable.Dispose() => _Lock.ExitReadLock();
+			readonly void IDisposable.Dispose() => _lock.ExitReadLock();
 		}
 
 		public readonly ref struct WriteLockScope : IDisposable
 		{
-			private readonly System.Threading.ReaderWriterLockSlim _Lock;
+			private readonly System.Threading.ReaderWriterLockSlim _lock;
 			public WriteLockScope(System.Threading.ReaderWriterLockSlim lock_)
 			{
-				_Lock = lock_;
-				_Lock.EnterWriteLock();
+				_lock = lock_;
+				_lock.EnterWriteLock();
 			}
-			readonly void IDisposable.Dispose() => _Lock.ExitWriteLock();
+			readonly void IDisposable.Dispose() => _lock.ExitWriteLock();
 		}
 
 		public static ReadLockScope ReadLock(this System.Threading.ReaderWriterLockSlim self)

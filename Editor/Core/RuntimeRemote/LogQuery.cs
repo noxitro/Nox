@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Core.RuntimeRemote;
 
 [Core.RuntimeRemote.Attributes.CoreRuntimeRemoteCode("log", comment: "ログ送信", enabledRecv:false)]

@@ -1,15 +1,10 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Core.RuntimeAttributes;
-using Nox.Extensions;
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Windows.Threading;
 
 namespace Core.UI.ViewModels;
@@ -39,14 +34,14 @@ namespace Core.UI.ViewModels;
 	public sealed class InspectorViewModel : NoxUI.ViewModelBase, IDisposable
 	{
 		#region 非公開フィールド
-		private readonly Core.SelectionService _Selection;
-		private readonly Core.SceneHierarchyManager _SceneHierarchy;
-		private readonly InspectorSyncSettings _SyncSettings;
-		private readonly DispatcherTimer _AutoSyncTimer;
-		private int _AutoSyncPendingCount;
-		private int _AutoSyncHasChanges;
-		private NoxUI.ViewModelCommand? _AddComponentCommand;
-		private bool _Disposed;
+		private readonly Core.SelectionService _selection;
+		private readonly Core.SceneHierarchyManager _sceneHierarchy;
+		private readonly InspectorSyncSettings _syncSettings;
+		private readonly DispatcherTimer _autoSyncTimer;
+		private int _autoSyncPendingCount;
+		private int _autoSyncHasChanges;
+		private NoxUI.ViewModelCommand? _addComponentCommand;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
@@ -85,7 +80,7 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					_AddComponentCommand?.RaiseCanExecuteChanged();
+					_addComponentCommand?.RaiseCanExecuteChanged();
 				}
 			}
 		}
@@ -109,55 +104,55 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					_AddComponentCommand?.RaiseCanExecuteChanged();
+					_addComponentCommand?.RaiseCanExecuteChanged();
 				}
 			}
 		} = string.Empty;
 
-		public NoxUI.ViewModelCommand AddComponentCommand => _AddComponentCommand ??= new(AddComponent, CanAddComponent);
+		public NoxUI.ViewModelCommand AddComponentCommand => _addComponentCommand ??= new(AddComponent, CanAddComponent);
 		#endregion
 
 		public InspectorViewModel()
 		{
-			_Selection = Core.StudioManager.Instance.Workspace.Selection;
-			_SceneHierarchy = Core.StudioManager.Instance.Workspace.SceneHierarchy;
-			_SyncSettings = InspectorSyncSettings.Instance;
-			_Selection.Changed += OnSelectionChanged;
-			_SyncSettings.Changed += OnSyncSettingsChanged;
-			_SyncSettings.ManualSyncRequested += OnManualSyncRequested;
-			_AutoSyncTimer = new DispatcherTimer
+			_selection = Core.StudioManager.Instance.Workspace.Selection;
+			_sceneHierarchy = Core.StudioManager.Instance.Workspace.SceneHierarchy;
+			_syncSettings = InspectorSyncSettings.Instance;
+			_selection.Changed += OnSelectionChanged;
+			_syncSettings.Changed += OnSyncSettingsChanged;
+			_syncSettings.ManualSyncRequested += OnManualSyncRequested;
+			_autoSyncTimer = new DispatcherTimer
 			{
-				Interval = TimeSpan.FromMilliseconds(_SyncSettings.SelectedOption.Milliseconds),
+				Interval = TimeSpan.FromMilliseconds(_syncSettings.SelectedOption.Milliseconds),
 			};
-			_AutoSyncTimer.Tick += OnAutoSyncTick;
+			_autoSyncTimer.Tick += OnAutoSyncTick;
 			PopulateComponentTypes();
-			Refresh(_Selection.Current);
+			Refresh(_selection.Current);
 		}
 
 		#region 非公開メソッド
 		private void OnSelectionChanged(object? sender, EventArgs e)
 		{
 			Dispatcher? dispatcher = System.Windows.Application.Current?.Dispatcher;
-			if (_Disposed || NoxUI.DispatcherHelper.IsShuttingDown(dispatcher))
+			if (_disposed || NoxUI.DispatcherHelper.IsShuttingDown(dispatcher))
 			{
 				return;
 			}
 
 			if (dispatcher!.CheckAccess() == false)
 			{
-				NoxUI.DispatcherHelper.TryBeginInvoke(dispatcher, () => Refresh(_Selection.Current));
+				NoxUI.DispatcherHelper.TryBeginInvoke(dispatcher, () => Refresh(_selection.Current));
 				return;
 			}
 
-			Refresh(_Selection.Current);
+			Refresh(_selection.Current);
 		}
 
 		private void Refresh(Core.SelectionInfo selection)
 		{
-			Interlocked.Exchange(ref _AutoSyncHasChanges, 0);
+			Interlocked.Exchange(ref _autoSyncHasChanges, 0);
 			if (selection.Value is not Core.SceneHierarchyNode)
 			{
-				_AutoSyncPendingCount = 0;
+				_autoSyncPendingCount = 0;
 			}
 
 			Properties.Clear();
@@ -183,12 +178,12 @@ namespace Core.UI.ViewModels;
 				case Core.ProjectAsset asset:
 					Icon = Core.AssetTypeUtility.GetIconGlyph(asset.Extension);
 					AutoSyncStatus = "Auto-Sync: Off";
-					_AutoSyncTimer.Stop();
+					_autoSyncTimer.Stop();
 					break;
 				default:
 					Icon = "";
 					AutoSyncStatus = "Auto-Sync: Off";
-					_AutoSyncTimer.Stop();
+					_autoSyncTimer.Stop();
 					break;
 			}
 		}
@@ -217,7 +212,7 @@ namespace Core.UI.ViewModels;
 		private void AddRuntimeVariableNodes(InspectorTreeNodeViewModel parent, Core.RuntimeObject runtimeObject)
 		{
 			ReadOnlySpan<Core.RuntimePropertyDecl> propertyList = runtimeObject.RuntimeRecordDecl.PropertyList;
-			ReadOnlySpan<object> valueList = runtimeObject.PropertyValueList;
+			ReadOnlySpan<object?> valueList = runtimeObject.PropertyValueList;
 			for (int i = 0; i < propertyList.Length; ++i)
 			{
 				Core.RuntimePropertyDecl propertyDecl = propertyList[i];
@@ -459,12 +454,12 @@ namespace Core.UI.ViewModels;
 
 		private void RunAutoSync()
 		{
-			if (Volatile.Read(ref _AutoSyncPendingCount) > 0)
+			if (Volatile.Read(ref _autoSyncPendingCount) > 0)
 			{
 				return;
 			}
 
-			switch (_Selection.Current.Value)
+			switch (_selection.Current.Value)
 			{
 				case Core.SceneHierarchyNode node:
 					AutoSyncRemoteObject(node.RemoteObject, removeMissingNode: true);
@@ -493,7 +488,7 @@ namespace Core.UI.ViewModels;
 				return;
 			}
 
-			Interlocked.Increment(ref _AutoSyncPendingCount);
+			Interlocked.Increment(ref _autoSyncPendingCount);
 			try
 			{
 				remoteClient.SendQuery(new Core.RuntimeRemote.AutoSyncQuery
@@ -508,7 +503,7 @@ namespace Core.UI.ViewModels;
 						{
 							Dispatcher? removeDispatcher = System.Windows.Application.Current?.Dispatcher;
 							void RemoveMissingNode() => Core.StudioManager.Instance.Workspace.SceneHierarchy.RemoveByRemoteInstanceId(autoSyncResponse.RemoteInstanceId, syncRuntime: false);
-							if (_Disposed || NoxUI.DispatcherHelper.IsShuttingDown(removeDispatcher))
+							if (_disposed || NoxUI.DispatcherHelper.IsShuttingDown(removeDispatcher))
 							{
 								CompleteAutoSyncResponse();
 								return;
@@ -529,7 +524,7 @@ namespace Core.UI.ViewModels;
 
 					if (Core.RuntimeRemote.Util.SetPropertiesFromBytes(autoSyncResponse.PropertyByteBuffer, remoteObject))
 					{
-						Interlocked.Exchange(ref _AutoSyncHasChanges, 1);
+						Interlocked.Exchange(ref _autoSyncHasChanges, 1);
 					}
 					CompleteAutoSyncResponse();
 				});
@@ -543,22 +538,22 @@ namespace Core.UI.ViewModels;
 
 		private void CompleteAutoSyncResponse()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			int pendingCount = Interlocked.Decrement(ref _AutoSyncPendingCount);
+			int pendingCount = Interlocked.Decrement(ref _autoSyncPendingCount);
 			if (pendingCount < 0)
 			{
-				Interlocked.Exchange(ref _AutoSyncPendingCount, 0);
+				Interlocked.Exchange(ref _autoSyncPendingCount, 0);
 				pendingCount = 0;
 			}
 			if (pendingCount > 0)
 			{
 				return;
 			}
-			if (Interlocked.Exchange(ref _AutoSyncHasChanges, 0) == 0)
+			if (Interlocked.Exchange(ref _autoSyncHasChanges, 0) == 0)
 			{
 				return;
 			}
@@ -571,11 +566,11 @@ namespace Core.UI.ViewModels;
 
 			if (dispatcher!.CheckAccess() == false)
 			{
-				NoxUI.DispatcherHelper.TryBeginInvoke(dispatcher, () => Refresh(_Selection.Current));
+				NoxUI.DispatcherHelper.TryBeginInvoke(dispatcher, () => Refresh(_selection.Current));
 				return;
 			}
 
-			Refresh(_Selection.Current);
+			Refresh(_selection.Current);
 		}
 
 		private void UpdateAutoSyncTimer(long remoteInstanceId)
@@ -583,41 +578,41 @@ namespace Core.UI.ViewModels;
 			if (remoteInstanceId == 0)
 			{
 				AutoSyncStatus = "Auto-Sync: Waiting for runtime instance";
-				_AutoSyncTimer.Stop();
+				_autoSyncTimer.Stop();
 				return;
 			}
 
-			InspectorSyncIntervalOption option = _SyncSettings.SelectedOption;
+			InspectorSyncIntervalOption option = _syncSettings.SelectedOption;
 			if (option.IsManual)
 			{
 				AutoSyncStatus = "Auto-Sync: Manual";
-				_AutoSyncTimer.Stop();
+				_autoSyncTimer.Stop();
 				return;
 			}
 
-			_AutoSyncTimer.Interval = TimeSpan.FromMilliseconds(option.Milliseconds);
+			_autoSyncTimer.Interval = TimeSpan.FromMilliseconds(option.Milliseconds);
 			AutoSyncStatus = $"Auto-Sync: {option.Milliseconds.ToString(CultureInfo.InvariantCulture)}ms";
-			_AutoSyncTimer.Start();
+			_autoSyncTimer.Start();
 		}
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_Selection.Changed -= OnSelectionChanged;
-			_SyncSettings.Changed -= OnSyncSettingsChanged;
-			_SyncSettings.ManualSyncRequested -= OnManualSyncRequested;
-			_AutoSyncTimer.Stop();
-			_AutoSyncTimer.Tick -= OnAutoSyncTick;
-			_Disposed = true;
+			_selection.Changed -= OnSelectionChanged;
+			_syncSettings.Changed -= OnSyncSettingsChanged;
+			_syncSettings.ManualSyncRequested -= OnManualSyncRequested;
+			_autoSyncTimer.Stop();
+			_autoSyncTimer.Tick -= OnAutoSyncTick;
+			_disposed = true;
 		}
 
 		private void OnSyncSettingsChanged(object? sender, EventArgs e)
 		{
-			Refresh(_Selection.Current);
+			Refresh(_selection.Current);
 		}
 
 		private void OnManualSyncRequested(object? sender, EventArgs e)
@@ -632,15 +627,15 @@ namespace Core.UI.ViewModels;
 
 		private void AddComponent()
 		{
-			if (_Selection.Current.Value is not Core.SceneHierarchyNode node)
+			if (_selection.Current.Value is not Core.SceneHierarchyNode node)
 			{
 				return;
 			}
 
-			Core.RuntimeObject? component = _SceneHierarchy.AddComponent(node, ComponentTypeText.Trim());
+			Core.RuntimeObject? component = _sceneHierarchy.AddComponent(node, ComponentTypeText.Trim());
 			if (component != null)
 			{
-				Refresh(_Selection.Current);
+				Refresh(_selection.Current);
 			}
 		}
 
@@ -748,8 +743,9 @@ namespace Core.UI.ViewModels;
 
 		private static bool IsAction(System.Collections.Generic.IEnumerable<Attribute> attributes)
 		{
-			return attributes.OfType<Core.RuntimeAttributes.ActionAttribute>().Any() ||
-				attributes.Any(attribute => attribute.GetType().Name.Equals("ActionAttribute", StringComparison.Ordinal));
+			return attributes.Any(static attribute =>
+				attribute is Core.RuntimeAttributes.ActionAttribute ||
+				attribute.GetType().Name.Equals("ActionAttribute", StringComparison.Ordinal));
 		}
 
 		private static bool HasAttribute<T>(System.Collections.Generic.IEnumerable<Attribute> attributes) where T : Attribute

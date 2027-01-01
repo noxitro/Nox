@@ -1,11 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Linq;
 using System.Windows.Input;
 
 namespace Core.UI.ViewModels;
@@ -132,12 +129,12 @@ namespace Core.UI.ViewModels;
 
 	public sealed class PropertyInspectorTextFieldViewModel : PropertyInspectorFieldViewModel
 	{
-		private readonly Action<string>? _Commit;
-		private bool _SuppressCommit;
+		private readonly Action<string>? _commit;
+		private bool _suppressCommit;
 
 		public PropertyInspectorTextFieldViewModel(Action<string>? commit = null)
 		{
-			_Commit = commit;
+			_commit = commit;
 		}
 
 		public override PropertyInspectorFieldKind Kind => PropertyInspectorFieldKind.Text;
@@ -155,9 +152,9 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					if (_SuppressCommit == false)
+					if (_suppressCommit == false)
 					{
-						_Commit?.Invoke(value);
+						_commit?.Invoke(value);
 					}
 				}
 			}
@@ -165,20 +162,20 @@ namespace Core.UI.ViewModels;
 
 		public void SetInitialValue(string value)
 		{
-			_SuppressCommit = true;
+			_suppressCommit = true;
 			Value = value;
-			_SuppressCommit = false;
+			_suppressCommit = false;
 		}
 	}
 
 	public sealed class PropertyInspectorBooleanFieldViewModel : PropertyInspectorFieldViewModel
 	{
-		private readonly Action<bool>? _Commit;
-		private bool _SuppressCommit;
+		private readonly Action<bool>? _commit;
+		private bool _suppressCommit;
 
 		public PropertyInspectorBooleanFieldViewModel(Action<bool>? commit = null)
 		{
-			_Commit = commit;
+			_commit = commit;
 		}
 
 		public override PropertyInspectorFieldKind Kind => PropertyInspectorFieldKind.Boolean;
@@ -190,9 +187,9 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					if (_SuppressCommit == false)
+					if (_suppressCommit == false)
 					{
-						_Commit?.Invoke(value);
+						_commit?.Invoke(value);
 					}
 				}
 			}
@@ -200,21 +197,21 @@ namespace Core.UI.ViewModels;
 
 		public void SetInitialValue(bool value)
 		{
-			_SuppressCommit = true;
+			_suppressCommit = true;
 			Value = value;
-			_SuppressCommit = false;
+			_suppressCommit = false;
 		}
 	}
 
 	public sealed class PropertyInspectorEnumFieldViewModel : PropertyInspectorFieldViewModel
 	{
-		private readonly Action<string>? _Commit;
-		private bool _SuppressCommit;
+		private readonly Action<string>? _commit;
+		private bool _suppressCommit;
 
 		public PropertyInspectorEnumFieldViewModel(IEnumerable<string> values, Action<string>? commit = null)
 		{
 			Values = values.ToArray();
-			_Commit = commit;
+			_commit = commit;
 		}
 
 		public override PropertyInspectorFieldKind Kind => PropertyInspectorFieldKind.Enum;
@@ -227,9 +224,9 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					if (_SuppressCommit == false)
+					if (_suppressCommit == false)
 					{
-						_Commit?.Invoke(value);
+						_commit?.Invoke(value);
 					}
 				}
 			}
@@ -237,20 +234,20 @@ namespace Core.UI.ViewModels;
 
 		public void SetInitialValue(string value)
 		{
-			_SuppressCommit = true;
+			_suppressCommit = true;
 			SelectedValue = value;
-			_SuppressCommit = false;
+			_suppressCommit = false;
 		}
 	}
 
 	public sealed class PropertyInspectorVector3FieldViewModel : PropertyInspectorFieldViewModel
 	{
-		private readonly Action<double, double, double>? _Commit;
-		private bool _SuppressCommit;
+		private readonly Action<double, double, double>? _commit;
+		private bool _suppressCommit;
 
 		public PropertyInspectorVector3FieldViewModel(Action<double, double, double>? commit = null)
 		{
-			_Commit = commit;
+			_commit = commit;
 		}
 
 		public override PropertyInspectorFieldKind Kind => PropertyInspectorFieldKind.Vector3;
@@ -332,18 +329,18 @@ namespace Core.UI.ViewModels;
 
 		public void SetInitialValue(double x, double y, double z)
 		{
-			_SuppressCommit = true;
+			_suppressCommit = true;
 			X = x;
 			Y = y;
 			Z = z;
-			_SuppressCommit = false;
+			_suppressCommit = false;
 		}
 
 		private void Commit()
 		{
-			if (_SuppressCommit == false)
+			if (_suppressCommit == false)
 			{
-				_Commit?.Invoke(X, Y, Z);
+				_commit?.Invoke(X, Y, Z);
 			}
 		}
 	}

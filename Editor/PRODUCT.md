@@ -28,7 +28,7 @@ Editor と Runtime を別プロセスに保ちながら、RemoteObject と明示
 
 ## Capabilities and Constraints
 
-- Windows 専用。WPF、.NET 10、AvalonDock を維持する。
+- Windows 専用。WPF、.NET 11、AvalonDock を維持する。
 - ViewModel 基底は `NoxUI.ViewModelBase`、コマンドは `NoxUI.ViewModelCommand` を使用する。
 - MVVM ツールキット (CommunityToolkit.Mvvm) への依存は NoxUI 側へ閉じ込める。DI は Microsoft.Extensions.DependencyInjection。
 - テーマ色は `Nox.Brush.*` の `DynamicResource` から解決し、View や code-behind で色を直接生成しない。

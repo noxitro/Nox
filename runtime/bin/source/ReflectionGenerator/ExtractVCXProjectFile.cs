@@ -1,12 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace ReflectionGenerator;
 
 public static class ExtractVCXProjectFile
@@ -128,10 +122,8 @@ public static class ExtractVCXProjectFile
 
     private static void Visit(string project, Dictionary<string, List<string>> dependencies, HashSet<string> visited, List<string> sorted)
     {
-        if (!visited.Contains(project))
+        if (visited.Add(project))
         {
-            visited.Add(project);
-
             foreach (string dependency in dependencies[project])
             {
                 Visit(dependency, dependencies, visited, sorted);

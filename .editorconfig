@@ -1,4 +1,4 @@
-#	文字コードだけをここで決める。BOM なしの UTF-8 に統一してある (AGENTS.md の「ファイル形式」)。
+#	文字コードと、C# の書き方の検査をここで決める。文字コードは BOM なしの UTF-8 に統一してある (AGENTS.md の「ファイル形式」)。
 #	Visual Studio はこの charset に従って保存するので、英数字だけのファイルに日本語を
 #	書き足したときに Shift-JIS で保存されたり、BOM が付いたりするのを防げる。
 #
@@ -13,3 +13,82 @@ charset = utf-8
 #	文字列が化ける (壊れて構文エラーになることもある)。PowerShell だけは BOM 付きにする。
 [*.{ps1,psm1,psd1}]
 charset = utf-8-bom
+
+#	C# の書き方 (docs/csharp-coding-rules.md)。warning にしてあるものは、CI の検査
+#	(csharp.props の NoxCheckCSharp) ではエラーになる。
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+#	使っていない using
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0011.severity = warning
+dotnet_diagnostic.IDE0040.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+dotnet_diagnostic.IDE1006.severity = warning
+
+#	性能の検査 (csharp.props の AnalysisModePerformance) から外すもの。
+#	確保や速度にほとんど効かないか、このリポジトリの書き方に合わない
+#	既定値での明示的な初期化
+dotnet_diagnostic.CA1805.severity = none
+#	使われていない internal クラス (リフレクションで作るものを誤って指摘する)
+dotnet_diagnostic.CA1812.severity = none
+#	継承できる属性 (継承して使っている)
+dotnet_diagnostic.CA1813.severity = none
+#	構造体の Equals の実装
+dotnet_diagnostic.CA1815.severity = none
+#	配列を返すプロパティ
+dotnet_diagnostic.CA1819.severity = none
+#	string.Empty との比較
+dotnet_diagnostic.CA1820.severity = none
+#	static にできるメンバ
+dotnet_diagnostic.CA1822.severity = none
+#	使っていない private フィールド
+dotnet_diagnostic.CA1823.severity = none
+
+#	命名。上にある規則ほど優先される
+dotnet_naming_style.pascal.capitalization = pascal_case
+dotnet_naming_style.camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.interface.capitalization = pascal_case
+dotnet_naming_style.interface.required_prefix = I
+
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_rule.constants.severity = warning
+
+#	static readonly は、定数として使うものと、キャッシュなどの内部状態とで書き分ける。
+#	機械では見分けられないので検査しない
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+dotnet_naming_rule.static_readonly.symbols = static_readonly
+dotnet_naming_rule.static_readonly.style = pascal
+dotnet_naming_rule.static_readonly.severity = none
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = underscore_camel
+dotnet_naming_rule.private_fields.severity = warning
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_rule.interfaces.symbols = interfaces
+dotnet_naming_rule.interfaces.style = interface
+dotnet_naming_rule.interfaces.severity = warning
+
+dotnet_naming_symbols.types_and_members.applicable_kinds = class, struct, enum, delegate, method, property, event
+dotnet_naming_rule.types_and_members.symbols = types_and_members
+dotnet_naming_rule.types_and_members.style = pascal
+dotnet_naming_rule.types_and_members.severity = warning
+
+dotnet_naming_symbols.locals.applicable_kinds = parameter, local
+dotnet_naming_rule.locals.symbols = locals
+dotnet_naming_rule.locals.style = camel
+dotnet_naming_rule.locals.severity = warning
+
+#	ベクトルの成分 (x / y / xy など) は、runtime と同じ小文字にする
+[Editor/Nox/Math/*.cs]
+dotnet_diagnostic.IDE1006.severity = none

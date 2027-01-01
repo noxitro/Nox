@@ -1,11 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Microsoft.VisualStudio.Shell.Interop;
 using Nox;
-using Nox.Extensions;
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -164,7 +160,7 @@ public class RuntimeRemoteCodeGenerator
 			string genPath = $"{solutionDir}/{attr.Path}";
 			if (dict.TryGetValue(genPath, out var data) == false)
 			{
-				bool coreEntry = attr.Path.IndexOf("core/") == 0;
+				bool coreEntry = attr.Path.StartsWith("core/", StringComparison.Ordinal);
 				dict.Add(genPath, data = new(coreEntry));
 			}
 
@@ -661,7 +657,10 @@ public class RuntimeRemoteCodeGenerator
 		private static bool TryGetListElementType(Type type, out Type? elementType)
 		{
 			elementType = null;
-			if (type == null) return false;
+			if (type == null)
+			{
+				return false;
+			}
 
 			// 配列
 			if (type.IsArray)

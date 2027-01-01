@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Core.UI.ViewModels;
 
 	public class DocumentTabViewModel : NoxUI.ViewModelBase
@@ -30,13 +27,13 @@ namespace Core.UI.ViewModels;
 		#endregion
 
 		#region 非公開フィールド
-		private readonly DocumentTabItem[] _TabTable;
+		private readonly DocumentTabItem[] _tabTable;
 		#endregion
 
 		#region コンストラクタ
 		public DocumentTabViewModel()
 		{
-			_TabTable = new[]
+			_tabTable = new[]
 			{
 				new DocumentTabItem
 				{
@@ -77,7 +74,7 @@ namespace Core.UI.ViewModels;
 		#endregion
 
 		#region 公開プロパティ
-		public IReadOnlyList<DocumentTabItem> TabTable => _TabTable;
+		public IReadOnlyList<DocumentTabItem> TabTable => _tabTable;
 
 		public NoxUI.ViewModelCommand GenerateRemoteCodeCommand => field ??= new(GenerateRemoteCode);
 		public NoxUI.ViewModelCommand ShowInspectorCommand => field ??= new(ShowInspector);

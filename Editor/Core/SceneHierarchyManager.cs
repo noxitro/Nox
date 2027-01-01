@@ -1,13 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading;
 
 namespace Core;
 
@@ -23,24 +18,24 @@ public sealed class SceneHierarchyManager : EngineSystem
 		#endregion
 
 		#region 非公開フィールド
-		private readonly List<SceneHierarchyNode> _RootNodeList = new();
-		private readonly Lock _StructuralChangeLock = new();
-		private readonly List<StructuralChange> _StructuralChanges = new();
-		private readonly SynchronizationContext? _OwnerSynchronizationContext = SynchronizationContext.Current;
-		private readonly int _OwnerThreadId = Environment.CurrentManagedThreadId;
-		private EventHandler? _Changed;
-		private int _StructuralChangeBatchDepth;
-		private bool _IsFlushingStructuralChanges;
+		private readonly List<SceneHierarchyNode> _rootNodeList = new();
+		private readonly Lock _structuralChangeLock = new();
+		private readonly List<StructuralChange> _structuralChanges = new();
+		private readonly SynchronizationContext? _ownerSynchronizationContext = SynchronizationContext.Current;
+		private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
+		private EventHandler? _changed;
+		private int _structuralChangeBatchDepth;
+		private bool _isFlushingStructuralChanges;
 		#endregion
 
 		#region 公開プロパティ
 		public SceneHierarchyNode SceneRoot => EnsureSceneRoot();
-		public IReadOnlyList<SceneHierarchyNode> RootNodes => _RootNodeList;
+		public IReadOnlyList<SceneHierarchyNode> RootNodes => _rootNodeList;
 		public IReadOnlyList<SceneHierarchyNode> SceneNodes => SceneRoot.Children;
 		public event EventHandler? Changed
 		{
-			add => _Changed += value;
-			remove => _Changed -= value;
+			add => _changed += value;
+			remove => _changed -= value;
 		}
 		#endregion
 
@@ -70,7 +65,7 @@ public sealed class SceneHierarchyManager : EngineSystem
 			parent ??= SceneRoot;
 			if (parent == null)
 			{
-				_RootNodeList.Add(node);
+				_rootNodeList.Add(node);
 			}
 			else
 			{
@@ -80,7 +75,7 @@ public sealed class SceneHierarchyManager : EngineSystem
 			QueueSyncRuntimeObject(node);
 			EnsureDefaultComponents(node);
 			FlushStructuralChangesIfReady();
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 			return node;
 		}
 
@@ -94,7 +89,7 @@ public sealed class SceneHierarchyManager : EngineSystem
 			bool removed;
 			if (node.Parent == null)
 			{
-				removed = _RootNodeList.Remove(node);
+				removed = _rootNodeList.Remove(node);
 			}
 			else
 			{
@@ -110,7 +105,7 @@ public sealed class SceneHierarchyManager : EngineSystem
 
 				QueueStructuralChange(StructuralChange.Unregister(node));
 				FlushStructuralChangesIfReady();
-				_Changed?.Invoke(this, EventArgs.Empty);
+				_changed?.Invoke(this, EventArgs.Empty);
 			}
 
 			return removed;
@@ -145,7 +140,7 @@ public sealed class SceneHierarchyManager : EngineSystem
 				QueueSyncRuntimeObject(node);
 				FlushStructuralChangesIfReady();
 			}
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 
 		public RuntimeObject? AddComponent(SceneHierarchyNode node, string componentRuntimeFqn)
@@ -172,7 +167,7 @@ public sealed class SceneHierarchyManager : EngineSystem
 			QueueSyncRuntimeObject(node);
 			QueueStructuralChange(StructuralChange.AddComponent(node, component));
 			FlushStructuralChangesIfReady();
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 			return component;
 		}
 
@@ -197,31 +192,31 @@ public sealed class SceneHierarchyManager : EngineSystem
 		{
 			EnsureSceneRoot();
 			SyncRuntimeObjects();
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 
 		public void NewScene()
 		{
-			_RootNodeList.Clear();
+			_rootNodeList.Clear();
 			EnsureSceneRoot();
 			SyncRuntimeObjects();
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 
 		public void Clear()
 		{
-			lock (_StructuralChangeLock)
+			lock (_structuralChangeLock)
 			{
-				if (_StructuralChangeBatchDepth != 0)
+				if (_structuralChangeBatchDepth != 0)
 				{
 					throw new InvalidOperationException("Cannot clear a scene while a structural change batch is active.");
 				}
 
-				_StructuralChanges.Clear();
+				_structuralChanges.Clear();
 			}
 
-			_RootNodeList.Clear();
-			_Changed?.Invoke(this, EventArgs.Empty);
+			_rootNodeList.Clear();
+			_changed?.Invoke(this, EventArgs.Empty);
 		}
 
 		public void SyncRuntimeObjects()
@@ -244,17 +239,17 @@ public sealed class SceneHierarchyManager : EngineSystem
 		/// </summary>
 		public StructuralChangeBatch BeginStructuralChangeBatch()
 		{
-			lock (_StructuralChangeLock)
+			lock (_structuralChangeLock)
 			{
-				++_StructuralChangeBatchDepth;
+				++_structuralChangeBatchDepth;
 			}
 			return new StructuralChangeBatch(this);
 		}
 
 		private SceneHierarchyNode EnsureSceneRoot()
 		{
-			SceneHierarchyNode? scene = _RootNodeList.FirstOrDefault(static node => node.Kind == SceneHierarchyNodeKind.SceneNode);
-			bool shouldAddDefaultChildren = scene == null && _RootNodeList.Count == 0;
+			SceneHierarchyNode? scene = _rootNodeList.FirstOrDefault(static node => node.Kind == SceneHierarchyNodeKind.SceneNode);
+			bool shouldAddDefaultChildren = scene == null && _rootNodeList.Count == 0;
 			scene ??= new SceneHierarchyNode(DefaultSceneName, SceneHierarchyNodeKind.SceneNode);
 
 			if (shouldAddDefaultChildren)
@@ -263,16 +258,16 @@ public sealed class SceneHierarchyManager : EngineSystem
 				scene.AddChild(new SceneHierarchyNode("Directional Light", SceneHierarchyNodeKind.EntityNode));
 			}
 
-			if (_RootNodeList.Count == 1 && ReferenceEquals(_RootNodeList[0], scene))
+			if (_rootNodeList.Count == 1 && ReferenceEquals(_rootNodeList[0], scene))
 			{
 				return scene;
 			}
 
-			SceneHierarchyNode[] movedRoots = _RootNodeList
+			SceneHierarchyNode[] movedRoots = _rootNodeList
 				.Where(node => ReferenceEquals(node, scene) == false)
 				.ToArray();
-			_RootNodeList.Clear();
-			_RootNodeList.Add(scene);
+			_rootNodeList.Clear();
+			_rootNodeList.Add(scene);
 
 			foreach (SceneHierarchyNode movedRoot in movedRoots)
 			{
@@ -462,17 +457,17 @@ public sealed class SceneHierarchyManager : EngineSystem
 
 		private void QueueStructuralChange(StructuralChange change)
 		{
-			lock (_StructuralChangeLock)
+			lock (_structuralChangeLock)
 			{
-				_StructuralChanges.Add(change);
+				_structuralChanges.Add(change);
 			}
 		}
 
 		private void FlushStructuralChangesIfReady()
 		{
-			lock (_StructuralChangeLock)
+			lock (_structuralChangeLock)
 			{
-				if (_StructuralChangeBatchDepth != 0)
+				if (_structuralChangeBatchDepth != 0)
 				{
 					return;
 				}
@@ -483,14 +478,14 @@ public sealed class SceneHierarchyManager : EngineSystem
 
 		private void FlushStructuralChanges()
 		{
-			lock (_StructuralChangeLock)
+			lock (_structuralChangeLock)
 			{
-				if (_StructuralChangeBatchDepth != 0 || _IsFlushingStructuralChanges)
+				if (_structuralChangeBatchDepth != 0 || _isFlushingStructuralChanges)
 				{
 					return;
 				}
 
-				_IsFlushingStructuralChanges = true;
+				_isFlushingStructuralChanges = true;
 			}
 
 			try
@@ -498,15 +493,15 @@ public sealed class SceneHierarchyManager : EngineSystem
 				while (true)
 				{
 					StructuralChange[] changes;
-					lock (_StructuralChangeLock)
+					lock (_structuralChangeLock)
 					{
-						if (_StructuralChanges.Count == 0)
+						if (_structuralChanges.Count == 0)
 						{
 							return;
 						}
 
-						changes = _StructuralChanges.ToArray();
-						_StructuralChanges.Clear();
+						changes = _structuralChanges.ToArray();
+						_structuralChanges.Clear();
 					}
 
 					for (int index = 0; index < changes.Length; ++index)
@@ -528,9 +523,9 @@ public sealed class SceneHierarchyManager : EngineSystem
 			}
 			finally
 			{
-				lock (_StructuralChangeLock)
+				lock (_structuralChangeLock)
 				{
-					_IsFlushingStructuralChanges = false;
+					_isFlushingStructuralChanges = false;
 				}
 			}
 		}
@@ -558,14 +553,14 @@ public sealed class SceneHierarchyManager : EngineSystem
 
 		private void EndStructuralChangeBatch()
 		{
-			lock (_StructuralChangeLock)
+			lock (_structuralChangeLock)
 			{
-				if (_StructuralChangeBatchDepth <= 0)
+				if (_structuralChangeBatchDepth <= 0)
 				{
 					throw new InvalidOperationException("Structural change batch underflow.");
 				}
 
-				--_StructuralChangeBatchDepth;
+				--_structuralChangeBatchDepth;
 			}
 
 			FlushStructuralChangesIfReady();
@@ -573,34 +568,34 @@ public sealed class SceneHierarchyManager : EngineSystem
 
 		private bool TryPostToOwnerContext(Action callback)
 		{
-			if (Environment.CurrentManagedThreadId == _OwnerThreadId)
+			if (Environment.CurrentManagedThreadId == _ownerThreadId)
 			{
 				return false;
 			}
 
-			if (_OwnerSynchronizationContext == null)
+			if (_ownerSynchronizationContext == null)
 			{
 				throw new InvalidOperationException("Scene hierarchy was created without an owner synchronization context.");
 			}
 
-			_OwnerSynchronizationContext.Post(static state => ((Action)state!).Invoke(), callback);
+			_ownerSynchronizationContext.Post(static state => ((Action)state!).Invoke(), callback);
 			return true;
 		}
 
 		private bool TryPostRemoveByRemoteInstanceId(long remoteInstanceId, bool syncRuntime, out bool result)
 		{
-			if (Environment.CurrentManagedThreadId == _OwnerThreadId)
+			if (Environment.CurrentManagedThreadId == _ownerThreadId)
 			{
 				result = false;
 				return false;
 			}
 
-			if (_OwnerSynchronizationContext == null)
+			if (_ownerSynchronizationContext == null)
 			{
 				throw new InvalidOperationException("Scene hierarchy was created without an owner synchronization context.");
 			}
 
-			_OwnerSynchronizationContext.Post(static state =>
+			_ownerSynchronizationContext.Post(static state =>
 			{
 				(SceneHierarchyManager owner, long remoteInstanceId, bool syncRuntime) = ((SceneHierarchyManager, long, bool))state!;
 				owner.RemoveByRemoteInstanceId(remoteInstanceId, syncRuntime);
@@ -611,16 +606,16 @@ public sealed class SceneHierarchyManager : EngineSystem
 
 		public sealed class StructuralChangeBatch : IDisposable
 		{
-			private SceneHierarchyManager? _Owner;
+			private SceneHierarchyManager? _owner;
 
 			internal StructuralChangeBatch(SceneHierarchyManager owner)
 			{
-				_Owner = owner;
+				_owner = owner;
 			}
 
 			public void Dispose()
 			{
-				SceneHierarchyManager? owner = Interlocked.Exchange(ref _Owner, null);
+				SceneHierarchyManager? owner = Interlocked.Exchange(ref _owner, null);
 				owner?.EndStructuralChangeBatch();
 			}
 		}

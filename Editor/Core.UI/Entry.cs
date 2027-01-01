@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.UI;
@@ -14,7 +13,7 @@ namespace Core.UI;
 		}
 	}
 
-	file class Entry : EntryBase, IDisposable
+	file sealed class Entry : EntryBase, IDisposable
 	{
 		public Entry()
 		{

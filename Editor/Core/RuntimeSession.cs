@@ -1,10 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Diagnostics;
-using System.IO;
-using System.Threading;
 using Nox;
 
 namespace Core;
@@ -21,16 +18,16 @@ namespace Core;
 	public sealed class RuntimeSession : IDisposable
 	{
 		#region 非公開フィールド
-		private static int _NextId;
-		private Process? _Process;
-		private EventHandler? _ProcessChanged;
-		private EventHandler? _MainSceneViewChanged;
-		private Nox.DelegateHandle _HandleRuntimeConnected = default;
-		private readonly Core.Net.RuntimeRemoteClient _RemoteClient;
+		private static int _nextId;
+		private Process? _process;
+		private EventHandler? _processChanged;
+		private EventHandler? _mainSceneViewChanged;
+		private Nox.DelegateHandle _handleRuntimeConnected = default;
+		private readonly Core.Net.RuntimeRemoteClient _remoteClient;
 		//private Core.RuntimeWrapper.SceneView? _MainSceneView;
-		private IntPtr _MainSceneViewWindowHandle;
-		private bool _IsMainSceneViewQueryPending;
-		private bool _Disposed;
+		private IntPtr _mainSceneViewWindowHandle;
+		private bool _isMainSceneViewQueryPending;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
@@ -46,19 +43,19 @@ namespace Core;
 			Platform.GetName().ToString(),
 			ConfigurationType.GetName().ToString(),
 			"runtime.exe"));
-		public Process? Process => _Process;
-		public Core.Net.RuntimeRemoteClient RemoteClient => _RemoteClient;
+		public Process? Process => _process;
+		public Core.Net.RuntimeRemoteClient RemoteClient => _remoteClient;
 	//	public Core.RuntimeWrapper.SceneView? MainSceneView => _MainSceneView;
-		public IntPtr MainSceneViewWindowHandle => _MainSceneViewWindowHandle;
+		public IntPtr MainSceneViewWindowHandle => _mainSceneViewWindowHandle;
 		public event EventHandler? ProcessChanged
 		{
-			add => _ProcessChanged += value;
-			remove => _ProcessChanged -= value;
+			add => _processChanged += value;
+			remove => _processChanged -= value;
 		}
 		public event EventHandler? MainSceneViewChanged
 		{
-			add => _MainSceneViewChanged += value;
-			remove => _MainSceneViewChanged -= value;
+			add => _mainSceneViewChanged += value;
+			remove => _mainSceneViewChanged -= value;
 		}
 		#endregion
 
@@ -66,13 +63,13 @@ namespace Core;
 		{
 			Workspace = workspace;
 			Kind = kind;
-			Id = Interlocked.Increment(ref _NextId);
-			_RemoteClient = new Core.Net.RuntimeRemoteClient(this);
+			Id = Interlocked.Increment(ref _nextId);
+			_remoteClient = new Core.Net.RuntimeRemoteClient(this);
 		}
 
 		public bool Reboot()
 		{
-			Nox.Util.Assert(_Disposed == false, "RuntimeSession is disposed.");
+			Nox.Util.Assert(_disposed == false, "RuntimeSession is disposed.");
 
 			try
 			{
@@ -95,13 +92,13 @@ namespace Core;
 					UseShellExecute = true,
 				};
 
-				_Process = System.Diagnostics.Process.Start(psi);
-				Nox.Util.Assert(_Process != null, "Runtime.exeの起動に失敗しました:{0}", runtimeExeFullPath);
-				Process runtimeProcess = _Process;
+				_process = System.Diagnostics.Process.Start(psi);
+				Nox.Util.Assert(_process != null, "Runtime.exeの起動に失敗しました:{0}", runtimeExeFullPath);
+				Process runtimeProcess = _process;
 
 				if (Workspace.ProjectSettings.EditorCore().VSAttachWithStartup)
 				{
-					//Nox.Util.VisualStudioAttachToProcess(_Process.Id, runtimeExeFullPath);
+					//Nox.VisualStudioAttach.AttachToProcess(_process.Id, runtimeExeFullPath);
 				}
 
 				try
@@ -113,7 +110,7 @@ namespace Core;
 					Nox.LogTrace.WarningLine<Core.LogId.Runtime>("Runtime.exeの入力待機に失敗しました: {0}", ex);
 				}
 
-				_ProcessChanged?.Invoke(this, EventArgs.Empty);
+				_processChanged?.Invoke(this, EventArgs.Empty);
 
 				StartTcpConnection();
 				return true;
@@ -127,10 +124,10 @@ namespace Core;
 
 		public void StartTcpConnection()
 		{
-			Nox.Util.Assert(_Disposed == false, "RuntimeSession is disposed.");
+			Nox.Util.Assert(_disposed == false, "RuntimeSession is disposed.");
 
-			_HandleRuntimeConnected.Dispose();
-			_HandleRuntimeConnected = RemoteClient.RegisterRuntimeConnectedEvent(RuntimeConnected);
+			_handleRuntimeConnected.Dispose();
+			_handleRuntimeConnected = RemoteClient.RegisterRuntimeConnectedEvent(RuntimeConnected);
 			RemoteClient.Startup(new Net.Client.InitializeContext()
 			{
 				Hostname = "127.0.0.1",
@@ -140,31 +137,31 @@ namespace Core;
 
 		public void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_HandleRuntimeConnected.Dispose();
+			_handleRuntimeConnected.Dispose();
 			StopProcess();
 			((IDisposable)RemoteClient).Dispose();
-			_Disposed = true;
+			_disposed = true;
 		}
 
 		private void RuntimeConnected()
 		{
 			Workspace.SceneHierarchy.SyncRuntimeObjects();
 
-			if (_MainSceneViewWindowHandle != IntPtr.Zero || _IsMainSceneViewQueryPending)
+			if (_mainSceneViewWindowHandle != IntPtr.Zero || _isMainSceneViewQueryPending)
 			{
 				return;
 			}
 
-			_IsMainSceneViewQueryPending = true;
+			_isMainSceneViewQueryPending = true;
 			RemoteClient.SendQuery(new Core.RuntimeRemote.GetMainSceneView(),
 				(Core.RuntimeRemote.Response respose) =>
 				{
-					_IsMainSceneViewQueryPending = false;
+					_isMainSceneViewQueryPending = false;
 					RuntimeRemote.SceneViewInfo sceneViewInfo = Nox.Util.Cast<Core.RuntimeRemote.SceneViewInfo>(respose);
 					IntPtr mainWindowHandle = (IntPtr)sceneViewInfo.MainWindowHandle;
 					Nox.Util.Assert(mainWindowHandle != IntPtr.Zero, "SceneViewのウィンドウハンドル取得に失敗しました");
@@ -175,35 +172,35 @@ namespace Core;
 		//private void SetMainSceneView(Core.RuntimeWrapper.SceneView? sceneView)
 		//{
 		//	_MainSceneView = sceneView;
-		//	_MainSceneViewChanged?.Invoke(this, EventArgs.Empty);
+		//	_mainSceneViewChanged?.Invoke(this, EventArgs.Empty);
 		//}
 
 		private void SetMainSceneViewWindowHandle(IntPtr windowHandle)
 		{
-			_MainSceneViewWindowHandle = windowHandle;
+			_mainSceneViewWindowHandle = windowHandle;
 			if (windowHandle == IntPtr.Zero)
 			{
-				_IsMainSceneViewQueryPending = false;
+				_isMainSceneViewQueryPending = false;
 			}
-			_MainSceneViewChanged?.Invoke(this, EventArgs.Empty);
+			_mainSceneViewChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		private void StopProcess()
 		{
-			Process? process = _Process;
+			Process? process = _process;
 			if (process == null)
 			{
 				return;
 			}
 
-			_Process = null;
+			_process = null;
 			TryKill(process);
 			TryWaitForExit(process, 5000);
 
 			process.Dispose();
 			//SetMainSceneView(null);
 			SetMainSceneViewWindowHandle(IntPtr.Zero);
-			_ProcessChanged?.Invoke(this, EventArgs.Empty);
+			_processChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		private static void KillExistingRuntimeProcess(string runtimeExeFullPath)

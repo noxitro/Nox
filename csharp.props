@@ -1,0 +1,24 @@
+<!--
+  Editor/ と runtime/bin/source/ の C# プロジェクト共通の設定。
+  それぞれの Directory.Build.props から読み込む。
+
+  NoxCheckCSharp=true を渡すと、書き方と性能 (.editorconfig)、コンパイラの警告を検査し、
+  1 つでもあればビルドを失敗させる。CI の Build Editor (C#) ジョブが使う。
+  普段のビルドを遅くしないため、既定では検査しない。
+
+    dotnet build Editor/Studio.slnx -p:NoxCheckCSharp=true
+-->
+<Project>
+  <PropertyGroup Condition="'$(NoxCheckCSharp)' == 'true'">
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- 確保と速度の検査 (CA18xx)。外している種類と理由は .editorconfig -->
+    <AnalysisModePerformance>All</AnalysisModePerformance>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- パッケージの脆弱性の警告は、コードを変えなくても出るようになるので止めない -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- 使っていない using (IDE0005) は、XML 文書を作るビルドでしか検査されない。
+         文書コメントの書き方までは見ないので、その警告は消す -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS0419;CS1570;CS1571;CS1572;CS1573;CS1574;CS1587;CS1591;CS1734</NoWarn>
+  </PropertyGroup>
+</Project>
