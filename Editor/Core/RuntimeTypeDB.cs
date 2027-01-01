@@ -778,7 +778,8 @@ namespace Core;
 			RuntimeTypeInfo underlyingTypeInfo;
 			if (source.Kind == ReflectionGenerator.RuntimeTypeDB.RuntimeTypeKind.Enum)
 			{
-				if (source.UnderlyingTypeInfo.Kind != ReflectionGenerator.RuntimeTypeDB.RuntimeTypeKind.Invalid)
+				if (source.UnderlyingTypeInfo != null &&
+					source.UnderlyingTypeInfo.Kind != ReflectionGenerator.RuntimeTypeDB.RuntimeTypeKind.Invalid)
 				{
 					underlyingTypeInfo = GetCreateRuntimeTypeInfo(source.UnderlyingTypeInfo);
 				}
@@ -797,7 +798,7 @@ namespace Core;
 				source.Kind == ReflectionGenerator.RuntimeTypeDB.RuntimeTypeKind.LValueReference ||
 				source.Kind == ReflectionGenerator.RuntimeTypeDB.RuntimeTypeKind.RValueReference)
 			{
-				pointeeTypeInfo = GetCreateRuntimeTypeInfo(source.PointeeTypeInfo);
+				pointeeTypeInfo = GetCreateRuntimeTypeInfo(source.PointeeTypeInfo ?? ReflectionGenerator.RuntimeTypeDB.TypeInfo.Invalid);
 			}
 			else
 			{
