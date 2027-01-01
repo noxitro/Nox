@@ -18,11 +18,12 @@ namespace Core.UI.ViewModels;
 		public required string CallStack { get; init; }
 	}
 
-	public sealed class MemoryProfilerViewModel : NoxUI.ViewModelBase, IDisposable
+	public sealed class MemoryProfilerViewModel : NoxUI.ViewModelBase, IDisposable, NoxUI.IViewVisibilityAware
 	{
 		private readonly DispatcherTimer _RefreshTimer;
 		private readonly object _SnapshotPendingLock = new();
 		private bool _SnapshotPending;
+		private bool _ViewVisible;
 		private bool _Disposed;
 
 		public ObservableCollection<MemoryAllocationViewModel> Allocations { get; } = new();
@@ -46,14 +47,7 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					if (value)
-					{
-						_RefreshTimer.Start();
-					}
-					else
-					{
-						_RefreshTimer.Stop();
-					}
+					UpdateRefreshTimer();
 				}
 			}
 		} = true;
@@ -67,8 +61,31 @@ namespace Core.UI.ViewModels;
 				Interval = TimeSpan.FromMilliseconds(1000),
 			};
 			_RefreshTimer.Tick += (_, _) => Refresh();
-			_RefreshTimer.Start();
-			Refresh();
+			// 最初の取得とタイマーの開始は、View が見えたとき (OnViewVisibilityChanged) に行う
+		}
+
+		/// <summary>
+		/// View の表示状態を受け取る。自動更新は Runtime へ Query を送り続けるので、
+		/// 閉じたドキュメントや裏に回ったタブでは止め、見えたらすぐ取り直してから再開する。
+		/// </summary>
+		public void OnViewVisibilityChanged(bool isVisible)
+		{
+			if (_ViewVisible == isVisible)
+			{
+				return;
+			}
+
+			_ViewVisible = isVisible;
+			UpdateRefreshTimer();
+			if (isVisible && AutoRefresh && _Disposed == false)
+			{
+				Refresh();
+			}
+		}
+
+		private void UpdateRefreshTimer()
+		{
+			_RefreshTimer.IsEnabled = AutoRefresh && _ViewVisible && _Disposed == false;
 		}
 
 		private void Refresh()

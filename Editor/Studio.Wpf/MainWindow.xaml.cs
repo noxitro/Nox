@@ -77,6 +77,7 @@ public partial class MainWindow : Window
     {
         if (_ProjectSettingsDocument == null || _ProjectSettingsDocument.Root == null)
         {
+            ReleaseDocument(_ProjectSettingsDocument);
             Core.UI.Views.ProjectSettingsView view = new();
             _ProjectSettingsDocument = new LayoutDocument
             {
@@ -87,7 +88,7 @@ public partial class MainWindow : Window
                 Content = view,
             };
             _ProjectSettingsDocument.Closing += OnProjectSettingsClosing;
-            _ProjectSettingsDocument.Closed += OnProjectSettingsClosed;
+            _ProjectSettingsDocument.Closed += OnOwnedDocumentClosed;
             MainDocumentPane.Children.Add(_ProjectSettingsDocument);
         }
 
@@ -98,6 +99,7 @@ public partial class MainWindow : Window
     {
         if (_ThemeSettingsDocument == null || _ThemeSettingsDocument.Root == null)
         {
+            ReleaseDocument(_ThemeSettingsDocument);
             Views.ThemeSettingsView view = new();
             _ThemeSettingsDocument = new LayoutDocument
             {
@@ -108,7 +110,7 @@ public partial class MainWindow : Window
                 Content = view,
             };
             _ThemeSettingsDocument.Closing += OnThemeSettingsClosing;
-            _ThemeSettingsDocument.Closed += OnThemeSettingsClosed;
+            _ThemeSettingsDocument.Closed += OnOwnedDocumentClosed;
             MainDocumentPane.Children.Add(_ThemeSettingsDocument);
         }
 
@@ -131,8 +133,8 @@ public partial class MainWindow : Window
     {
         if (_EngineSystemGraphDocument == null || _EngineSystemGraphDocument.Root == null)
         {
+            ReleaseDocument(_EngineSystemGraphDocument);
             _EngineSystemGraphDocument = CreateDiagnosticsDocument("EngineSystem Graph", "EngineSystemGraph", new Core.UI.Views.EngineSystemGraphView());
-            _EngineSystemGraphDocument.Closed += (_, _) => _EngineSystemGraphDocument = null;
         }
         return _EngineSystemGraphDocument;
     }
@@ -141,8 +143,8 @@ public partial class MainWindow : Window
     {
         if (_RemoteInstanceManagerDocument == null || _RemoteInstanceManagerDocument.Root == null)
         {
+            ReleaseDocument(_RemoteInstanceManagerDocument);
             _RemoteInstanceManagerDocument = CreateDiagnosticsDocument("Remote Instances", "RemoteInstances", new Core.UI.Views.RemoteInstanceManagerView());
-            _RemoteInstanceManagerDocument.Closed += (_, _) => _RemoteInstanceManagerDocument = null;
         }
         return _RemoteInstanceManagerDocument;
     }
@@ -151,8 +153,8 @@ public partial class MainWindow : Window
     {
         if (_MemoryProfilerDocument == null || _MemoryProfilerDocument.Root == null)
         {
+            ReleaseDocument(_MemoryProfilerDocument);
             _MemoryProfilerDocument = CreateDiagnosticsDocument("Memory Profiler", "MemoryProfiler", new Core.UI.Views.MemoryProfilerView());
-            _MemoryProfilerDocument.Closed += (_, _) => _MemoryProfilerDocument = null;
         }
         return _MemoryProfilerDocument;
     }
@@ -167,8 +169,58 @@ public partial class MainWindow : Window
             CanFloat = false,
             Content = content,
         };
+        document.Closed += OnOwnedDocumentClosed;
         MainDocumentPane.Children.Add(document);
         return document;
+    }
+
+    /// <summary>
+    /// MainWindow が開いた閉じられるドキュメント (設定と診断ビュー) が閉じられたら、手放してフィールドを空ける。
+    /// </summary>
+    private void OnOwnedDocumentClosed(object? sender, System.EventArgs e)
+    {
+        if (sender is not LayoutDocument document)
+        {
+            return;
+        }
+
+        ReleaseDocument(document);
+        ForgetDocument(ref _ProjectSettingsDocument, document);
+        ForgetDocument(ref _ThemeSettingsDocument, document);
+        ForgetDocument(ref _EngineSystemGraphDocument, document);
+        ForgetDocument(ref _RemoteInstanceManagerDocument, document);
+        ForgetDocument(ref _MemoryProfilerDocument, document);
+    }
+
+    private static void ForgetDocument(ref LayoutDocument? field, LayoutDocument document)
+    {
+        if (ReferenceEquals(field, document))
+        {
+            field = null;
+        }
+    }
+
+    /// <summary>
+    /// ドキュメントに付けたイベントを外し、View の ViewModel を破棄する。閉じたときのほか、
+    /// Closed を経ずにレイアウトから外れていたもの (Root が null) を作り直す前にも呼ぶ。
+    /// 診断ビューの ViewModel は Runtime へ 1 秒ごとに Query を送るタイマーを持つので、
+    /// 閉じたときに破棄しないと送り続け、開き直すたびに送り手が増える。
+    /// これらの ViewModel は DI に Transient で登録してあり、View ごとに別のインスタンスなので、ここで破棄してよい。
+    /// </summary>
+    private void ReleaseDocument(LayoutDocument? document)
+    {
+        if (document == null)
+        {
+            return;
+        }
+
+        document.Closing -= OnProjectSettingsClosing;
+        document.Closing -= OnThemeSettingsClosing;
+        document.Closed -= OnOwnedDocumentClosed;
+        if (document.Content is FrameworkElement { DataContext: IDisposable disposable })
+        {
+            disposable.Dispose();
+        }
     }
 
     private void OnProjectSettingsClosing(object? sender, CancelEventArgs e)
@@ -184,16 +236,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnProjectSettingsClosed(object? sender, System.EventArgs e)
-    {
-        if (_ProjectSettingsDocument != null)
-        {
-            _ProjectSettingsDocument.Closing -= OnProjectSettingsClosing;
-            _ProjectSettingsDocument.Closed -= OnProjectSettingsClosed;
-            _ProjectSettingsDocument = null;
-        }
-    }
-
     private void OnThemeSettingsClosing(object? sender, CancelEventArgs e)
     {
         if (sender is not LayoutDocument { Content: Views.ThemeSettingsView view })
@@ -204,20 +246,6 @@ public partial class MainWindow : Window
         if (view.DataContext is Studio.Wpf.ViewModels.ThemeSettingsViewModel viewModel)
         {
             e.Cancel = viewModel.ConfirmClose() == false;
-        }
-    }
-
-    private void OnThemeSettingsClosed(object? sender, System.EventArgs e)
-    {
-        if (_ThemeSettingsDocument != null)
-        {
-            if (_ThemeSettingsDocument.Content is Views.ThemeSettingsView { DataContext: IDisposable disposable })
-            {
-                disposable.Dispose();
-            }
-            _ThemeSettingsDocument.Closing -= OnThemeSettingsClosing;
-            _ThemeSettingsDocument.Closed -= OnThemeSettingsClosed;
-            _ThemeSettingsDocument = null;
         }
     }
 
@@ -260,6 +288,13 @@ public partial class MainWindow : Window
         {
             TryDisposeDataContext(content.Content, disposed);
         }
+        // 閉じたドキュメントは Closed で破棄済み。Closed を経ずにレイアウトから外れたものは上の走査で拾えないので、
+        // 開いたまま持っているドキュメントも直接見る (レイアウトに残っていれば disposed で重複を避ける)
+        TryDisposeDataContext(_ProjectSettingsDocument?.Content, disposed);
+        TryDisposeDataContext(_ThemeSettingsDocument?.Content, disposed);
+        TryDisposeDataContext(_EngineSystemGraphDocument?.Content, disposed);
+        TryDisposeDataContext(_RemoteInstanceManagerDocument?.Content, disposed);
+        TryDisposeDataContext(_MemoryProfilerDocument?.Content, disposed);
     }
 
     private static void TryDisposeDataContext(object? owner, HashSet<object> disposed)
