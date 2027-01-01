@@ -94,13 +94,13 @@ namespace nox::util
 	}
 }
 
-const nox::NodeDescriptor& nox::AssetManager::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::services::AssetManager::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<kInit>,
 #if NOX_DEVELOP
 		Register<kUpdateSendConvertQuery
-		//, nox::RunAfter<nox::dev::editor_remote::EditorRemoteServer::kReceive>
+		//, nox::RunAfter<nox::dev::services::EditorRemoteServer::kReceive>
 		>,
 #endif // NOX_DEVELOP
 
@@ -108,19 +108,19 @@ const nox::NodeDescriptor& nox::AssetManager::GetNodeDescriptor()noexcept
 	>;
 }
 
-nox::AssetManager::AssetManager() :
+nox::services::AssetManager::AssetManager() :
 	load_queue_signal_(0),
 	is_kill_(false)
 {
 
 }
 
-nox::AssetManager::~AssetManager()
+nox::services::AssetManager::~AssetManager()
 {
 
 }
 
-void nox::AssetManager::Init()
+void nox::services::AssetManager::Init()
 {
 	resource_cache_.clear();
 	resource_typeinfo_map_with_extension_.clear();
@@ -129,7 +129,7 @@ void nox::AssetManager::Init()
 	nox::reflection::ForeachDerivedClassInfoList<nox::Asset>([this](const nox::reflection::ClassInfo& class_info)
 		{
 			const nox::attr::Asset* const resource_attr = class_info.GetAttribute<nox::attr::Asset>();
-			NOX_ASSERT(resource_attr != nullptr, u"Asset attribute not found:{0}", class_info.GetFullName());
+			NOX_ASSERT(resource_attr != nullptr, u8"Asset attribute not found:{0}", class_info.GetFullName());
 			if (resource_attr == nullptr)
 			{
 				return;
@@ -147,7 +147,7 @@ void nox::AssetManager::Init()
 }
 
 #if NOX_DEVELOP
-void nox::AssetManager::UpdateSendConvertQuery(nox::dev::editor_remote::EditorRemoteServer& server)
+void nox::services::AssetManager::UpdateSendConvertQuery(nox::dev::services::EditorRemoteServer& server)
 {
 	if (send_query_queue_.empty() == true)
 	{
@@ -172,24 +172,25 @@ void nox::AssetManager::UpdateSendConvertQuery(nox::dev::editor_remote::EditorRe
 }
 #endif // NOX_DEVELOP
 
-void nox::AssetManager::Terminate()
+void nox::services::AssetManager::Terminate()
 {
 	//	ロードスレッドを停止させる（停止フラグを立ててから起こし、終了を待つ）
 	is_kill_.store(true);
 	load_queue_signal_.release();
 	load_thread_.Wait();
 
+	//	まだ参照されているアセットは残り、最後の参照が無くなったときに破棄される
 	for (auto& [path, resource] : resource_cache_)
 	{
 		(void)path;
-		delete resource;
+		nox::IntrusivePtrReleaseReference(*resource);
 	}
 
 	resource_cache_.clear();
 	is_resource_class_cache_built_ = false;
 }
 
-nox::Asset& nox::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBase& handle, const nox::reflection::Type& type)const
+nox::Asset& nox::services::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBase& handle, const nox::reflection::Type& type)const
 {
 	const nox::uint64 asset_id = handle.GetAssetId();
 	//	キャッシュに存在する場合はそれを返す
@@ -222,6 +223,9 @@ nox::Asset& nox::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBas
 		NOX_ASSERT(attr != nullptr, u8"asset attribute not found");
 
 		new_asset = static_cast<nox::Asset*>(type.CreateObject());
+		NOX_ASSERT(new_asset != nullptr, u8"assetを生成できませんでした");
+		//	キャッシュも参照を1つ持つ。使う側が全部手放しても、Terminateまでは破棄されない
+		nox::IntrusivePtrAddReference(*new_asset);
 		resource_cache_.emplace(asset_id, new_asset);
 	}
 
@@ -234,7 +238,7 @@ nox::Asset& nox::AssetManager::CreateAssetImpl(const nox::detail::AssetHandleBas
 	return *new_asset;
 }
 
-void nox::AssetManager::LoadThread()
+void nox::services::AssetManager::LoadThread()
 {
 	while (is_kill_.load() == false)
 	{
@@ -275,7 +279,7 @@ void nox::AssetManager::LoadThread()
 	}
 }
 
-nox::AssetManager::LoadStatus nox::AssetManager::ProcessLoad(nox::Asset& asset)
+nox::services::AssetManager::LoadStatus nox::services::AssetManager::ProcessLoad(nox::Asset& asset)
 {
 	//const auto native_path = nox::util::GetNativeResourcePath(asset.GetPath());
 	//const auto full_native_path = nox::GetFullPath(native_path);
@@ -300,7 +304,7 @@ nox::AssetManager::LoadStatus nox::AssetManager::ProcessLoad(nox::Asset& asset)
 	//	//	(b) ファイルサイズが0でないか(0は破損扱い)
 	//	if (file.GetSize() == 0)
 	//	{
-	//		NOX_ERROR_LINE(nox::log_id::Resource, u8"破損したアセットです(ファイルサイズ0):{0}", asset.GetPath());
+	//		NOX_ERROR_LINE(nox::log_id::kResource, u8"破損したアセットです(ファイルサイズ0):{0}", asset.GetPath());
 	//		return LoadStatus::Corrupted;
 	//	}
 	//}
@@ -308,7 +312,7 @@ nox::AssetManager::LoadStatus nox::AssetManager::ProcessLoad(nox::Asset& asset)
 	////	3. 初期化処理(ネイティブコンバートが完了しているので初期化を呼び出す)
 	//if (asset.Initialize(full_native_path) == false)
 	//{
-	//	NOX_ERROR_LINE(nox::log_id::Resource, u8"アセットの初期化に失敗しました:{0}", asset.GetPath());
+	//	NOX_ERROR_LINE(nox::log_id::kResource, u8"アセットの初期化に失敗しました:{0}", asset.GetPath());
 	//	return LoadStatus::Corrupted;
 	//}
 

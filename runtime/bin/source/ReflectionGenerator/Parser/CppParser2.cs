@@ -2129,9 +2129,9 @@ public class EnumDecl : TypeDecl
 
 							//NOTE:	private reflection対応
 							//		friend declを上手く取得できなので関数で判定
-							if (declImpl.Name == "NoxPrivateReflectionMarker")
+							//		クラステンプレートはリフレクションの対象外なので、何もしない
+							if (declImpl.Name == "NoxPrivateReflectionMarker" && container is RecordDecl parentDeclImpl)
 							{
-								var parentDeclImpl = ((RecordDecl)container);
 								if (parentDeclImpl.ReflectionGenerateKind != ReflectionGenerateKind.IgnoreReflection)
 								{
 									parentDeclImpl.ReflectionGenerateKind = ReflectionGenerateKind.PrivateReflection;

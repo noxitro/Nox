@@ -34,7 +34,7 @@ Editor が読む RuntimeTypeDB にも `nox::test` の型が載っていた。逆
 `InitializeGen` / `FinalizeGen` は本体の `register.cpp` をそのままコンパイルして使う。
 
 `pch.h` は他のプロジェクトの個別のヘッダ (`reflection/reflection_generated_register.h` と `core/test/test_types.h`) を直接 include する。
-生成された `.g.cpp` は `pch.h` しか見ないので、解析の起点 (`reflect.cpp`) と同じものをここでも見せる必要がある (AGENTS.md の include の例外)。
+生成された `.g.cpp` は `pch.h` しか見ないので、解析の起点 (`reflect.cpp`) と同じものをここでも見せる必要がある (`runtime/AGENTS.md` の include の例外)。
 
 ## 名前の末尾 `_test` は外さない
 

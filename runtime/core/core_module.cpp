@@ -7,9 +7,7 @@
 #include	"core_module.h"
 
 #include	"world_registery.h"
-#include	"world_legacy.h"
 #include	"garbage_collector.h"
-#include	"asset_manager.h"
 #include	"scene_manager.h"
 
 #if NOX_DEVELOP
@@ -33,11 +31,11 @@ void CreateEntityLogics()
 void nox::CoreModule::Register(nox::WorldRegistery& registry)const
 {
 	registry.Register<
-		nox::SceneManager,
-		nox::GarbageCollector
+		nox::services::SceneManager,
+		nox::services::GarbageCollector
 #if NOX_DEVELOP
-		, nox::dev::net::SocketScheduler
-		, nox::dev::editor_remote::EditorRemoteServer
+		, nox::dev::services::SocketScheduler
+		, nox::dev::services::EditorRemoteServer
 #endif
 	>();
 }

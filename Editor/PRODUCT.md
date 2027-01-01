@@ -56,6 +56,7 @@ Editor と Runtime を別プロセスに保ちながら、RemoteObject と明示
 3. 高密度でも階層と重要状態を瞬時に走査できるようにする。
 4. Runtime の障害や切断から Editor の編集状態を守る。
 5. 診断機能を日常の編集導線から到達可能にしつつ、通常作業を圧迫させない。
+6. Studio でできる操作は、画面なしでも同じ操作口から呼べるようにする。Studio だけの機能を作らない (方針は `docs/ai-operability.md`)。
 
 ## Accessibility & Inclusion
 

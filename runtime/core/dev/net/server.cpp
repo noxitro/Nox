@@ -6,7 +6,6 @@
 #include	"pch.h"
 #include	"server.h"
 
-#include	"socket_scheduler.h"
 #include	"dev_net_log_id.h"
 
 namespace nox::dev::net
@@ -37,13 +36,13 @@ namespace nox::dev::net
 			const auto poll_result = nox::os::network::Poll(entries, k_hand_shake_timeout_milliseconds);
 			if (poll_result.has_value() == false)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"poll(handshake{0}) failed. error={1}", stage, ToLogCode(poll_result.error()));
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"poll(handshake{0}) failed. error={1}", stage, ToLogCode(poll_result.error()));
 				return false;
 			}
 
 			if (*poll_result == 0)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"timeout handshake{0}", stage);
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"timeout handshake{0}", stage);
 				return false;
 			}
 
@@ -51,14 +50,14 @@ namespace nox::dev::net
 			if (nox::util::IsBitAnd(returned, nox::os::network::PollEvent::Error) ||
 				nox::util::IsBitAnd(returned, nox::os::network::PollEvent::Invalid))
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"exception handshake{0}", stage);
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"exception handshake{0}", stage);
 				return false;
 			}
 
 			//	相手が閉じたとき (HangUp) も Readable が立ち、続く受信が 0 バイトで切断を返す
 			if (nox::util::IsBitAnd(returned, nox::os::network::PollEvent::Readable) == false)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"invalid socket handshake{0}", stage);
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"invalid socket handshake{0}", stage);
 				return false;
 			}
 			return true;
@@ -91,7 +90,7 @@ bool nox::dev::net::Server::Startup(const InitializeContext& context)
 	const auto created = nox::os::network::CreateSocket(nox::os::network::IpFamily::IPv4, nox::os::network::Protocol::TCP);
 	if (created.has_value() == false)
 	{
-		NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"socketの作成に失敗しました error={0}", ToLogCode(created.error()));
+		NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"socketの作成に失敗しました error={0}", ToLogCode(created.error()));
 		return false;
 	}
 	this->socket_ = *created;
@@ -108,7 +107,7 @@ bool nox::dev::net::Server::Startup(const InitializeContext& context)
 	//	非ブロッキング
 	if (const nox::os::network::Error error = nox::os::network::SetNonBlocking(this->socket_, true); error != nox::os::network::Error::None)
 	{
-		NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"非ブロッキングの設定に失敗しました error={0}", ToLogCode(error));
+		NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"非ブロッキングの設定に失敗しました error={0}", ToLogCode(error));
 		return false;
 	}
 
@@ -123,14 +122,14 @@ bool nox::dev::net::Server::Startup(const InitializeContext& context)
 	//	socketにアドレスを割り当て (全てのマシンを受け付け)
 	if (const nox::os::network::Error error = nox::os::network::Bind(this->socket_, nox::os::network::EndPoint::IPv4Any(this->initialize_context_.port)); error != nox::os::network::Error::None)
 	{
-		NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"Bindに失敗しました port={0} error={1}", this->initialize_context_.port, ToLogCode(error));
+		NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"Bindに失敗しました port={0} error={1}", this->initialize_context_.port, ToLogCode(error));
 		return false;
 	}
 
 	//	接続待ち状態にする
 	if (nox::os::network::Listen(this->socket_, this->initialize_context_.max_connection) != nox::os::network::Error::None)
 	{
-		NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"Listenに失敗しました");
+		NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"Listenに失敗しました");
 		return false;
 	}
 
@@ -158,7 +157,7 @@ void	nox::dev::net::Server::Connection()
 				//	接続待ち無し
 				break;
 			}
-			NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"Acceptに失敗しました。error={0}", ToLogCode(error));
+			NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"Acceptに失敗しました。error={0}", ToLogCode(error));
 			break;
 		}
 
@@ -187,13 +186,13 @@ void	nox::dev::net::Server::Connection()
 			auto r = nox::dev::net::ReceiveAll(client_socket, dest_buffer.data(), static_cast<nox::int32>(k_hand_shake_str1.length()));
 			if (!r)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"ハンドシェイク1の受信に失敗しました");
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"ハンドシェイク1の受信に失敗しました");
 				break;
 			}
 
 			if (std::string_view(dest_buffer.data(), dest_buffer.size()) != k_hand_shake_str1)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"ハンドシェイク1の内容が不正です");
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"ハンドシェイク1の内容が不正です");
 				break;
 			}
 		}
@@ -203,7 +202,7 @@ void	nox::dev::net::Server::Connection()
 			const auto r = nox::dev::net::SendAll(client_socket, k_hand_shake_str2.data(), static_cast<nox::int32>(k_hand_shake_str2.length()));
 			if (!r)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"ハンドシェイク2の送信に失敗しました");
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"ハンドシェイク2の送信に失敗しました");
 				break;
 			}
 		}
@@ -219,13 +218,13 @@ void	nox::dev::net::Server::Connection()
 			auto r = nox::dev::net::ReceiveAll(client_socket, dest_buffer.data(), static_cast<nox::int32>(k_hand_shake_str3.length()));
 			if (!r)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"ハンドシェイク3の受信に失敗しました");
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"ハンドシェイク3の受信に失敗しました");
 				break;
 			}
 
 			if (std::string_view(dest_buffer.data(), dest_buffer.size()) != k_hand_shake_str3)
 			{
-				NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"ハンドシェイク3の内容が不正です");
+				NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u"ハンドシェイク3の内容が不正です");
 				break;
 			}
 
@@ -255,14 +254,14 @@ void	nox::dev::net::Server::Connection()
 				}
 			}
           client_list_.emplace_back(PeerContext{ .connection = connection_context, .socket = client_socket });
-			NOX_INFO_LINE(nox::dev::net::log_id::DevNet, u"接続完了 name:{0}, port{1}", connection_context.peername, connection_context.portname);
+			NOX_INFO_LINE(nox::dev::net::log_id::kDevNet, u"接続完了 name:{0}, port{1}", connection_context.peername, connection_context.portname);
 
 			event_handler_.OnServerConnected(connection_context);
 		}
 	}
 }
 
-void nox::dev::net::Server::Update(nox::legacy::World& world)
+void nox::dev::net::Server::Update()
 {
 	if (IsStartup() == false)
 	{
@@ -328,7 +327,7 @@ void nox::dev::net::Server::Update(nox::legacy::World& world)
 				continue;
 			}
 
-			event_handler_.OnServerReceive(world);
+			event_handler_.OnServerReceive();
 		}
 
 		//	Disconnect で数が減ったときは、続きの位置がずれるので次の Update に回す
@@ -370,7 +369,7 @@ void nox::dev::net::Server::Disconnect(const nox::os::network::Socket socket)
 
 	if (it == client_list_.end())
 	{
-		NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"切断するクライアントが見つかりませんでした socket={0}", socket.value);
+		NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"切断するクライアントが見つかりませんでした socket={0}", socket.value);
 		return;
 	}
 
@@ -378,7 +377,7 @@ void nox::dev::net::Server::Disconnect(const nox::os::network::Socket socket)
 	(void)nox::os::network::Shutdown(closing, nox::os::network::ShutdownMode::Both);
 	(void)nox::os::network::Close(closing);
 
-	NOX_INFO_LINE(nox::dev::net::log_id::DevNet, u"切断完了 name:{0}, port:{1}", it->connection.peername, it->connection.portname);
+	NOX_INFO_LINE(nox::dev::net::log_id::kDevNet, u"切断完了 name:{0}, port:{1}", it->connection.peername, it->connection.portname);
 	event_handler_.OnServerDisconnected(it->connection);
 	client_list_.erase(it);
 }

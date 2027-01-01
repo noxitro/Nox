@@ -32,7 +32,7 @@ namespace nox
 		{
 			static_assert(std::is_polymorphic_v<T> == false, "Componentは仮想関数を持てません");
 			static_assert(std::is_final_v<T>, "Componentはfinalである必要があります");
-			static_assert(std::is_trivially_destructible_v<T>, "Componentはtrivially destructibleである必要があります");
+			static_assert(std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>, "Componentは、trivially copyableかつtrivially destructibleである必要があります");
 			static_assert(alignof(T) <= 16, "Componentのアラインメントは16byte以下である必要があります");
 			return true;
 		}

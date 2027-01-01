@@ -34,43 +34,25 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 |---|---|
 | `main.cpp` | エントリポイント。`nox::memory::Initialize` → `nox::reflection::Initialize` の順で初期化してから `RUN_ALL_TESTS()` |
 | `test_new_delete.cpp` | gtest の DLL とヒープを揃えるための標準 `operator new` / `delete`（`kernel/test/README.md` の説明と同じ理由。これが無いと `main` 到達前に落ちる） |
-| `core_self_test.cpp` | 同ディレクトリの `NOX_ASSERT` ベースのセルフテスト（`delegate_test.cpp` / `entity_command_buffer_test.cpp` / `entity_ecs_test.cpp` / `job_system_test.cpp` / `test_reflection.cpp`）を gtest のケースとして走らせる |
+| `core_self_test.cpp` | 同ディレクトリの `NOX_ASSERT` ベースのセルフテスト（`delegate_test.cpp` / `job_system_test.cpp` / `test_reflection.cpp`）を gtest のケースとして走らせる |
 | `reflection_variable_test.cpp` | `nox::reflection::VariableInfo` の getter / setter / アドレス取得の回帰テスト |
-| `updater_graph_layering_test.cpp` | `UpdaterGraph` の衝突判定とレイヤリングの検証。時間に依存しない |
-| `updater_graph_benchmark.cpp` | 並列化が実際に効くかの実測。全ケース `DISABLED_` で CI では走らない |
-| `updater_worker_count_test.cpp` | `--serial-updater` / `--updater-workers=N` の解析規則の検証 |
-
-### UpdaterGraph のテストについて
-
-`updater_graph_layering_test.cpp` は `nox::legacy::ConflictsUpdaterNodeAccess` /
-`nox::legacy::BuildUpdaterLayerIndices` / `nox::legacy::UpdaterGraph::Rebuild` を直接叩く。
-いずれも public かつ `World` 非依存なので、`World::Init()` が private でも検証できる
-（`updater_graph_legacy.h` にもその意図が書いてある）。
-
-EntityLogic の更新メソッドは通常リフレクション生成コードが購読するが、ここでは
-`nox::legacy::EntityLogicMethodTable` の手書き特殊化（`entity_logic_legacy.h` が用意している
-エスケープハッチ）を使っている。おかげでテスト専用の型を `core/test/test_types.h` へ
-足す必要がなく、テストが生成器の出力に依存しない。
-
-`updater_graph_benchmark.cpp` は実行時間に依存するので CI に載せない。手で測るときは:
-
-```cmd
-build\runtime\x64\Release\core_test.exe --gtest_also_run_disabled_tests --gtest_filter=UpdaterGraphBenchmark.*
-```
-
-ワーカー数を振って中央値を表で出す。`runtime.exe` 側で同じことをするには
-`--serial-updater`（0本）か `--updater-workers=N` を渡す。
-
-その解析は `nox::legacy::ResolveUpdaterWorkerCount`（`world_legacy.h`。`World` のメンバではなく
-自由関数）が担う。「引数列 + 既定値」だけを見る純粋関数なので、
-`World` を組み立てず、プロセスの実引数にも論理プロセッサ数にも依存せずに
-`updater_worker_count_test.cpp` から全分岐を踏める。
-テスト都合で `World` の公開範囲は広げていない。
+| `reflection_derived_class_test.cpp` | `nox::reflection::ForeachDerivedClassInfoList` が、派生クラスを漏れも重複もなく列挙することの検証 |
+| `exit_after_frames_test.cpp` | `--exit-after-frames=N` の解析規則の検証 |
+| `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が、`GetExecuteHandler()` の返すラムダの引数 (自分自身・Service・応答) を型から解決することの検証 |
+| `world_service_test.cpp` | `nox::World` が Service を生成し、Init / Update / Terminate を決まった順に呼ぶことの検証 |
+| `garbage_collector_test.cpp` | 参照が無くなった `nox::Object` を、`GarbageCollector` がちょうど 1 度だけ破棄することの検証 (また参照されたとき、`Init` の前と `Terminate` の途中・後に手放したとき、複数のスレッドから参照・手放しをしたとき) |
+| `world_entity_test.cpp` | entity の生成・破棄と、Component の追加・削除 (中身の引き継ぎ、Chunk をまたぐ行の入れ替え、古いハンドル) の検証 |
+| `world_system_test.cpp` | `EntitySystem` / `EntityLogic` の実行、Add / Remove の呼び方、`EntityCommands` の反映、毎 tick の確保 0 の検証 |
+| `world_random_test.cpp` | 決まった乱数で付け外し・生成・破棄を繰り返し、単純なモデルと同じ中身になることと、Add / Remove が対で呼ばれることの検証 |
+| `updater_graph_order_test.cpp` | `RunAfter` / `RunBefore` による実行順と、循環・相手の登録漏れの検出の検証 |
+| `world_test_module.h` | 上のテストが、使う型だけを登録するための module |
 
 ## リフレクションのテスト用型について
 
 `reflection_variable_test.cpp` が使う型は
-`runtime/core/test/reflection_variable_test_types.h` にある。
+`runtime/core/test/reflection_variable_test_types.h`、
+`reflection_derived_class_test.cpp` が使う型は
+`runtime/core/test/reflection_derived_class_test_types.h` にある。
 
 リフレクション生成器は解析の起点 (`reflect.cpp`) から辿れる型しか見ない。
 テスト専用の型は集約ヘッダ `core/test/test_types.h` に載せ、テスト用の生成プロジェクト
@@ -85,7 +67,7 @@ build\runtime\x64\Release\core_test.exe --gtest_also_run_disabled_tests --gtest_
 
 `core_test` と `reflection_generated_test` は `runtime.slnx` の既定のビルドから外してある
 (`<Build Project="false" />`)。ソリューションを建てた後、`reflection_generated_test` → `core_test` の順に建てる
-(CI の Build test projects と同じ手順。プロパティの渡し方は `.github/workflows/ci.yml` を参照)。
+(CI の Build test projects と同じ手順。コマンドとプロパティの渡し方は `kernel/test/README.md` の「コマンドラインでのビルド」)。
 Master を含む全構成で建てられる。
 Visual Studio では `reflection_generated_test` を先に右クリックでビルドする (依存先としては建たないことがある。`runtime/reflection_generated_test/README.md`)。
 

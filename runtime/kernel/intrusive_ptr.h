@@ -40,7 +40,7 @@ namespace nox
 		void IntrusivePtrAbort();
 
 		template<class T>
-		inline void IntrusivePtrAddReferenceWrapper(T* ptr)
+		inline void IntrusivePtrAddReferenceWrapper(T* ptr)noexcept
 		{
 			if constexpr (IntrusivePtrAddReferenceConcept<T>)
 			{
@@ -61,7 +61,7 @@ namespace nox
 		}
 
 		template<class T>
-		inline void IntrusivePtrReleaseReferenceWrapper(T* ptr)
+		inline void IntrusivePtrReleaseReferenceWrapper(T* ptr)noexcept
 		{
 			if constexpr (IntrusivePtrReleaseReferenceConcept<T>)
 			{
@@ -85,6 +85,8 @@ namespace nox
 
 	/// @brief		侵入型スマートポインタ
 	/// @details	リソースカウンタアクセサ、解放メソッドは各自用意
+	///				参照の数え方は、どの作り方でも同じ。生ポインタから作るときも、コピーするときも 1 つ増やし、
+	///				破棄・代入・Resetで、それまで指していたものを 1 つ減らす。ムーブでは増減しない。
 	template<class T>
 	class IntrusivePtr final
 	{
@@ -97,12 +99,13 @@ namespace nox
 		inline IntrusivePtr(T*const& instance)noexcept :
 			instance_(instance)
 		{
+			AddRef();
 		}
 
 		inline constexpr IntrusivePtr(const IntrusivePtr& ths)noexcept :
 			instance_(ths.instance_)
 		{
-			nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
+			AddRef();
 		}
 
 		inline constexpr IntrusivePtr(IntrusivePtr&& ths)noexcept :
@@ -116,14 +119,14 @@ namespace nox
 		inline constexpr IntrusivePtr(U*const& instance)noexcept :
 			instance_(static_cast<U*>(instance))
 		{
-			nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
+			AddRef();
 		}
 
 		template<std::derived_from<T> U>
 		inline constexpr IntrusivePtr(const IntrusivePtr<U>& rhs):
 			instance_(static_cast<T*>(rhs.instance_))
 		{
-			nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
+			AddRef();
 		}
 
 		template<std::derived_from<T> U>
@@ -137,7 +140,7 @@ namespace nox
 			inline constexpr IntrusivePtr(const IntrusivePtr<U>& rhs, nox::detail::IntrusivePtrDownCastTag tag):
 			instance_(static_cast<T*>(rhs.instance_))
 		{
-			nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
+			AddRef();
 		}
 
 		///// @brief 親から子の型へのキャストmove
@@ -152,33 +155,22 @@ namespace nox
 
 		inline ~IntrusivePtr()
 		{
-			if (instance_ == nullptr)
-			{
-				return;
-			}
-
-			nox::detail::IntrusivePtrReleaseReferenceWrapper(instance_);
+			Release(instance_);
 		}
 
 		inline void Reset()
 		{
-			if (instance_ == nullptr)
-			{
-				return;
-			}
-			nox::detail::IntrusivePtrReleaseReferenceWrapper(instance_);
-
-			instance_ = nullptr;
+			Exchange(nullptr);
 		}
 
 		inline void Reset(T* const instance)
 		{
-			this->Reset();
-			instance_ = instance;
-			if (instance_ != nullptr)
+			//	同じものを指し直すときに、途中で参照が無くならないように、先に増やす
+			if (instance != nullptr)
 			{
-				nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
+				nox::detail::IntrusivePtrAddReferenceWrapper(instance);
 			}
+			Exchange(instance);
 		}
 
 		inline constexpr bool operator==(std::nullptr_t)const noexcept
@@ -188,42 +180,28 @@ namespace nox
 
 		inline constexpr IntrusivePtr& operator=(const IntrusivePtr& rhs)
 		{
-			instance_ = rhs.instance_;
-
-			// 新しいインスタンスの参照カウントを増やす
-			if (instance_ != nullptr)
-			{
-				nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
-			}
-
+			Reset(rhs.instance_);
 			return *this;
 		}
 
 		inline constexpr IntrusivePtr& operator=(IntrusivePtr&& rhs)noexcept
 		{
-			instance_ = rhs.instance_;
-			rhs.instance_ = nullptr;
-
+			//	自分自身のムーブでも中身が残るように、先に rhs を空にする
+			Exchange(std::exchange(rhs.instance_, nullptr));
 			return *this;
 		}
 
 		template<std::derived_from<T> U>
 		inline constexpr IntrusivePtr& operator=(const IntrusivePtr<U>& rhs)
 		{
-			instance_ = static_cast<T*>(rhs.instance_);
-			// 新しいインスタンスの参照カウントを増やす
-			if (instance_ != nullptr)
-			{
-				nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
-			}
+			Reset(static_cast<T*>(rhs.instance_));
 			return *this;
 		}
 
 		template<std::derived_from<T> U>
 		inline constexpr IntrusivePtr& operator=(IntrusivePtr<U>&& rhs)noexcept
 		{
-			instance_ = static_cast<T*>(rhs.instance_);
-			rhs.instance_ = nullptr;
+			Exchange(static_cast<T*>(std::exchange(rhs.instance_, nullptr)));
 			return *this;
 		}
 
@@ -246,14 +224,29 @@ namespace nox
 
 		[[nodiscard]] inline constexpr operator bool()const noexcept { return instance_ != nullptr; }
 	private:
-		inline constexpr void AddRef()
+		/// @brief 指しているものがあれば、参照を増やす
+		inline constexpr void AddRef()noexcept
 		{
-
+			if (instance_ != nullptr)
+			{
+				nox::detail::IntrusivePtrAddReferenceWrapper(instance_);
+			}
 		}
 
-		inline constexpr void Release()
+		static inline constexpr void Release(T* const instance)noexcept
 		{
-		
+			if (instance != nullptr)
+			{
+				nox::detail::IntrusivePtrReleaseReferenceWrapper(instance);
+			}
+		}
+
+		/// @brief 指す先を差し替え、それまで指していたものの参照を減らす
+		/// @details 減らした結果として、この IntrusivePtr に触る処理が動いてもよいように、差し替えてから減らす
+		/// @param instance 参照を増やし終えたもの
+		inline constexpr void Exchange(T* const instance)noexcept
+		{
+			Release(std::exchange(instance_, instance));
 		}
 
 	private:

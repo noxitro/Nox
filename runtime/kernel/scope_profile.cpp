@@ -21,5 +21,5 @@ nox::util::ScopeProfile::ScopeProfile(const std::u16string_view label)
 nox::util::ScopeProfile::~ScopeProfile()
 {
 	const std::u16string_view s = label_.data();
-	NOX_INFO_LINE(nox::log_id::Kernel, u"{0}:{1}msec", s, stop_watch_.ElapsedMilliseconds());
+	NOX_INFO_LINE(nox::log_id::kKernel, u"{0}:{1}msec", s, stop_watch_.ElapsedMilliseconds());
 }

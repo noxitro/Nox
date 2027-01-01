@@ -7,7 +7,7 @@
 
 namespace nox
 {
-	namespace dev::editor_remote
+	namespace dev::services
 	{
 		class EditorRemoteServer;
 	}
@@ -56,7 +56,7 @@ namespace nox
 	public:
 		LogService();
 
-		void AttachServer(nox::dev::editor_remote::EditorRemoteServer& server);
+		void AttachServer(nox::dev::services::EditorRemoteServer& server);
 		void DetachServer();
 
 		void AddLog(std::u8string_view message, std::u8string_view callstack, std::u8string_view channel, nox::debug::LogLevel level);
@@ -68,7 +68,7 @@ namespace nox
 	private:
 		std::array<nox::uint8, k_buffer_size> buffer_;
 		std::uint32_t read_position_;
-		nox::dev::editor_remote::EditorRemoteServer* server_;
+		nox::dev::services::EditorRemoteServer* server_;
 		nox::Mutex mutex_;
 		std::atomic<nox::uint32> write_position_;
 		nox::ReadWriteLock rw_lock_;

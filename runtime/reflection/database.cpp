@@ -53,7 +53,7 @@ namespace nox::reflection
 
 			inline const nox::reflection::ClassInfo& getClassInfo()const noexcept
 			{
-				NOX_ASSERT(class_info != nullptr, u"ClassInfo is null");
+				NOX_ASSERT(class_info != nullptr, u8"ClassInfo is null");
 				return *class_info;
 			}
 
@@ -136,7 +136,7 @@ namespace nox::reflection
 		inline	const nox::reflection::ClassNode& GetRootClassNode()noexcept
 		{
 			auto r = GetDB().chunk_with_type_id.class_node_map.find(&nox::reflection::Typeof<nox::reflection::ReflectionObject>());
-			NOX_ASSERT(r != GetDB().chunk_with_type_id.class_node_map.end(), u"ReflectionObject class node not found");
+			NOX_ASSERT(r != GetDB().chunk_with_type_id.class_node_map.end(), u8"ReflectionObject class node not found");
 			return r->second;
 		}
 
@@ -192,7 +192,7 @@ void nox::reflection::Initialize()
 
 	//	
 	{
-		NOX_INFO_LINE(nox::log_id::Reflection, u"=====typedb=====");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"=====typedb=====");
 		nox::uint32 class_count = 0;
 		nox::uint32 enum_count = 0;
 		nox::uint32 function_count = 0;
@@ -204,16 +204,16 @@ void nox::reflection::Initialize()
 			function_count += static_cast<nox::uint32>(GetDB().chunk_with_type_id.function_map.size());
 			variable_count += static_cast<nox::uint32>(GetDB().chunk_with_type_id.variable_map.size());
 		}
-		NOX_INFO_LINE(nox::log_id::Reflection, u"class type count:{0}", class_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"enum type count:{0}", enum_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"function count:{0}", function_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"variable count:{0}", variable_count);
-		NOX_INFO_LINE(nox::log_id::Reflection, u"=====typedb end=====");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"class type count:{0}", class_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"enum type count:{0}", enum_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"function count:{0}", function_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"variable count:{0}", variable_count);
+		NOX_INFO_LINE(nox::log_id::kReflection, u"=====typedb end=====");
 	}
 
 	//	dump class node
 	{
-		NOX_INFO_LINE(nox::log_id::Reflection, u"======class node dump======");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"======class node dump======");
 
 
 		constexpr std::array<nox::char16, 1024> space = []()constexpr noexcept->auto
@@ -230,11 +230,11 @@ void nox::reflection::Initialize()
 			{
 				if (depth > 0)
 				{
-					NOX_INFO_LINE(nox::log_id::Reflection, u"{0}{1}", std::u16string_view(space.data(), depth), node.getClassInfo().GetFullName());
+					NOX_INFO_LINE(nox::log_id::kReflection, u"{0}{1}", std::u16string_view(space.data(), depth), node.getClassInfo().GetFullName());
 				}
 				else 
 				{
-					NOX_INFO_LINE(nox::log_id::Reflection, u"{0}", node.getClassInfo().GetFullName());
+					NOX_INFO_LINE(nox::log_id::kReflection, u"{0}", node.getClassInfo().GetFullName());
 				}
 
 				if (node.child_ptr != nullptr)
@@ -250,7 +250,7 @@ void nox::reflection::Initialize()
 
 		dump_class_node(GetRootClassNode());
 
-		NOX_INFO_LINE(nox::log_id::Reflection, u"======class node dump end======");
+		NOX_INFO_LINE(nox::log_id::kReflection, u"======class node dump end======");
 	}
 }
 
@@ -326,26 +326,32 @@ namespace nox::reflection
 
 void nox::reflection::ForeachDerivedClassInfoList(const nox::reflection::Type& type, std::move_only_function<void(const nox::reflection::ClassInfo&)> callback, bool include_self, bool recursive)
 {
-	const auto search = [&type, &callback, include_self, recursive](this auto self, const nox::reflection::ClassNode& node, bool target_child = false)->void
+	const nox::reflection::ClassNode* const target = nox::reflection::FindClassNode(type);
+	if (target == nullptr)
+	{
+		return;
+	}
+
+	//	基底として名前が出ただけの型 (テンプレートの実体など) には、渡せる情報が無い
+	if (include_self == true && target->class_info != nullptr)
+	{
+		callback(*target->class_info);
+	}
+
+	//	targetより下だけを辿るので、targetの兄弟や別の枝は混ざらない
+	const auto enumerate_children = [&callback, recursive](this const auto& self, const nox::reflection::ClassNode& parent)->void
 		{
-			const bool target_self = node.type == type;
-			if (target_child || (include_self && target_self))
+			for (const nox::reflection::ClassNode* child = parent.child_ptr; child != nullptr; child = child->next_ptr)
 			{
-				callback(node.getClassInfo());
-			}
-
-			if (node.child_ptr != nullptr)
-			{
-				self(*node.child_ptr, target_self);
-			}
-
-			if (node.next_ptr != nullptr)
-			{
-				self(*node.next_ptr);
+				callback(child->getClassInfo());
+				if (recursive == true)
+				{
+					self(*child);
+				}
 			}
 		};
 
-	search(nox::reflection::GetRootClassNode());
+	enumerate_children(*target);
 }
 
 const nox::reflection::EnumInfo* nox::reflection::FindEnumInfo(const nox::reflection::Type& type)noexcept
@@ -452,9 +458,9 @@ void	nox::reflection::Register(const nox::reflection::ClassInfo& data)
 	if (data.GetType().IsUnion() == true)
 	{
 		const auto r = GetDB().chunk_with_type_id.union_map.emplace(&type, data);
-		NOX_ASSERT(r.second, u"union already registered:{}", data.GetFullName());
+		NOX_ASSERT(r.second, u8"union already registered:{}", data.GetFullName());
 		const auto r2 = GetDB().chunk_with_name_hash.union_map.emplace(nox::util::Crc32(data.GetFullName()), data);
-		NOX_ASSERT(r2.second, u"union already registered with name hash:{}", data.GetFullName());
+		NOX_ASSERT(r2.second, u8"union already registered with name hash:{}", data.GetFullName());
 		return;
 	}
 	else
@@ -466,20 +472,20 @@ void	nox::reflection::Register(const nox::reflection::ClassInfo& data)
 			{
 				//	既に存在する場合
 				ClassNode& node = r.value();
-				NOX_ASSERT(node.class_info == nullptr, u"already registered class info:{}", data.GetFullName());
+				NOX_ASSERT(node.class_info == nullptr, u8"already registered class info:{}", data.GetFullName());
 				node.class_info = &data;
 
 				const auto r2 = GetDB().chunk_with_name_hash.class_node_map.emplace(nox::util::Crc32(data.GetFullName()), node);
-				NOX_ASSERT(r2.second, u"class already registered with name hash:{}", data.GetFullName());
+				NOX_ASSERT(r2.second, u8"class already registered with name hash:{}", data.GetFullName());
 				return node;
 			}
 			else
 			{
 				const auto r2 = GetDB().chunk_with_type_id.class_node_map.emplace(&type, ClassNode(data));
-				NOX_ASSERT(r2.second, u"class already registered:{}", data.GetFullName());
+				NOX_ASSERT(r2.second, u8"class already registered:{}", data.GetFullName());
 				ClassNode& new_class_node = r2.first->second;
 				const auto r3 = GetDB().chunk_with_name_hash.class_node_map.emplace(nox::util::Crc32(data.GetFullName()), new_class_node);
-				NOX_ASSERT(r3.second, u"class already registered with name hash:{}", data.GetFullName());
+				NOX_ASSERT(r3.second, u8"class already registered with name hash:{}", data.GetFullName());
 				return new_class_node;
 			}
 			}();
@@ -494,7 +500,7 @@ void	nox::reflection::Register(const nox::reflection::ClassInfo& data)
 			if (GetDB().chunk_with_type_id.class_node_map.contains(&base_type) == false)
 			{
 				const auto r = GetDB().chunk_with_type_id.class_node_map.emplace(&base_type, ClassNode(base_type));
-				NOX_ASSERT(r.second, u"base class already registered:{}", base_type.GetTypeName());
+				NOX_ASSERT(r.second, u8"base class already registered:{}", base_type.GetTypeName());
 			}
 
 			ClassNode& parent_class_node = GetDB().chunk_with_type_id.class_node_map.at(&base_type);
@@ -586,9 +592,9 @@ void nox::reflection::Register(const nox::reflection::EnumInfo& data)
 	const nox::reflection::Type& type = data.GetType();
 
 	const auto r = GetDB().chunk_with_type_id.enum_map.emplace(&type, data);
-	NOX_ASSERT(r.second, u"enum already registered:{}", data.GetFullName());
+	NOX_ASSERT(r.second, u8"enum already registered:{}", data.GetFullName());
 	const auto r2 = GetDB().chunk_with_name_hash.enum_map.emplace(nox::util::Crc32(data.GetFullName()), data);
-	NOX_ASSERT(r2.second, u"enum already registered with name hash:{}", data.GetFullName());
+	NOX_ASSERT(r2.second, u8"enum already registered with name hash:{}", data.GetFullName());
 }
 
 void nox::reflection::Unregister(const nox::reflection::EnumInfo& data)

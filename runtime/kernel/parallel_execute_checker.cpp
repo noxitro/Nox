@@ -88,13 +88,13 @@ void nox::util::ParallelExecuteChecker::Enter(nox::util::detail::ParallelExecute
 	{
 		if (option == nox::util::detail::ParallelExecuteCheckOption::SourceLocation)
 		{
-			NOX_ERROR_LINE(nox::log_id::Kernel, u"並列実行を検知しました {}:{}", location.file_name(), location.line());
+			NOX_ERROR_LINE(nox::log_id::kKernel, u"並列実行を検知しました {}:{}", location.file_name(), location.line());
 		}
 		else
 		{
 			nox::stack_walker::StackWalkerSlim walker;
 			walker.Collect();
-			NOX_ERROR_LINE(nox::log_id::Kernel, u"並列実行を検知しました");
+			NOX_ERROR_LINE(nox::log_id::kKernel, u"並列実行を検知しました");
 			walker.Trace();
 		}
 	}

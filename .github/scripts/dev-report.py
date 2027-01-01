@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Nox の開発レポート (日次 / 週次) を作り、AI レビューを添えて Discord に投稿する。
 
-以前は別リポジトリで GitHub API と GitHub Models を使っていたが、次の理由でこちらへ
-移した。
+以前は別のリポジトリで GitHub API と GitHub Models を
+使っていたが、次の理由でこちらへ移した。
   - GitHub Models は 2026-07-30 に提供終了した
   - 別リポジトリだと PAT の期限管理と private の Actions 枠が要る。ここなら
     チェックアウト済みの git を読むだけで済み、公開リポジトリなので実行も無料
   - 差分を API 経由で取っていたため 1 ファイル 500 文字で切っており、ほとんど
     見られていなかった。手元の git なら差分を丸ごと渡せる
-  - レビューの基準に AGENTS.md (このリポジトリの規約) をそのまま渡せる
+  - レビューの基準に AGENTS.md (このリポジトリの規約。runtime/ と Editor/ の分も) をそのまま渡せる
 
 日次 (daily):
   前回レポートした main の地点から、今の HEAD までを対象にする。前回の地点は
@@ -292,18 +292,26 @@ def build_diff_payload(files, patches):
     return body, omitted
 
 
+# レビューの基準にする規約。フォルダごとに分けた AGENTS.md を足したら、ここにも足す
+RULE_FILES = ("AGENTS.md", "runtime/AGENTS.md", "Editor/AGENTS.md")
+
+
 def load_rules():
-    """レビューの基準にする AGENTS.md。規約の正典はこのファイルなので、複製せずに実行時に読む。"""
+    """レビューの基準にする AGENTS.md。規約の正典はこれらのファイルなので、複製せずに実行時に読む。"""
     root = git("rev-parse", "--show-toplevel").strip()
-    try:
-        with open(os.path.join(root, "AGENTS.md"), encoding="utf-8-sig") as f:
-            return f.read()
-    except OSError:
-        return "(AGENTS.md を読めなかった)"
+    parts = []
+    for path in RULE_FILES:
+        try:
+            with open(os.path.join(root, path), encoding="utf-8-sig") as f:
+                body = f.read().strip()
+        except OSError:
+            body = f"({path} を読めなかった)"
+        parts.append(f'<file path="{path}">\n{body}\n</file>')
+    return "\n\n".join(parts)
 
 
 SYSTEM_PROMPT = """あなたは Nox ゲームエンジン (Windows 向け C++ ランタイム + C#/WPF エディタ) の
-シニアレビュアーです。以下はこのリポジトリの規約 (AGENTS.md) で、レビューの判断基準です。
+シニアレビュアーです。以下はこのリポジトリの規約 (AGENTS.md。runtime/ と Editor/ の分は、そのフォルダだけに当てはまる) で、レビューの判断基準です。
 特に「最優先ルール」(CPU/メモリ性能、ヒープ確保の撤廃、Runtime で例外を使わない) と
 コーディング規約・ファイル形式・WPF テーマ規約への違反は必ず指摘してください。
 

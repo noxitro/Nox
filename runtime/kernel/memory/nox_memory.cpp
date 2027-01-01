@@ -252,7 +252,7 @@ void	nox::memory::CheckMemoryLeak()
 			}
 
 			const nox::memory::SegmentType segment_type = heap_info.segment_type;
-			NOX_ERROR_LINE(nox::log_id::Memory, u"Memory Leak Detected\n\tsegment:{0}, size:{1}", nox::memory::GetSegmentTypeNameU32(segment_type), heap_info.size);
+			NOX_ERROR_LINE(nox::log_id::kMemory, u"Memory Leak Detected\n\tsegment:{0}, size:{1}", nox::memory::GetSegmentTypeNameU32(segment_type), heap_info.size);
 
             if (heap_info.profile_handle == 0)
             {
@@ -287,7 +287,7 @@ void	nox::memory::CheckMemoryLeak()
 
     if (leak_count > 0)
     {
-		NOX_ERROR_LINE(nox::log_id::Memory, u"Total Memory Leak Count: {0}", leak_count);
+		NOX_ERROR_LINE(nox::log_id::kMemory, u"Total Memory Leak Count: {0}", leak_count);
     }
 }
 
@@ -305,7 +305,7 @@ void    nox::memory::detail::BeginMemorySegment(const SegmentType segment)
 	nox::memory::ThreadMemoryInfo& thread_memory_info = k_thread_memory_info_table_[thread_id];
 	thread_memory_info.segment_stack[thread_memory_info.segment_counter++] = segment;
 
-    NOX_ASSERT(thread_memory_info.segment_counter < nox::memory::k_max_segment_stack, u"segment stack over");
+    NOX_ASSERT(thread_memory_info.segment_counter < nox::memory::k_max_segment_stack, u8"segment stack over");
 
     thread_memory_info.is_dirty = false;
 }
@@ -318,7 +318,7 @@ void    nox::memory::detail::EndMemorySegment()
 
     if (thread_memory_info.is_dirty==false)
     {
-        NOX_WARNING_LINE(nox::log_id::Memory, u"セグメント指定されましたが、メモリ確保はされませんでした");
+        NOX_WARNING_LINE(nox::log_id::kMemory, u"セグメント指定されましたが、メモリ確保はされませんでした");
     }
 }
 
@@ -339,7 +339,7 @@ namespace nox::memory
         inline void* Allocate2(const size_t size, size_t align_mask, const InstanceType instance_type)
         {
             NOX_ASSERT(g_unique_flag.IsOn(UniqueFlag::Finalized) == false,
-                u"メモリアロケータの終了処理後にメモリ確保が行われました");
+                u8"メモリアロケータの終了処理後にメモリ確保が行われました");
 
             // HeapInfo 分 + ユーザ要求サイズ分
             const size_t header_size = sizeof(HeapInfo);
@@ -351,7 +351,7 @@ namespace nox::memory
             const nox::uint32 alloc_size = use_block << k_heap_shift;
 
             void* const raw_ptr = std::malloc(alloc_size);
-            NOX_ASSERT(raw_ptr != nullptr, u"メモリ確保に失敗しました");
+            NOX_ASSERT(raw_ptr != nullptr, u8"メモリ確保に失敗しました");
 
             const nox::memory::SegmentType segment_type = GetSegmentType(true);
 
@@ -426,13 +426,13 @@ namespace nox::memory
 
 #if false
 
-void* nox::memory::Allocate(const std::size_t size, std::size_t alignment, const InstanceType instance_type)
+void* nox::memory::Allocate(const std::size_t size, std::size_t alignment, const InstanceType instance_type)noexcept
 {
     //  メモリはblock(16byte)単位で確保する
 	//  つまり最小確保サイズはheaderを含めて32byte以上になる
     
     //  アライメントチェック
-    NOX_ASSERT(alignment >= 1 || nox::math::IsPow2(alignment), u"アライメントサイズは2の累乗で指定してください");
+    NOX_ASSERT(alignment >= 1 || nox::math::IsPow2(alignment), u8"アライメントサイズは2の累乗で指定してください");
 
     const auto align_mask = alignment > 0 ? alignment - 1 : 0;
 
@@ -467,9 +467,9 @@ void* nox::memory::Allocate(const std::size_t size, std::size_t alignment, const
 }
 
 #else
-void* nox::memory::Allocate(const size_t size, size_t align_mask, const InstanceType instance_type)
+void* nox::memory::Allocate(const size_t size, size_t align_mask, const InstanceType instance_type)noexcept
 {
-	NOX_ASSERT(g_unique_flag.IsOn(UniqueFlag::Finalized) == false, u"メモリアロケータの終了処理後にメモリ確保が行われました");
+	NOX_ASSERT(g_unique_flag.IsOn(UniqueFlag::Finalized) == false, u8"メモリアロケータの終了処理後にメモリ確保が行われました");
 
     const nox::uint32 align_size = align_mask <= sizeof(HeapInfo) ? sizeof(HeapInfo) : static_cast<nox::uint32>(sizeof(HeapInfo)) + align_mask;
   //  const nox::uint32 align_size = sizeof(HeapInfo) + align_mask;
@@ -540,7 +540,7 @@ void* nox::memory::Allocate(const size_t size, size_t align_mask, const Instance
 }
 #endif // false
 
-void	nox::memory::Deallocate(nox::not_null<void*> ptr)
+void	nox::memory::Deallocate(nox::not_null<void*> ptr)noexcept
 {
     HeapInfo& heap_info = GetHeapInfoImpl(ptr.get());
 
@@ -583,7 +583,7 @@ void	nox::memory::Deallocate(nox::not_null<void*> ptr)
 	std::free(&heap_info);
 }
 
-void	nox::memory::Deallocate(nox::not_null<void*> ptr, [[maybe_unused]] size_t alignment)
+void	nox::memory::Deallocate(nox::not_null<void*> ptr, [[maybe_unused]] size_t alignment)noexcept
 {
     Deallocate(ptr);
 
@@ -611,6 +611,6 @@ bool nox::memory::IsHeapPtr(nox::not_null<const void*> ptr)noexcept
 void nox::memory::VerifyMemory()
 {
     nox::memory::CollectHeapInfoList([](const nox::memory::HeapInfo& heap_info)noexcept {
-		NOX_ASSERT(nox::memory::IsValidHeapInfo(heap_info) == true, u"Invalid Heap Info");
+		NOX_ASSERT(nox::memory::IsValidHeapInfo(heap_info) == true, u8"Invalid Heap Info");
         });
 }

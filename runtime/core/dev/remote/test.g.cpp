@@ -26,11 +26,10 @@ void nox::dev::editor_remote::ConvertQuery::OnDeserialize(SocketStreamReader& re
 	reader.Read(path_);
 }
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::ConvertQuery::Execute(nox::legacy::World&, std::span<nox::uint8> buffer)const
+auto nox::dev::editor_remote::ConvertQuery::GetExecuteHandler()noexcept -> Handler
 {
-	nox::dev::editor_remote::ConvertResponse*const response = nox::memory::ConstructAt< nox::dev::editor_remote::ConvertResponse>(buffer);
-
-
-	return response;
+	return []([[maybe_unused]] nox::dev::editor_remote::ConvertResponse& response)
+	{
+	};
 }
 #endif	//	NOX_DEVELOP

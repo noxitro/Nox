@@ -225,7 +225,7 @@ bool	nox::stack_walker::detail::WalkerBase::Resolve()
 
 void	nox::stack_walker::detail::WalkerBase::Trace()const
 {
-	NOX_INFO_LINE(log_id::Kernel, u"===CallStackTrace開始===");
+	NOX_INFO_LINE(log_id::kKernel, u"===CallStackTrace開始===");
 
 	for (uint8 i = 0; i < stack_length_; ++i)
 	{
@@ -237,11 +237,11 @@ void	nox::stack_walker::detail::WalkerBase::Trace()const
 		}
 
 		//	[Symbol名]([ライン])
-		NOX_INFO_LINE(log_id::Kernel, u"{0} ({1})", stack.GetSymbolName().data(), stack.GetLine());
+		NOX_INFO_LINE(log_id::kKernel, u"{0} ({1})", stack.GetSymbolName().data(), stack.GetLine());
 
 	}
 
-	NOX_INFO_LINE(log_id::Kernel, u"===CallStackTrace終了===");
+	NOX_INFO_LINE(log_id::kKernel, u"===CallStackTrace終了===");
 }
 
 nox::U16String	nox::stack_walker::detail::WalkerBase::GetStackTraceString()const
@@ -291,18 +291,18 @@ std::span<nox::char16>	nox::stack_walker::detail::WalkerBase::GetStackTraceU16St
 }
 
 const nox::stack_walker::StackFrame& nox::stack_walker::detail::WalkerBase::GetStack(const uint8 index)const {
-	NOX_ASSERT_ID(index < collect_length_, nox::assertion::id::OutOfRange, u"コールスタックの取得に失敗");
+	NOX_ASSERT(index < collect_length_, nox::assertion::OutOfRange{ index, collect_length_ }, u8"コールスタックの取得に失敗");
 	return stack_table_[index];
 }
 
 nox::stack_walker::StackFrame& nox::stack_walker::detail::WalkerBase::GetStack(const uint8 index) {
-	NOX_ASSERT_ID(index < collect_length_, nox::assertion::id::OutOfRange, u"コールスタックの取得に失敗");
+	NOX_ASSERT(index < collect_length_, nox::assertion::OutOfRange{ index, collect_length_ }, u8"コールスタックの取得に失敗");
 	return stack_table_[index];
 }
 
 void nox::stack_walker::detail::WalkerBase::SetCollectLength(const uint8 length)
 {
-	NOX_ASSERT_ID(length <= stack_length_, nox::assertion::id::OutOfRange, u"コールスタックの取得に失敗");
+	NOX_ASSERT(length <= stack_length_, nox::assertion::OutOfRange{ length, stack_length_ }, u8"コールスタックの取得に失敗");
 	collect_length_ = length;
 }
 
@@ -401,7 +401,7 @@ namespace nox::stack_walker
 			if (::SymGetLineFromAddrW64(processHandle, nativeAddr, &dwDisplacement, &line) == FALSE)
 			{
 				//	[Symbol名]([ライン])
-				NOX_INFO_LINE(log_id::Kernel, u"{0} (invalid)", std::u16string_view(u32_symbol_name.data(), symbol->NameLen));
+				NOX_INFO_LINE(log_id::kKernel, u"{0} (invalid)", std::u16string_view(u32_symbol_name.data(), symbol->NameLen));
 				return true;
 				//			return false;
 			}
@@ -422,7 +422,7 @@ namespace nox::stack_walker
 			nox::unicode::ConvertU16String(moduleInfo.ModuleName, u32_module_name);
 
 			//	[Symbol名]([ライン])
-			NOX_INFO_LINE(log_id::Kernel, u"{0} ({1})", std::u16string_view(u32_symbol_name.data(), symbol->NameLen), line.LineNumber);
+			NOX_INFO_LINE(log_id::kKernel, u"{0} ({1})", std::u16string_view(u32_symbol_name.data(), symbol->NameLen), line.LineNumber);
 			return true;
 		}
 	}
@@ -456,7 +456,7 @@ void	nox::stack_walker::detail::WalkerSlimBase::Trace()const
 	::SymSetOptions(SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES | SYMOPT_UNDNAME);
 	::SymInitialize(processHandle, nullptr, TRUE);
 
-	NOX_INFO_LINE(log_id::Kernel, u"===CallStackTrace開始===");
+	NOX_INFO_LINE(log_id::kKernel, u"===CallStackTrace開始===");
 
 	for (uint8 i = 0; i < stack_length_; ++i)
 	{
@@ -464,12 +464,12 @@ void	nox::stack_walker::detail::WalkerSlimBase::Trace()const
 
 		if (nox::stack_walker::TraceImpl(processHandle, symbol, stack) == false)
 		{
-			NOX_INFO_LINE(log_id::Kernel, u"途中で失敗しました");
+			NOX_INFO_LINE(log_id::kKernel, u"途中で失敗しました");
 			break;
 		}
 	}
 
-	NOX_INFO_LINE(log_id::Kernel, u"===CallStackTrace終了===\n");
+	NOX_INFO_LINE(log_id::kKernel, u"===CallStackTrace終了===\n");
 
 	//	シンボルハンドラのクリーンアップ
 	::SymCleanup(processHandle);
@@ -483,23 +483,23 @@ std::u16string_view nox::stack_walker::detail::WalkerSlimBase::GetStackTraceU16(
 
 void nox::stack_walker::detail::WalkerSlimBase::SetCollectLength(const uint8 length)
 {
-	NOX_ASSERT_ID(length <= stack_length_, nox::assertion::id::OutOfRange, u"コールスタックの取得に失敗");
+	NOX_ASSERT(length <= stack_length_, nox::assertion::OutOfRange{ length, stack_length_ }, u8"コールスタックの取得に失敗");
 	collect_length_ = length;
 }
 
 const nox::stack_walker::SlimStackFrame& nox::stack_walker::detail::WalkerSlimBase::GetStack(const uint8 index)const {
-	NOX_ASSERT_ID(index < collect_length_, nox::assertion::id::OutOfRange, u"コールスタックの取得に失敗");
+	NOX_ASSERT(index < collect_length_, nox::assertion::OutOfRange{ index, collect_length_ }, u8"コールスタックの取得に失敗");
 	return stack_table_[index];
 }
 
 nox::stack_walker::SlimStackFrame& nox::stack_walker::detail::WalkerSlimBase::GetStack(const uint8 index) {
-	NOX_ASSERT_ID(index < collect_length_, nox::assertion::id::OutOfRange, u"コールスタックの取得に失敗");
+	NOX_ASSERT(index < collect_length_, nox::assertion::OutOfRange{ index, collect_length_ }, u8"コールスタックの取得に失敗");
 	return stack_table_[index];
 }
 
 void	nox::stack_walker::Initialize()
 {
-	NOX_ASSERT(mHandlePtr == nullptr, u"初期化済み");
+	NOX_ASSERT(mHandlePtr == nullptr, u8"初期化済み");
 	mHandlePtr = os::LoadDLL(u"kernel32.dll");
 	gRtiCaptureStackBackTrace = os::GetProcAddress<StackBackTraceFuncType>(mHandlePtr, "RtlCaptureStackBackTrace");
 
@@ -507,7 +507,7 @@ void	nox::stack_walker::Initialize()
 
 void	nox::stack_walker::Finalize()
 {
-	NOX_ASSERT(mHandlePtr != nullptr, u"破棄済み");
+	NOX_ASSERT(mHandlePtr != nullptr, u8"破棄済み");
 	gRtiCaptureStackBackTrace = nullptr;
 	os::UnloadDLL(mHandlePtr);
 }

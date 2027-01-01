@@ -149,11 +149,6 @@
 		EnvironmentVariables="INCLUDE=$([MSBuild]::Escape('$(ReflectionParseIncludePath)'))"
 		Command="&quot;$(NoxReflectionGeneratorExe)&quot; -project &quot;$(ProjectPath)&quot; -solution &quot;$(SolutionPath)&quot; -config &quot;$(Configuration)&quot; -platform &quot;$(Platform)&quot; -out &quot;$(ProjectDir)gen&quot; -typedb $(NoxReflectionWriteTypeDB)" />
 
-	  <!-- 生成された per-type ファイルを取り込む -->
-	  <ItemGroup>
-		  <ClCompile Include="$(ProjectDir)gen\$(Platform)\$(Configuration)\entity_type_*.g.cpp" />
-	  </ItemGroup>
-
 	  <!-- 無い場合の警告 -->
 	  <Warning Condition="!Exists('$(NoxReflectionGeneratorExe)')"
 			   Text="ReflectionGenerator.exe が見つかりません: $(NoxReflectionGeneratorExe)" />

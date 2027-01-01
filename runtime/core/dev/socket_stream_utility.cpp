@@ -470,7 +470,7 @@ namespace nox::dev::editor_remote
 			const nox::uint8* const field_address = TryGetFieldAddress(variable_info, obj);
 			if (field_address == nullptr)
 			{
-				NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"ビットコピーできない変数です:{0}", variable_info.GetFullName());
+				NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"ビットコピーできない変数です:{0}", variable_info.GetFullName());
 				return true;
 			}
 
@@ -506,7 +506,7 @@ namespace nox::dev::editor_remote
 			nox::uint8* const field_address = TryGetFieldAddress(variable_info, obj);
 			if (field_address == nullptr)
 			{
-				NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"ビットコピーできない変数です:{0}", variable_info.GetFullName());
+				NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"ビットコピーできない変数です:{0}", variable_info.GetFullName());
 				return true;
 			}
 
@@ -717,13 +717,13 @@ std::span<nox::uint8> nox::dev::editor_remote::GetPropertiesBytes(std::span<nox:
 
 			if (property_info.variable_info == nullptr)
 			{
-				NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"未対応のプロパティGetterです:{0}", property_info.name);
+				NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"未対応のプロパティGetterです:{0}", property_info.name);
 				continue;
 			}
 		}
 		if (property_info.variable_info == nullptr)
 		{
-			NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"プロパティの取得元が見つかりません:{0}", property_info.name);
+			NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"プロパティの取得元が見つかりません:{0}", property_info.name);
 			continue;
 		}
 
@@ -770,14 +770,14 @@ std::span<nox::uint8> nox::dev::editor_remote::GetPropertiesBytes(std::span<nox:
 		case nox::reflection::TypeKind::Union:
 			if (TryWriteBitCopyValue(cursor, buffer_end, variable_info, obj) == false)
 			{
-				NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"未対応の型:{0} {1}", nox::reflection::GetEnumFullName(type.GetTypeKind()), type.GetTypeName());
+				NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"未対応の型:{0} {1}", nox::reflection::GetEnumFullName(type.GetTypeKind()), type.GetTypeName());
 			}
 			break;
 
 		default:
 			auto name = nox::reflection::GetEnumFullName(type.GetTypeKind());
 			//	未対応
-			NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"未対応の型:{0} {1}", name, type.GetTypeName());
+			NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"未対応の型:{0} {1}", name, type.GetTypeName());
 			break;
 		}
 	}
@@ -813,13 +813,13 @@ void nox::dev::editor_remote::SetPropertiesFromBytes(const std::span<const nox::
 
 			if (property_info.variable_info == nullptr)
 			{
-				NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"未対応のプロパティSetterです:{0}", property_info.name);
+				NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"未対応のプロパティSetterです:{0}", property_info.name);
 				continue;
 			}
 		}
 		if (property_info.variable_info == nullptr)
 		{
-			NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"プロパティの設定先が見つかりません:{0}", property_info.name);
+			NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"プロパティの設定先が見つかりません:{0}", property_info.name);
 			continue;
 		}
 
@@ -856,14 +856,14 @@ void nox::dev::editor_remote::SetPropertiesFromBytes(const std::span<const nox::
 		case nox::reflection::TypeKind::Union:
 			if (TryReadBitCopyValue(cursor, bytes_end, variable_info, obj) == false)
 			{
-				NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"未対応の型:{0} {1}", nox::reflection::GetEnumFullName(type.GetTypeKind()), type.GetTypeName());
+				NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"未対応の型:{0} {1}", nox::reflection::GetEnumFullName(type.GetTypeKind()), type.GetTypeName());
 			}
 			break;
 
 		default:
 			auto name = nox::reflection::GetEnumFullName(type.GetTypeKind());
 			//	未対応
-			NOX_WARNING_LINE(nox::dev::net::log_id::DevNet, u8"未対応の型:{0} {1}", name, type.GetTypeName());
+			NOX_WARNING_LINE(nox::dev::net::log_id::kDevNet, u8"未対応の型:{0} {1}", name, type.GetTypeName());
 			break;
 		}
 	}

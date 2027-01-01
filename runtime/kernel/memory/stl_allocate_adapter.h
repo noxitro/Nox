@@ -8,8 +8,8 @@ namespace nox::memory
 {
 	namespace detail
 	{
-		void* AllocateStlAllocateAdapter(size_t size);
-		void DeallocateStlAllocateAdapter(void* ptr, size_t num);
+		void* AllocateStlAllocateAdapter(size_t size)noexcept;
+		void DeallocateStlAllocateAdapter(void* ptr, size_t num)noexcept;
 	}
 
 	/// @brief  STLアロケータアダプタ
@@ -35,12 +35,16 @@ namespace nox::memory
 		template <typename U>
 		inline	constexpr explicit StlAllocateAdapter(StlAllocateAdapter<U>&&)noexcept {}
 
+		/// @brief 状態を持たないので、どれも同じヒープを指す。コンテナのswapなどが使う
+		template <typename U>
+		[[nodiscard]] inline	constexpr bool operator==(const StlAllocateAdapter<U>&)const noexcept { return true; }
+
 		/**
 		 * @brief メモリ領域を確保
 		 * @param num 個数
 		 * @return アドレス
 		*/
-		inline T* allocate(const size_t num)
+		inline T* allocate(const size_t num)noexcept
 		{
 			return static_cast<T*>(nox::memory::detail::AllocateStlAllocateAdapter(sizeof(T) * num));
 		}
@@ -50,7 +54,7 @@ namespace nox::memory
 		 * @param ptr 解放アドレス
 		 * @param num 個数
 		*/
-		inline void deallocate(T* const ptr, const size_t num)
+		inline void deallocate(T* const ptr, const size_t num)noexcept
 		{
 			nox::memory::detail::DeallocateStlAllocateAdapter(ptr, num);
 		}
