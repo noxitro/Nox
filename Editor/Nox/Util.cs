@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Nox;
 
 	
@@ -30,28 +27,42 @@ namespace Nox;
 				_enabled = !condition;
 				shouldAppend = _enabled;
 				if (_enabled)
+				{
 					_inner = new System.Runtime.CompilerServices.DefaultInterpolatedStringHandler(literalLength, formattedCount);
+				}
 			}
 
 			public void AppendLiteral(string s)
 			{
-				if (_enabled) _inner.AppendLiteral(s);
+				if (_enabled)
+				{
+					_inner.AppendLiteral(s);
+				}
 			}
 
 			public void AppendFormatted<T>(T value)
 			{
-				if (_enabled) _inner.AppendFormatted(value);
+				if (_enabled)
+				{
+					_inner.AppendFormatted(value);
+				}
 			}
 
 			public void AppendFormatted<T>(T value, string? format)
 			{
-				if (_enabled) _inner.AppendFormatted(value, format);
+				if (_enabled)
+				{
+					_inner.AppendFormatted(value, format);
+				}
 			}
 
 			// ⭐ ReadOnlySpan<char> 専用オーバーロード（ref struct はジェネリクス不可）
 			public void AppendFormatted(ReadOnlySpan<char> value)
 			{
-				if (_enabled) _inner.AppendFormatted(value);
+				if (_enabled)
+				{
+					_inner.AppendFormatted(value);
+				}
 			}
 
 			internal readonly string GetText() => _enabled ? _inner.ToStringAndClear() : string.Empty;
@@ -99,10 +110,14 @@ namespace Nox;
 		{
 			// 1, 2 のリテラルは T.One, T.CreateChecked(2) で取得
 			if (baseValue < T.CreateChecked(2) || value < T.One)
+			{
 				return false;
+			}
 
 			if (baseValue == T.CreateChecked(2))
+			{
 				return (value & (value - T.One)) == T.Zero;
+			}
 
 			while (value % baseValue == T.Zero)
 			{

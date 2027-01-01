@@ -1,10 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using Nox;
 using Nox.Extensions;
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 
 namespace Core;
@@ -20,14 +17,14 @@ namespace Core;
     /// key: RuntimeFQNのハッシュ値(StringComparison.Ordinal)
 		/// value: RuntimeObjectのインスタンスを生成するFunc
     /// </summary>
-    private readonly IReadOnlyDictionary<int, Func<Core.RuntimeObject>> _RuntimeObjectActivatorDict;
+    private readonly IReadOnlyDictionary<int, Func<Core.RuntimeObject>> _runtimeObjectActivatorDict;
 
     /// <summary>
     /// RuntimeTypeDeclの辞書
     /// key:RuntimeWrappwerのType
     /// value:Core.RuntimeTypeDecl
     /// </summary>
-    private readonly IReadOnlyDictionary<System.Type, Core.RuntimeTypeDecl> _RuntimeRecordDeclDict;
+    private readonly IReadOnlyDictionary<System.Type, Core.RuntimeTypeDecl> _runtimeRecordDeclDict;
 		#endregion
 
 		#region 公開プロパティ
@@ -56,10 +53,10 @@ namespace Core;
 			BuildTypeDB();
 
 			Dictionary<int, Func<Core.RuntimeObject>> activatorDict = new();
-			_RuntimeObjectActivatorDict = activatorDict;
+			_runtimeObjectActivatorDict = activatorDict;
 
 			Dictionary<System.Type, Core.RuntimeTypeDecl> runtimeTypeDeclDict = new();
-			_RuntimeRecordDeclDict = runtimeTypeDeclDict;
+			_runtimeRecordDeclDict = runtimeTypeDeclDict;
 
 			//	RuntimeWrapper型にDTIを設定する
 			System.Type runtimeObjectType = typeof(RuntimeObject);
@@ -152,7 +149,7 @@ namespace Core;
 		/// <returns></returns>
 		public Core.RuntimeObject? CreateRuntimeObject(ReadOnlySpan<char> runtimeFQN)
 		{
-			if (_RuntimeObjectActivatorDict.TryGetValue(runtimeFQN.GetHashCode(StringComparison.Ordinal), out var factory) == false)
+			if (_runtimeObjectActivatorDict.TryGetValue(runtimeFQN.GetHashCode(StringComparison.Ordinal), out var factory) == false)
 			{
 				RuntimeRecordDecl? runtimeRecordDecl = TypeDB.FindRecordDecl(runtimeFQN);
 				return runtimeRecordDecl == null ? null : new DynamicRuntimeObject(runtimeRecordDecl);

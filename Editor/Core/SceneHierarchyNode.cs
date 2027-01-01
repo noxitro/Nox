@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Core;
 
 	public enum SceneHierarchyNodeKind : byte
@@ -16,8 +13,8 @@ namespace Core;
 	public sealed class SceneHierarchyNode
 	{
 		#region 非公開フィールド
-		private readonly List<SceneHierarchyNode> _Children = new();
-		private readonly List<RuntimeObject> _Components = new();
+		private readonly List<SceneHierarchyNode> _children = new();
+		private readonly List<RuntimeObject> _components = new();
 		#endregion
 
 		#region 公開プロパティ
@@ -25,8 +22,8 @@ namespace Core;
 		public string Name { get; set; }
 		public SceneHierarchyNodeKind Kind { get; set; }
 		public SceneHierarchyNode? Parent { get; private set; }
-		public IReadOnlyList<SceneHierarchyNode> Children => _Children;
-		public IReadOnlyList<RuntimeObject> Components => _Components;
+		public IReadOnlyList<SceneHierarchyNode> Children => _children;
+		public IReadOnlyList<RuntimeObject> Components => _components;
 		public RuntimeObject? RemoteObject { get; private set; }
 		public long RemoteInstanceId => RemoteObject?.RemoteInstanceId ?? 0;
 		#endregion
@@ -40,7 +37,7 @@ namespace Core;
 		public SceneHierarchyNode AddChild(SceneHierarchyNode child)
 		{
 			child.Parent = this;
-			_Children.Add(child);
+			_children.Add(child);
 			return child;
 		}
 
@@ -56,7 +53,7 @@ namespace Core;
 
 		public bool RemoveChild(SceneHierarchyNode child)
 		{
-			if (_Children.Remove(child) == false)
+			if (_children.Remove(child) == false)
 			{
 				return false;
 			}
@@ -72,7 +69,7 @@ namespace Core;
 				return this;
 			}
 
-			foreach (SceneHierarchyNode child in _Children)
+			foreach (SceneHierarchyNode child in _children)
 			{
 				SceneHierarchyNode? found = child.FindByRemoteInstanceId(remoteInstanceId);
 				if (found != null)
@@ -109,7 +106,7 @@ namespace Core;
 
 		public bool HasComponent(ReadOnlySpan<char> runtimeFqn)
 		{
-			foreach (RuntimeObject component in _Components)
+			foreach (RuntimeObject component in _components)
 			{
 				if (component.RuntimeFqn.AsSpan().SequenceEqual(runtimeFqn))
 				{
@@ -122,7 +119,7 @@ namespace Core;
 
 		internal RuntimeObject? FindComponent(ReadOnlySpan<char> runtimeFqn)
 		{
-			foreach (RuntimeObject component in _Components)
+			foreach (RuntimeObject component in _components)
 			{
 				if (component.RuntimeFqn.AsSpan().SequenceEqual(runtimeFqn))
 				{
@@ -135,11 +132,11 @@ namespace Core;
 
 		internal void AddComponent(RuntimeObject component)
 		{
-			if (_Components.Contains(component))
+			if (_components.Contains(component))
 			{
 				return;
 			}
 
-			_Components.Add(component);
+			_components.Add(component);
 		}
 	}

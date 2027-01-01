@@ -1,11 +1,9 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
 using System.Reflection;
 
 namespace Core.UI.ViewModels;
@@ -19,8 +17,8 @@ namespace Core.UI.ViewModels;
 
 	public sealed class ProjectSettingsViewModel : NoxUI.ViewModelBase
 	{
-		private readonly Core.Workspace _Workspace;
-		private readonly Core.ProjectSettings _Settings;
+		private readonly Core.Workspace _workspace;
+		private readonly Core.ProjectSettings _settings;
 
 		public ObservableCollection<ProjectSettingsGroupViewModel> Groups { get; } = new();
 		public NoxUI.ViewModelCommand SaveCommand => field ??= new(Save, CanSave);
@@ -42,8 +40,8 @@ namespace Core.UI.ViewModels;
 
 		public ProjectSettingsViewModel()
 		{
-			_Workspace = Core.StudioManager.Instance.Workspace;
-			_Settings = Core.StudioManager.Instance.ProjectSettings;
+			_workspace = Core.StudioManager.Instance.Workspace;
+			_settings = Core.StudioManager.Instance.ProjectSettings;
 			BuildGroups();
 		}
 
@@ -76,14 +74,14 @@ namespace Core.UI.ViewModels;
 		private void BuildGroups()
 		{
 			Groups.Clear();
-			AddGroup("Project", "Project", _Settings);
+			AddGroup("Project", "Project", _settings);
 
-			foreach (Core.ProjectSettingRuntime setting in _Settings.RuntimeSettings.OrderBy(static setting => setting.Name, StringComparer.Ordinal))
+			foreach (Core.ProjectSettingRuntime setting in _settings.RuntimeSettings.OrderBy(static setting => setting.Name, StringComparer.Ordinal))
 			{
 				AddGroup(setting.Name, "Runtime", setting);
 			}
 
-			foreach (Core.ProjectSettingEditor setting in _Settings.EditorSettings.OrderBy(static setting => setting.Name, StringComparer.Ordinal))
+			foreach (Core.ProjectSettingEditor setting in _settings.EditorSettings.OrderBy(static setting => setting.Name, StringComparer.Ordinal))
 			{
 				AddGroup(setting.Name, "Editor", setting);
 			}
@@ -122,7 +120,7 @@ namespace Core.UI.ViewModels;
 
 		private void Save()
 		{
-			_Settings.Save(_Workspace.ProjectPath);
+			_settings.Save(_workspace.ProjectPath);
 			IsDirty = false;
 		}
 

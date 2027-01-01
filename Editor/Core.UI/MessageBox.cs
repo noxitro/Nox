@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Core.UI;
 
 	public static class MessageBox
@@ -47,7 +43,7 @@ namespace Core.UI;
 
 	public interface IMessageService
 	{
-		public readonly struct Args
+		readonly struct Args
 		{
 			public required string Message { get; init; }
 			public required string Title { get; init; }
@@ -66,21 +62,21 @@ namespace Core.UI;
 
 	public static class MessageServiceProvider
 	{
-		private static IMessageService? _Current = null;
+		private static IMessageService? _current = null;
 		public static IMessageService Current
 		{
 			get
 			{
-				if (_Current == null)
+				if (_current == null)
 				{
 					throw new InvalidOperationException("MessageService is not registered.");
 				}
-				return _Current;
+				return _current;
 			}
 		}
 		public static void Register(IMessageService service)
 		{
-			_Current = service;
+			_current = service;
 		}
 	}
 

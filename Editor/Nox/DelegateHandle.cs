@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox;
 
 	public abstract class DelegateHandler : System.IDisposable
@@ -18,9 +14,9 @@ namespace Nox;
 		public void Dispose()
 		{
 			//	リークチェック
-			if (_HandleList.Count > 0)
+			if (_handleList.Count > 0)
 			{
-				foreach (var handle in _HandleList)
+				foreach (var handle in _handleList)
 				{
 					Nox.LogTrace.ErrorLine<Nox.LogId.Kernel>($"DelegateHandle is leaked. Delegate={handle}");
 				}
@@ -32,20 +28,20 @@ namespace Nox;
 			_Delegates = System.Delegate.Combine(_Delegates, d);
 
 			var handle = new Nox.DelegateHandle(d, this);
-			_HandleList.Add(handle);
+			_handleList.Add(handle);
 			return handle;
 		}
 
 		public void ReleaseHandle(System.Delegate d, in Nox.DelegateHandle handle)
 		{
 			_Delegates = System.Delegate.Remove(_Delegates, d);
-			_HandleList.Remove(handle);
+			_handleList.Remove(handle);
 		}
 		#endregion
 
 		#region 非公開フィールド
 		protected System.Delegate? _Delegates;
-		private readonly List<DelegateHandle> _HandleList = new();
+		private readonly List<DelegateHandle> _handleList = new();
 		#endregion
 	}
 
@@ -74,36 +70,38 @@ namespace Nox;
 	public struct DelegateHandle : System.IDisposable, System.IEquatable<DelegateHandle> 
 	{
 		#region 非公開フィールド
-		private System.Delegate? _Delegate;
-		private Nox.DelegateHandler? _Owner;
+		private System.Delegate? _delegate;
+		private Nox.DelegateHandler? _owner;
 		#endregion
 
 		#region 公開メソッド
 		public DelegateHandle(System.Delegate d, Nox.DelegateHandler owner)
 		{
-			_Delegate = d;
-			_Owner  = owner;
+			_delegate = d;
+			_owner  = owner;
 		}
 
 		public void Dispose()
 		{
-			if (_Owner != null && _Delegate != null)
+			if (_owner != null && _delegate != null)
 			{
-				_Owner.ReleaseHandle(_Delegate, this);
-				_Owner=null;
+				_owner.ReleaseHandle(_delegate, this);
+				_owner=null;
 			}
 		}
 
 		bool IEquatable<DelegateHandle>.Equals(DelegateHandle other)
 		{
-			return _Delegate == other._Delegate;
+			return _delegate == other._delegate;
 		}
 
 		public override int GetHashCode()
 		{
-			if (_Delegate == null)
+			if (_delegate == null)
+			{
 				return 0;
-			return _Delegate.GetHashCode();
+			}
+			return _delegate.GetHashCode();
 		}
 		#endregion
 	}

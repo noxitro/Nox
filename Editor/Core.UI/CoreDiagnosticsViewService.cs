@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core.UI;
 
 	public enum CoreDiagnosticsViewKind
@@ -14,23 +12,23 @@ namespace Core.UI;
 
 	public static class CoreDiagnosticsViewService
 	{
-		private static Action<CoreDiagnosticsViewKind>? _Show;
+		private static Action<CoreDiagnosticsViewKind>? _show;
 
 		public static void Register(Action<CoreDiagnosticsViewKind> show)
 		{
-			_Show = show;
+			_show = show;
 		}
 
 		public static void Unregister(Action<CoreDiagnosticsViewKind> show)
 		{
-			if (_Show == show)
+			if (_show == show)
 			{
-				_Show = null;
+				_show = null;
 			}
 		}
 
 		public static void Show(CoreDiagnosticsViewKind kind)
 		{
-			_Show?.Invoke(kind);
+			_show?.Invoke(kind);
 		}
 	}

@@ -1,59 +1,56 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Core;
 
 	public sealed class RuntimeSessionManager : IDisposable
 	{
 		#region 非公開フィールド
-		private readonly Workspace _Workspace;
-		private readonly List<RuntimeSession> _SessionList = new();
-		private RuntimeSession? _ActiveSession;
-		private bool _Disposed;
+		private readonly Workspace _workspace;
+		private readonly List<RuntimeSession> _sessionList = new();
+		private RuntimeSession? _activeSession;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
-		public IReadOnlyList<RuntimeSession> Sessions => _SessionList;
+		public IReadOnlyList<RuntimeSession> Sessions => _sessionList;
 		public RuntimeSession? ActiveSession
 		{
-			get => _ActiveSession;
+			get => _activeSession;
 			set
 			{
 				if (value != null)
 				{
-					Nox.Util.Assert(_SessionList.Contains(value), "ActiveSession must be owned by this manager.");
+					Nox.Util.Assert(_sessionList.Contains(value), "ActiveSession must be owned by this manager.");
 				}
 
-				_ActiveSession = value;
+				_activeSession = value;
 			}
 		}
 		#endregion
 
 		public RuntimeSessionManager(Workspace workspace)
 		{
-			_Workspace = workspace;
+			_workspace = workspace;
 		}
 
 		public RuntimeSession CreateSession(RuntimeSessionKind kind)
 		{
-			Nox.Util.Assert(_Disposed == false, "RuntimeSessionManager is disposed.");
+			Nox.Util.Assert(_disposed == false, "RuntimeSessionManager is disposed.");
 
-			RuntimeSession session = new(_Workspace, kind);
-			_SessionList.Add(session);
-			_ActiveSession ??= session;
+			RuntimeSession session = new(_workspace, kind);
+			_sessionList.Add(session);
+			_activeSession ??= session;
 			return session;
 		}
 
 		public RuntimeSession GetOrCreateMainSession()
 		{
-			foreach (RuntimeSession session in _SessionList)
+			foreach (RuntimeSession session in _sessionList)
 			{
 				if (session.Kind == RuntimeSessionKind.Main)
 				{
-					_ActiveSession ??= session;
+					_activeSession ??= session;
 					return session;
 				}
 			}
@@ -63,7 +60,7 @@ namespace Core;
 
 		public RuntimeSession? FindMainSession()
 		{
-			foreach (RuntimeSession session in _SessionList)
+			foreach (RuntimeSession session in _sessionList)
 			{
 				if (session.Kind == RuntimeSessionKind.Main)
 				{
@@ -76,38 +73,38 @@ namespace Core;
 
 		public RuntimeSession GetActiveOrMainSession()
 		{
-			return _ActiveSession ?? GetOrCreateMainSession();
+			return _activeSession ?? GetOrCreateMainSession();
 		}
 
 		public bool RemoveSession(RuntimeSession session)
 		{
-			if (_SessionList.Remove(session) == false)
+			if (_sessionList.Remove(session) == false)
 			{
 				return false;
 			}
 
 			session.Dispose();
-			if (_ActiveSession == session)
+			if (_activeSession == session)
 			{
-				_ActiveSession = null;
+				_activeSession = null;
 			}
 			return true;
 		}
 
 		public void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			for (int i = _SessionList.Count - 1; i >= 0; --i)
+			for (int i = _sessionList.Count - 1; i >= 0; --i)
 			{
-				_SessionList[i].Dispose();
+				_sessionList[i].Dispose();
 			}
 
-			_SessionList.Clear();
-			_ActiveSession = null;
-			_Disposed = true;
+			_sessionList.Clear();
+			_activeSession = null;
+			_disposed = true;
 		}
 	}

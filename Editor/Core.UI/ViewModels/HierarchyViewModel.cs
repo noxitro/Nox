@@ -1,9 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 
 namespace Core.UI.ViewModels;
 
@@ -76,21 +74,21 @@ namespace Core.UI.ViewModels;
 	public class HierarchyViewModel : NoxUI.ViewModelBase, IDisposable
 	{
 		#region 非公開フィールド
-		private readonly Core.Workspace _Workspace;
-		private readonly Core.SceneHierarchyManager _SceneHierarchy;
-		private readonly Core.SelectionService _Selection;
-		private readonly InspectorSyncSettings _SyncSettings;
-		private NoxUI.ViewModelCommand? _AddRootEntityNodeCommand;
-		private NoxUI.ViewModelCommand? _AddRootGroupNodeCommand;
-		private NoxUI.ViewModelCommand? _AddChildEntityNodeCommand;
-		private NoxUI.ViewModelCommand? _AddChildGroupNodeCommand;
-		private NoxUI.ViewModelCommand? _DeleteSelectedCommand;
-		private NoxUI.ViewModelCommand? _RefreshCommand;
-		private NoxUI.ViewModelCommand? _SaveSceneCommand;
-		private NoxUI.ViewModelCommand? _ManualSyncCommand;
-		private NoxUI.ViewModelCommand? _RenameSelectedCommand;
-		private Core.SceneHierarchyNode? _PendingSelectedNode;
-		private bool _Disposed;
+		private readonly Core.Workspace _workspace;
+		private readonly Core.SceneHierarchyManager _sceneHierarchy;
+		private readonly Core.SelectionService _selection;
+		private readonly InspectorSyncSettings _syncSettings;
+		private NoxUI.ViewModelCommand? _addRootEntityNodeCommand;
+		private NoxUI.ViewModelCommand? _addRootGroupNodeCommand;
+		private NoxUI.ViewModelCommand? _addChildEntityNodeCommand;
+		private NoxUI.ViewModelCommand? _addChildGroupNodeCommand;
+		private NoxUI.ViewModelCommand? _deleteSelectedCommand;
+		private NoxUI.ViewModelCommand? _refreshCommand;
+		private NoxUI.ViewModelCommand? _saveSceneCommand;
+		private NoxUI.ViewModelCommand? _manualSyncCommand;
+		private NoxUI.ViewModelCommand? _renameSelectedCommand;
+		private Core.SceneHierarchyNode? _pendingSelectedNode;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
@@ -115,13 +113,13 @@ namespace Core.UI.ViewModels;
 			{
 				if (SetProperty(ref field, value))
 				{
-					_Selection.SelectHierarchyNode(value?.Model);
+					_selection.SelectHierarchyNode(value?.Model);
 					RaisePropertyChanged(nameof(SelectedNodeSummary));
 					RaisePropertyChanged(nameof(SelectedNodePath));
 					RaisePropertyChanged(nameof(SelectedNodeName));
-					_AddChildEntityNodeCommand?.RaiseCanExecuteChanged();
-					_DeleteSelectedCommand?.RaiseCanExecuteChanged();
-					_RenameSelectedCommand?.RaiseCanExecuteChanged();
+					_addChildEntityNodeCommand?.RaiseCanExecuteChanged();
+					_deleteSelectedCommand?.RaiseCanExecuteChanged();
+					_renameSelectedCommand?.RaiseCanExecuteChanged();
 				}
 			}
 		}
@@ -136,7 +134,7 @@ namespace Core.UI.ViewModels;
 					return;
 				}
 
-				_SceneHierarchy.Rename(SelectedNode.Model, value);
+				_sceneHierarchy.Rename(SelectedNode.Model, value);
 				RaisePropertyChanged();
 				RaisePropertyChanged(nameof(SelectedNodeSummary));
 				RaisePropertyChanged(nameof(SelectedNodePath));
@@ -148,51 +146,51 @@ namespace Core.UI.ViewModels;
 			: $"{SelectedNode.Name} ({SelectedNode.Kind}) / Children: {SelectedNode.ChildCount}";
 		public string SelectedNodePath => SelectedNode == null ? string.Empty : BuildNodePath(SelectedNode.Model);
 		public string NodeCountText => $"{CountVisibleNodes()} visible";
-		public ObservableCollection<InspectorSyncIntervalOption> AutoSyncOptions => _SyncSettings.Options;
+		public ObservableCollection<InspectorSyncIntervalOption> AutoSyncOptions => _syncSettings.Options;
 		public InspectorSyncIntervalOption SelectedAutoSyncOption
 		{
-			get => _SyncSettings.SelectedOption;
+			get => _syncSettings.SelectedOption;
 			set
 			{
-				_SyncSettings.SelectedOption = value;
+				_syncSettings.SelectedOption = value;
 				RaisePropertyChanged();
 				RaisePropertyChanged(nameof(IsManualSync));
-				_ManualSyncCommand?.RaiseCanExecuteChanged();
+				_manualSyncCommand?.RaiseCanExecuteChanged();
 			}
 		}
-		public bool IsManualSync => _SyncSettings.IsManual;
+		public bool IsManualSync => _syncSettings.IsManual;
 
-		public NoxUI.ViewModelCommand AddRootEntityNodeCommand => _AddRootEntityNodeCommand ??= new(AddRootEntityNode);
-		public NoxUI.ViewModelCommand AddRootGroupNodeCommand => _AddRootGroupNodeCommand ??= new(AddRootGroupNode);
-		public NoxUI.ViewModelCommand AddChildEntityNodeCommand => _AddChildEntityNodeCommand ??= new(AddChildEntityNode, CanAddChildEntityNode);
-		public NoxUI.ViewModelCommand AddChildGroupNodeCommand => _AddChildGroupNodeCommand ??= new(AddChildGroupNode, CanAddChildEntityNode);
-		public NoxUI.ViewModelCommand DeleteSelectedCommand => _DeleteSelectedCommand ??= new(DeleteSelected, CanDeleteSelected);
-		public NoxUI.ViewModelCommand RefreshCommand => _RefreshCommand ??= new(Refresh);
-		public NoxUI.ViewModelCommand SaveSceneCommand => _SaveSceneCommand ??= new(SaveScene);
-		public NoxUI.ViewModelCommand ManualSyncCommand => _ManualSyncCommand ??= new(ManualSync, () => IsManualSync);
-		public NoxUI.ViewModelCommand RenameSelectedCommand => _RenameSelectedCommand ??= new(BeginRenameSelected, CanRenameSelected);
+		public NoxUI.ViewModelCommand AddRootEntityNodeCommand => _addRootEntityNodeCommand ??= new(AddRootEntityNode);
+		public NoxUI.ViewModelCommand AddRootGroupNodeCommand => _addRootGroupNodeCommand ??= new(AddRootGroupNode);
+		public NoxUI.ViewModelCommand AddChildEntityNodeCommand => _addChildEntityNodeCommand ??= new(AddChildEntityNode, CanAddChildEntityNode);
+		public NoxUI.ViewModelCommand AddChildGroupNodeCommand => _addChildGroupNodeCommand ??= new(AddChildGroupNode, CanAddChildEntityNode);
+		public NoxUI.ViewModelCommand DeleteSelectedCommand => _deleteSelectedCommand ??= new(DeleteSelected, CanDeleteSelected);
+		public NoxUI.ViewModelCommand RefreshCommand => _refreshCommand ??= new(Refresh);
+		public NoxUI.ViewModelCommand SaveSceneCommand => _saveSceneCommand ??= new(SaveScene);
+		public NoxUI.ViewModelCommand ManualSyncCommand => _manualSyncCommand ??= new(ManualSync, () => IsManualSync);
+		public NoxUI.ViewModelCommand RenameSelectedCommand => _renameSelectedCommand ??= new(BeginRenameSelected, CanRenameSelected);
 		#endregion
 
 		public HierarchyViewModel()
 		{
-			_Workspace = Core.StudioManager.Instance.Workspace;
-			_SceneHierarchy = _Workspace.SceneHierarchy;
-			_Selection = _Workspace.Selection;
-			_SyncSettings = InspectorSyncSettings.Instance;
-			_SyncSettings.Changed += OnSyncSettingsChanged;
-			_SceneHierarchy.Changed += OnSceneHierarchyChanged;
+			_workspace = Core.StudioManager.Instance.Workspace;
+			_sceneHierarchy = _workspace.SceneHierarchy;
+			_selection = _workspace.Selection;
+			_syncSettings = InspectorSyncSettings.Instance;
+			_syncSettings.Changed += OnSyncSettingsChanged;
+			_sceneHierarchy.Changed += OnSceneHierarchyChanged;
 			Refresh();
 		}
 
 		#region 非公開メソッド
 		private void AddRootEntityNode()
 		{
-			SelectedNode = new HierarchyNodeViewModel(_SceneHierarchy.AddEntityNode(CreateUniqueName("EntityNode")));
+			SelectedNode = new HierarchyNodeViewModel(_sceneHierarchy.AddEntityNode(CreateUniqueName("EntityNode")));
 		}
 
 		private void AddRootGroupNode()
 		{
-			SelectedNode = new HierarchyNodeViewModel(_SceneHierarchy.AddGroupNode(CreateUniqueName("GroupNode")));
+			SelectedNode = new HierarchyNodeViewModel(_sceneHierarchy.AddGroupNode(CreateUniqueName("GroupNode")));
 		}
 
 		private bool CanAddChildEntityNode()
@@ -207,7 +205,7 @@ namespace Core.UI.ViewModels;
 				return;
 			}
 
-			SelectedNode = new HierarchyNodeViewModel(_SceneHierarchy.AddEntityNode(CreateUniqueName("EntityNode"), SelectedNode.Model));
+			SelectedNode = new HierarchyNodeViewModel(_sceneHierarchy.AddEntityNode(CreateUniqueName("EntityNode"), SelectedNode.Model));
 		}
 
 		private void AddChildGroupNode()
@@ -217,7 +215,7 @@ namespace Core.UI.ViewModels;
 				return;
 			}
 
-			SelectedNode = new HierarchyNodeViewModel(_SceneHierarchy.AddGroupNode(CreateUniqueName("GroupNode"), SelectedNode.Model));
+			SelectedNode = new HierarchyNodeViewModel(_sceneHierarchy.AddGroupNode(CreateUniqueName("GroupNode"), SelectedNode.Model));
 		}
 
 		private bool CanDeleteSelected()
@@ -247,7 +245,7 @@ namespace Core.UI.ViewModels;
 			}
 
 			Core.SceneHierarchyNode? parent = SelectedNode.Model.Parent;
-			if (_SceneHierarchy.Remove(SelectedNode.Model))
+			if (_sceneHierarchy.Remove(SelectedNode.Model))
 			{
 				SelectedNode = parent == null || parent.Kind == Core.SceneHierarchyNodeKind.SceneNode
 					? null
@@ -257,12 +255,12 @@ namespace Core.UI.ViewModels;
 
 		private void Refresh()
 		{
-			Core.SceneHierarchyNode? selectedNode = _PendingSelectedNode ?? SelectedNode?.Model;
-			_PendingSelectedNode = null;
+			Core.SceneHierarchyNode? selectedNode = _pendingSelectedNode ?? SelectedNode?.Model;
+			_pendingSelectedNode = null;
 
 			RootNodes.Clear();
 			HierarchyNodeViewModel? selectedViewModel = null;
-			foreach (Core.SceneHierarchyNode node in _SceneHierarchy.SceneNodes.Where(node => HierarchyNodeViewModel.MatchesFilter(node, SearchKeyword)))
+			foreach (Core.SceneHierarchyNode node in _sceneHierarchy.SceneNodes.Where(node => HierarchyNodeViewModel.MatchesFilter(node, SearchKeyword)))
 			{
 				HierarchyNodeViewModel viewModel = new(node, SearchKeyword);
 				RootNodes.Add(viewModel);
@@ -282,7 +280,7 @@ namespace Core.UI.ViewModels;
 				return;
 			}
 
-			_PendingSelectedNode ??= SelectedNode?.Model;
+			_pendingSelectedNode ??= SelectedNode?.Model;
 			Refresh();
 			RaisePropertyChanged(nameof(SelectedNodeName));
 			RaisePropertyChanged(nameof(SelectedNodeSummary));
@@ -293,24 +291,24 @@ namespace Core.UI.ViewModels;
 		{
 			RaisePropertyChanged(nameof(SelectedAutoSyncOption));
 			RaisePropertyChanged(nameof(IsManualSync));
-			_ManualSyncCommand?.RaiseCanExecuteChanged();
+			_manualSyncCommand?.RaiseCanExecuteChanged();
 		}
 
 		private void ManualSync()
 		{
-			_SyncSettings.RequestManualSync();
+			_syncSettings.RequestManualSync();
 		}
 
 		private void SaveScene()
 		{
-			string filePath = _SceneHierarchy.SaveScene(_Workspace.AssetRootPath);
-			_Workspace.AssetManager.Refresh();
+			string filePath = _sceneHierarchy.SaveScene(_workspace.AssetRootPath);
+			_workspace.AssetManager.Refresh();
 			Nox.LogTrace.InfoLine<Core.LogId.Runtime>($"Scene saved: {filePath}");
 		}
 
 		private string CreateUniqueName(string baseName)
 		{
-			int existingCount = _SceneHierarchy.SceneNodes.Sum(CountNodes);
+			int existingCount = _sceneHierarchy.SceneNodes.Sum(CountNodes);
 			return $"{baseName} {existingCount + 1}";
 		}
 
@@ -420,8 +418,8 @@ namespace Core.UI.ViewModels;
 			try
 			{
 				node.IsRenaming = false;
-				_PendingSelectedNode = node.Model;
-				_SceneHierarchy.Rename(node.Model, trimmedName);
+				_pendingSelectedNode = node.Model;
+				_sceneHierarchy.Rename(node.Model, trimmedName);
 			}
 			catch (Exception ex)
 			{
@@ -481,14 +479,14 @@ namespace Core.UI.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_SyncSettings.Changed -= OnSyncSettingsChanged;
-			_SceneHierarchy.Changed -= OnSceneHierarchyChanged;
-			_Disposed = true;
+			_syncSettings.Changed -= OnSyncSettingsChanged;
+			_sceneHierarchy.Changed -= OnSceneHierarchyChanged;
+			_disposed = true;
 		}
 		#endregion
 	}

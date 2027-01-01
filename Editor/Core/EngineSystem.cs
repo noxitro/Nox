@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-
 namespace Core;
 
 public enum SystemPhaseType
@@ -34,17 +31,17 @@ public abstract class SystemPhaseInit : SystemPhase
 
 public sealed class SystemPhaseInit<T> : SystemPhaseInit where T : Core.EngineSystem
 {
-    private readonly Action<T> _Proc;
+    private readonly Action<T> _proc;
 
     public SystemPhaseInit(string name, Action<T> proc)
         : base($"{typeof(T).Name}.{name}")
     {
-        _Proc = proc;
+        _proc = proc;
     }
 
     public Action CreateProc(T engineSystem)
     {
-        return () => _Proc(engineSystem);
+        return () => _proc(engineSystem);
     }
 }
 
@@ -57,17 +54,17 @@ public abstract class SystemPhaseTerminate : SystemPhase
 
 public sealed class SystemPhaseTerminate<T> : SystemPhaseTerminate where T : Core.EngineSystem
 {
-    private readonly Action<T> _Proc;
+    private readonly Action<T> _proc;
 
     public SystemPhaseTerminate(string name, Action<T> proc)
         : base($"{typeof(T).Name}.{name}")
     {
-        _Proc = proc;
+        _proc = proc;
     }
 
     public Action CreateProc(T engineSystem)
     {
-        return () => _Proc(engineSystem);
+        return () => _proc(engineSystem);
     }
 }
 

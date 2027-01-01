@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Globalization;
-using System.IO;
 using System.Text;
 
 namespace Core.Net;
@@ -50,22 +47,21 @@ namespace Core.Net;
 		private const string HandShakeStr2 = "HandShake2";
 		private const string HandShakeStr3 = "HandShake3";
 
-		private PeerContext _PeerContext;
-		private ConnectionState _ConnectionState = ConnectionState.Disconnect;
-		private InitializeContext _InitContext = default;
+		private PeerContext _peerContext;
+		private ConnectionState _connectionState = ConnectionState.Disconnect;
+		private InitializeContext _initContext = default;
 
-		System.Net.IPEndPoint? _RemoteEndPoint = null;
+		private System.Net.IPEndPoint? _remoteEndPoint = null;
 		// 接続リトライ制御
 		private DateTime _nextConnectAtUtc = DateTime.MinValue;
-		private int _connectAttempts = 0;
-		private readonly object _SocketSync = new();
+		private readonly object _socketSync = new();
 
 		#endregion
 
 		#region 公開プロパティ
-		public bool IsConnected => _ConnectionState == ConnectionState.Connected && _Socket?.Connected == true;
-		public ConnectionState State => _ConnectionState;
-		public PeerContext Peer => _PeerContext;
+		public bool IsConnected => _connectionState == ConnectionState.Connected && _Socket?.Connected == true;
+		public ConnectionState State => _connectionState;
+		public PeerContext Peer => _peerContext;
 		public string LastConnectionError { get; private set; } = string.Empty;
 		public int ConnectionAttemptCount { get; private set; }
 		#endregion
@@ -120,12 +116,12 @@ namespace Core.Net;
 			}
 
 			address ??= System.Net.IPAddress.Loopback;
-			lock (_SocketSync)
+			lock (_socketSync)
 			{
-				_InitContext = context;
-				_RemoteEndPoint = new System.Net.IPEndPoint(address, port);
+				_initContext = context;
+				_remoteEndPoint = new System.Net.IPEndPoint(address, port);
 				_Socket = CreateSocket(address.AddressFamily);
-				_ConnectionState = ConnectionState.Connection;
+				_connectionState = ConnectionState.Connection;
 			}
 
 			Core.StudioManager.Instance.GetEngineSystem<SocketScheduler>().RegisterClient(this);
@@ -138,17 +134,17 @@ namespace Core.Net;
 
 		public void Connection()
 		{
-			lock (_SocketSync)
+			lock (_socketSync)
 			{
-				if (_ConnectionState is ConnectionState.Connected or ConnectionState.Disconnect)
+				if (_connectionState is ConnectionState.Connected or ConnectionState.Disconnect)
 				{
 					return;
 				}
 
-				Nox.Util.Assert(_RemoteEndPoint != null, "_LocalEndPoint is null in Connection state");
-				_Socket ??= CreateSocket(_RemoteEndPoint.AddressFamily);
+				Nox.Util.Assert(_remoteEndPoint != null, "_LocalEndPoint is null in Connection state");
+				_Socket ??= CreateSocket(_remoteEndPoint.AddressFamily);
 
-				switch (_ConnectionState)
+				switch (_connectionState)
 				{
 					case ConnectionState.Connection:
 						// 次の試行時刻までは何もしない
@@ -160,16 +156,16 @@ namespace Core.Net;
 
 						try
 						{
-							_Socket ??= CreateSocket(_RemoteEndPoint.AddressFamily);
-							_Socket.Connect(_RemoteEndPoint);
+							_Socket ??= CreateSocket(_remoteEndPoint.AddressFamily);
+							_Socket.Connect(_remoteEndPoint);
 						}
 						catch (System.Net.Sockets.SocketException ex)
 						{
 							LastConnectionError = $"{ex.SocketErrorCode}: {ex.Message}";
 							Nox.LogTrace.ErrorLine<Core.LogId.Net>(
 								"Connect failed. Host={0} Port={1} SocketError={2} Message={3}",
-								_InitContext.Hostname,
-								_InitContext.Port,
+								_initContext.Hostname,
+								_initContext.Port,
 								ex.SocketErrorCode,
 								ex.Message);
 
@@ -201,7 +197,7 @@ namespace Core.Net;
 							break;
 						}
 
-						_ConnectionState = ConnectionState.HandShake2;
+						_connectionState = ConnectionState.HandShake2;
 						break;
 
 					case ConnectionState.HandShake1:
@@ -223,7 +219,7 @@ namespace Core.Net;
 								break;
 							}
 
-							_ConnectionState = ConnectionState.HandShake2;
+							_connectionState = ConnectionState.HandShake2;
 						}
 						break;
 
@@ -263,9 +259,9 @@ namespace Core.Net;
 								break;
 							}
 
-							_ConnectionState = ConnectionState.Connected;
+							_connectionState = ConnectionState.Connected;
 							LastConnectionError = string.Empty;
-							Nox.LogTrace.InfoLine<Core.LogId.Net>("Connected to {0}:{1}", _InitContext.Hostname, _InitContext.Port);
+							Nox.LogTrace.InfoLine<Core.LogId.Net>("Connected to {0}:{1}", _initContext.Hostname, _initContext.Port);
 
 							OnConneced();
 						}
@@ -290,8 +286,8 @@ namespace Core.Net;
 								break;
 							}
 
-							_ConnectionState = ConnectionState.Connected;
-							Nox.LogTrace.InfoLine<Core.LogId.Net>("Connected to {0}:{1}", _InitContext.Hostname, _InitContext.Port);
+							_connectionState = ConnectionState.Connected;
+							Nox.LogTrace.InfoLine<Core.LogId.Net>("Connected to {0}:{1}", _initContext.Hostname, _initContext.Port);
 
 							OnConneced();
 						}
@@ -303,9 +299,9 @@ namespace Core.Net;
 
 		public void Update()
 		{
-			lock (_SocketSync)
+			lock (_socketSync)
 			{
-				switch (_ConnectionState)
+				switch (_connectionState)
 				{
 					case ConnectionState.Connected:
 						Nox.Util.Assert(_Socket != null, "Socket is null in Connected state");
@@ -315,7 +311,7 @@ namespace Core.Net;
 						{
 							if (_Socket.Poll(0, System.Net.Sockets.SelectMode.SelectRead) && _Socket.Available == 0)
 							{
-								Nox.LogTrace.InfoLine<Core.LogId.Net>("Remote peer disconnected. {0}:{1}", _InitContext.Hostname, _InitContext.Port);
+								Nox.LogTrace.InfoLine<Core.LogId.Net>("Remote peer disconnected. {0}:{1}", _initContext.Hostname, _initContext.Port);
 								HandleDisconnect();
 								break;
 							}
@@ -348,11 +344,11 @@ namespace Core.Net;
 
 		public void Shutdown()
 		{
-			lock (_SocketSync)
+			lock (_socketSync)
 			{
 				if (_Socket == null)
 				{
-					_ConnectionState = ConnectionState.Disconnect;
+					_connectionState = ConnectionState.Disconnect;
 				}
 				else
 				{
@@ -389,8 +385,8 @@ namespace Core.Net;
 					}
 
 					_Socket = null;
-					_PeerContext = default;
-					_ConnectionState = ConnectionState.Disconnect;
+					_peerContext = default;
+					_connectionState = ConnectionState.Disconnect;
 				}
 			}
 
@@ -433,8 +429,8 @@ namespace Core.Net;
 
 			_Socket?.Dispose();
 
-			_Socket = _RemoteEndPoint == null ? null : CreateSocket(_RemoteEndPoint.AddressFamily);
-			_ConnectionState = ConnectionState.Connection;
+			_Socket = _remoteEndPoint == null ? null : CreateSocket(_remoteEndPoint.AddressFamily);
+			_connectionState = ConnectionState.Connection;
 			_nextConnectAtUtc = DateTime.UtcNow.AddMilliseconds(ConnectRetryDelayMs);
 		}
 
@@ -462,7 +458,10 @@ namespace Core.Net;
 				try
 				{
 					socket.Connect(endPoint);
-					if (socket.Connected) return true;
+					if (socket.Connected)
+					{
+						return true;
+					}
 				}
 				catch (System.Net.Sockets.SocketException ex)
 				{
@@ -500,12 +499,12 @@ namespace Core.Net;
 		/// </summary>
 		private void HandleDisconnect()
 		{
-			if (_ConnectionState == ConnectionState.Disconnect)
+			if (_connectionState == ConnectionState.Disconnect)
 			{
 				return;
 			}
 
-			ConnectionState prevState = _ConnectionState;
+			ConnectionState prevState = _connectionState;
 
 			if (prevState == ConnectionState.Connected)
 			{

@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Nox;
 
 	public abstract class BaseCodeWriter
@@ -16,30 +12,30 @@ namespace Nox;
 
 		public readonly ref struct IndentScope : IDisposable
 		{
-			private readonly BaseCodeWriter _Writer;
-			private readonly ReadOnlySpan<char> _End;
+			private readonly BaseCodeWriter _writer;
+			private readonly ReadOnlySpan<char> _end;
 
 			public IndentScope(BaseCodeWriter w)
 			{
-				_Writer = w;
-				_Writer.Push();
-				_End = ReadOnlySpan<char>.Empty;
+				_writer = w;
+				_writer.Push();
+				_end = ReadOnlySpan<char>.Empty;
 			}
 
 			public IndentScope(BaseCodeWriter w, ReadOnlySpan<char> begin, ReadOnlySpan<char> end)
 			{
-				_Writer = w;
-				_Writer.WriteLine(begin);
-				_Writer.Push();
-				_End = end;
+				_writer = w;
+				_writer.WriteLine(begin);
+				_writer.Push();
+				_end = end;
 			}
 
 			void IDisposable.Dispose()
 			{
-				_Writer.Pop();
-				if (_End.IsEmpty == false)
+				_writer.Pop();
+				if (_end.IsEmpty == false)
 				{
-					_Writer.WriteLine(_End);
+					_writer.WriteLine(_end);
 				}
 			}
 		}
@@ -91,7 +87,10 @@ namespace Nox;
 
 		public void WriteNest()
 		{
-			if (_NestDepth == 0) return; //  ネストがない場合は何もしない
+			if (_NestDepth == 0)
+			{
+				return; //  ネストがない場合は何もしない
+			}
 			Span<char> nestStr = stackalloc char[(int)_NestDepth];
 			for (int i = 0; i < _NestDepth; i++)
 			{
@@ -133,12 +132,12 @@ namespace Nox;
 		#endregion
 
 		#region 非公開フィールド
-		private readonly StreamWriter _Stream;
+		private readonly StreamWriter _stream;
 
-		private Stack<ScopeType> _ScopeStack = new Stack<ScopeType>();
+		private Stack<ScopeType> _scopeStack = new Stack<ScopeType>();
 
 #if DEBUG
-		private readonly string _FilePath;
+		private readonly string _filePath;
 #endif
 		#endregion
 
@@ -150,34 +149,34 @@ namespace Nox;
 		public CodeWriter(string path)
 		{
 			//	BOM なしの UTF-8 で書く (Encoding.UTF8 は BOM を付ける)。AGENTS.md の「ファイル形式」
-			_Stream = new System.IO.StreamWriter(path, false, new System.Text.UTF8Encoding(false));
+			_stream = new System.IO.StreamWriter(path, false, new System.Text.UTF8Encoding(false));
 
 			//  ファイルをクリア
-			_Stream.BaseStream.SetLength(0);
+			_stream.BaseStream.SetLength(0);
 
 #if DEBUG
-			_FilePath = path;
+			_filePath = path;
 #endif
 		}
 
 		public void Dispose()
 		{
 			//  ネストのエラーチェック
-			if (_NestDepth > 0 || _ScopeStack.Count > 0)
+			if (_NestDepth > 0 || _scopeStack.Count > 0)
 			{
 #if DEBUG
-				Nox.LogTrace.ErrorLine<Nox.LogId.Kernel>("ネストが正しく記述されていません thisName: ", _FilePath);
+				Nox.LogTrace.ErrorLine<Nox.LogId.Kernel>("ネストが正しく記述されていません thisName: ", _filePath);
 #endif
 			}
 
-			_Stream.Close();
+			_stream.Close();
 		}
 
-		public void Close() => _Stream.Close();
+		public void Close() => _stream.Close();
 
 		public void PushScope(ScopeType scopeType)
 		{
-			_ScopeStack.Push(scopeType);
+			_scopeStack.Push(scopeType);
 
 			switch (scopeType)
 			{
@@ -202,7 +201,7 @@ namespace Nox;
 		{
 			Pop();  //  先にネストを抜けてから
 
-			ScopeType scopeType = _ScopeStack.Pop();
+			ScopeType scopeType = _scopeStack.Pop();
 
 			switch (scopeType)
 			{
@@ -227,29 +226,29 @@ namespace Nox;
 
 		public override void Write(ReadOnlySpan<char> str)
 		{
-			_Stream.Write(str);
+			_stream.Write(str);
 		}
 
 		public override void Write<T>(string str, params T[] args) where T : struct
 		{
-			_Stream.WriteLine(str, args);
+			_stream.WriteLine(str, args);
 		}
 
 		public override void WriteLine(ReadOnlySpan<char> str)
 		{
 			WriteNest();
-			_Stream.WriteLine(str);
+			_stream.WriteLine(str);
 		}
 
 		public override void WriteLine<T>(string str, T args0, params T[] args) where T : struct
 		{
 			WriteNest();
-			_Stream.WriteLine(str, args0, args);
+			_stream.WriteLine(str, args0, args);
 		}
 		public override void WriteLine(string str, string args0, params string[] args)
 		{
 			WriteNest();
-			_Stream.WriteLine(str, args0, args);
+			_stream.WriteLine(str, args0, args);
 		}
 
 		#endregion
@@ -261,48 +260,48 @@ namespace Nox;
 	public class CodeStringBuilder : BaseCodeWriter
 	{
 		#region フィールド
-		private readonly System.Text.StringBuilder _StringBuilder = new();
+		private readonly System.Text.StringBuilder _stringBuilder = new();
 		#endregion
 
 		#region 公開メソッド
 		public void Clear()
 		{
-			_StringBuilder.Clear();
+			_stringBuilder.Clear();
 		}
 
 		public override void Write(ReadOnlySpan<char> str)
 		{
-			_StringBuilder.Append(str);
+			_stringBuilder.Append(str);
 		}
 
 		public override void Write<T>(string str, params T[] args) where T : struct
 		{
-			_StringBuilder.AppendFormat(str, args);
+			_stringBuilder.AppendFormat(str, args);
 		}
 
 		public override void WriteLine(ReadOnlySpan<char> str)
 		{
 			WriteNest();
-			_StringBuilder.Append(str);
-			_StringBuilder.AppendLine();
+			_stringBuilder.Append(str);
+			_stringBuilder.AppendLine();
 		}
 		public override void WriteLine<T>(string str, T args0, params T[] args) where T : struct
 		{
 			WriteNest();
-			_StringBuilder.AppendFormat(str, args0, args);
-			_StringBuilder.AppendLine();
+			_stringBuilder.AppendFormat(str, args0, args);
+			_stringBuilder.AppendLine();
 		}
 
 		public override void WriteLine(string str, string args0, params string[] args)
 		{
 			WriteNest();
-			_StringBuilder.AppendFormat(str, args0, args);
-			_StringBuilder.AppendLine();
+			_stringBuilder.AppendFormat(str, args0, args);
+			_stringBuilder.AppendLine();
 		}
 
 		public override string ToString()
 		{
-			return _StringBuilder.ToString();
+			return _stringBuilder.ToString();
 		}
 		#endregion
 	}

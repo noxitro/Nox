@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.IO;
-
 namespace Core;
 
 	public sealed class Workspace : IDisposable
@@ -13,7 +10,7 @@ namespace Core;
 		#endregion
 
 		#region 非公開フィールド
-		private bool _Disposed;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
@@ -61,13 +58,13 @@ namespace Core;
 
 		public void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
 			RuntimeSessions.Dispose();
 			((IDisposable)LogService).Dispose();
-			_Disposed = true;
+			_disposed = true;
 		}
 	}

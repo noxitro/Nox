@@ -1,7 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;

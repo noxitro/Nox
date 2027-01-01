@@ -1,10 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Text;
 using System.ComponentModel;
 
 namespace Studio.Wpf.ViewModels;
@@ -13,7 +10,7 @@ namespace Studio.Wpf.ViewModels;
 	{
 		public sealed class ThemeMenuItem : NoxUI.ViewModelBase
 		{
-			private bool _IsChecked;
+			private bool _isChecked;
 
 			public required string Header { get; init; }
 			public required string AutomationId { get; init; }
@@ -21,8 +18,8 @@ namespace Studio.Wpf.ViewModels;
 
 			public bool IsChecked
 			{
-				get => _IsChecked;
-				set => SetProperty(ref _IsChecked, value);
+				get => _isChecked;
+				set => SetProperty(ref _isChecked, value);
 			}
 		}
 
@@ -34,25 +31,25 @@ namespace Studio.Wpf.ViewModels;
 		public MainWindowViewModel(Studio.Wpf.Themes.IThemeService themeService)
 		{
 			Theme = themeService;
-			_ThemeMenuItems = [];
+			_themeMenuItems = [];
 			RefreshThemeMenuItems();
 			themeService.PropertyChanged += OnThemeServicePropertyChanged;
 		}
 
 		#region 非公開フィールド
 		//	dockingmanager
-		AvalonDock.DockingManager? _DockingManager = null;
+		private AvalonDock.DockingManager? _dockingManager = null;
 
-		private Core.UI.ViewModels.ToolViewModel[] _ToolViewModelList = [];
-		private Core.UI.ViewModels.AssetViewModel[] _AssetViewModelList = [];
-		private readonly ObservableCollection<ThemeMenuItem> _ThemeMenuItems;
-		private bool _Disposed;
+		private Core.UI.ViewModels.ToolViewModel[] _toolViewModelList = [];
+		private Core.UI.ViewModels.AssetViewModel[] _assetViewModelList = [];
+		private readonly ObservableCollection<ThemeMenuItem> _themeMenuItems;
+		private bool _disposed;
 		#endregion
 
 		#region 公開プロパティ
-		public IReadOnlyList<Core.UI.ViewModels.ToolViewModel> ToolViewModelList => _ToolViewModelList;
-		public IReadOnlyList<Core.UI.ViewModels.AssetViewModel> AssetViewModelList => _AssetViewModelList;
-		public ObservableCollection<ThemeMenuItem> ThemeMenuItems => _ThemeMenuItems;
+		public IReadOnlyList<Core.UI.ViewModels.ToolViewModel> ToolViewModelList => _toolViewModelList;
+		public IReadOnlyList<Core.UI.ViewModels.AssetViewModel> AssetViewModelList => _assetViewModelList;
+		public ObservableCollection<ThemeMenuItem> ThemeMenuItems => _themeMenuItems;
 
 		/// <summary>テーマサービス。<c>Theme.CurrentTheme</c> を AvalonDock にバインドする。</summary>
 		public Studio.Wpf.Themes.IThemeService Theme { get; }
@@ -73,16 +70,16 @@ namespace Studio.Wpf.ViewModels;
 		#region 公開メソッド
 		public void Loaded(AvalonDock.DockingManager dockingManager)
 		{
-			_DockingManager = dockingManager;
+			_dockingManager = dockingManager;
 
-			//_ToolViewModelList = ;
+			//_toolViewModelList = ;
 		}
 
 		public void Unloaded(AvalonDock.DockingManager dockingManager)
 		{
-			if (_DockingManager == dockingManager)
+			if (_dockingManager == dockingManager)
 			{
-				_DockingManager = null;
+				_dockingManager = null;
 			}
 		}
 		#endregion
@@ -127,11 +124,11 @@ namespace Studio.Wpf.ViewModels;
 		{
 			string currentKey = Theme.CurrentThemeKey;
 			IReadOnlyList<Studio.Wpf.Themes.ThemeOption> options = Theme.AvailableThemes;
-			_ThemeMenuItems.Clear();
+			_themeMenuItems.Clear();
 			foreach (Studio.Wpf.Themes.ThemeOption option in options)
 			{
 				string key = option.Key;
-				_ThemeMenuItems.Add(new ThemeMenuItem
+				_themeMenuItems.Add(new ThemeMenuItem
 				{
 					Header = option.DisplayName,
 					AutomationId = $"NoxStudio.Theme.{option.Key}",
@@ -244,13 +241,13 @@ namespace Studio.Wpf.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
 			Theme.PropertyChanged -= OnThemeServicePropertyChanged;
-			_Disposed = true;
+			_disposed = true;
 		}
 		#endregion
 	}

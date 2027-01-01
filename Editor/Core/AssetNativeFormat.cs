@@ -1,9 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.IO;
-
 namespace Core;
 
 	/// <summary>
@@ -50,8 +47,8 @@ namespace Core;
 		{
 			ArgumentNullException.ThrowIfNull(mainData);
 
-			const int chunkCount = 1;
-			int dataOffset = AssetNativeFormat.FileHeaderSize + AssetNativeFormat.ChunkHeaderSize * chunkCount;
+			const int ChunkCount = 1;
+			int dataOffset = AssetNativeFormat.FileHeaderSize + AssetNativeFormat.ChunkHeaderSize * ChunkCount;
 
 			using MemoryStream stream = new(dataOffset + mainData.Length);
 			using BinaryWriter writer = new(stream);
@@ -59,7 +56,7 @@ namespace Core;
 			// FileHeader
 			writer.Write(AssetNativeFormat.Magic);
 			writer.Write(AssetNativeFormat.FormatVersion);
-			writer.Write((ushort)chunkCount);
+			writer.Write((ushort)ChunkCount);
 
 			// Main ChunkHeader
 			writer.Write((byte)AssetNativeFormat.ChunkType.Main);

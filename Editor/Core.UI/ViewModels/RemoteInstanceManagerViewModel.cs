@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Threading;
@@ -24,11 +22,11 @@ namespace Core.UI.ViewModels;
 
 	public sealed class RemoteInstanceManagerViewModel : NoxUI.ViewModelBase, IDisposable, NoxUI.IViewVisibilityAware
 	{
-		private readonly DispatcherTimer _RefreshTimer;
-		private readonly object _RuntimeSnapshotPendingLock = new();
-		private readonly HashSet<int> _RuntimeSnapshotPendingSessionIds = new();
-		private bool _ViewVisible;
-		private bool _Disposed;
+		private readonly DispatcherTimer _refreshTimer;
+		private readonly object _runtimeSnapshotPendingLock = new();
+		private readonly HashSet<int> _runtimeSnapshotPendingSessionIds = new();
+		private bool _viewVisible;
+		private bool _disposed;
 
 		public ObservableCollection<RemoteInstanceItemViewModel> Instances { get; } = new();
 
@@ -54,11 +52,11 @@ namespace Core.UI.ViewModels;
 
 		public RemoteInstanceManagerViewModel()
 		{
-			_RefreshTimer = new DispatcherTimer
+			_refreshTimer = new DispatcherTimer
 			{
 				Interval = TimeSpan.FromMilliseconds(1000),
 			};
-			_RefreshTimer.Tick += (_, _) => Refresh();
+			_refreshTimer.Tick += (_, _) => Refresh();
 			// 最初の取得とタイマーの開始は、View が見えたとき (OnViewVisibilityChanged) に行う
 		}
 
@@ -68,14 +66,14 @@ namespace Core.UI.ViewModels;
 		/// </summary>
 		public void OnViewVisibilityChanged(bool isVisible)
 		{
-			if (_ViewVisible == isVisible)
+			if (_viewVisible == isVisible)
 			{
 				return;
 			}
 
-			_ViewVisible = isVisible;
+			_viewVisible = isVisible;
 			UpdateRefreshTimer();
-			if (isVisible && AutoRefresh && _Disposed == false)
+			if (isVisible && AutoRefresh && _disposed == false)
 			{
 				Refresh();
 			}
@@ -83,7 +81,7 @@ namespace Core.UI.ViewModels;
 
 		private void UpdateRefreshTimer()
 		{
-			_RefreshTimer.IsEnabled = AutoRefresh && _ViewVisible && _Disposed == false;
+			_refreshTimer.IsEnabled = AutoRefresh && _viewVisible && _disposed == false;
 		}
 
 		private void Refresh()
@@ -135,7 +133,7 @@ namespace Core.UI.ViewModels;
 			session.RemoteClient.SendQuery(new Core.RuntimeRemote.GetRemoteInstanceSnapshotQuery(), response =>
 			{
 				EndRuntimeSnapshotRequest(session.Id);
-				if (_Disposed)
+				if (_disposed)
 				{
 					return;
 				}
@@ -166,17 +164,17 @@ namespace Core.UI.ViewModels;
 
 		private bool BeginRuntimeSnapshotRequest(int sessionId)
 		{
-			lock (_RuntimeSnapshotPendingLock)
+			lock (_runtimeSnapshotPendingLock)
 			{
-				return _RuntimeSnapshotPendingSessionIds.Add(sessionId);
+				return _runtimeSnapshotPendingSessionIds.Add(sessionId);
 			}
 		}
 
 		private void EndRuntimeSnapshotRequest(int sessionId)
 		{
-			lock (_RuntimeSnapshotPendingLock)
+			lock (_runtimeSnapshotPendingLock)
 			{
-				_RuntimeSnapshotPendingSessionIds.Remove(sessionId);
+				_runtimeSnapshotPendingSessionIds.Remove(sessionId);
 			}
 		}
 
@@ -213,12 +211,12 @@ namespace Core.UI.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_RefreshTimer.Stop();
-			_Disposed = true;
+			_refreshTimer.Stop();
+			_disposed = true;
 		}
 	}

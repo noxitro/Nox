@@ -1,15 +1,11 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace NoxUI;
 
 	public interface IDependencyObject<Owner> where Owner : System.Windows.DependencyObject
 	{
-		public delegate void Callback(Owner owner, in System.Windows.DependencyPropertyChangedEventArgs e);
+		delegate void Callback(Owner owner, in System.Windows.DependencyPropertyChangedEventArgs e);
 
 		protected static System.Windows.DependencyProperty Register<Property>(string name, Property defaultValue, Callback propertyChangedCallback)
 		{

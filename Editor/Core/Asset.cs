@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core;
 
 	public abstract class Asset
@@ -222,14 +220,14 @@ namespace Core;
 	public sealed class AssetTreeNode
 	{
 		#region 非公開フィールド
-		private readonly List<AssetTreeNode> _Children = new();
+		private readonly List<AssetTreeNode> _children = new();
 		#endregion
 
 		#region 公開プロパティ
 		public string Name { get; }
 		public string RelativePath { get; }
 		public ProjectAsset? Asset { get; }
-		public IReadOnlyList<AssetTreeNode> Children => _Children;
+		public IReadOnlyList<AssetTreeNode> Children => _children;
 		public bool IsFolder => Asset == null || Asset.IsFolder;
 		#endregion
 
@@ -242,7 +240,7 @@ namespace Core;
 
 		public AssetTreeNode AddChild(AssetTreeNode child)
 		{
-			_Children.Add(child);
+			_children.Add(child);
 			return child;
 		}
 	}

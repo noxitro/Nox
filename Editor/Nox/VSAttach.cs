@@ -1,13 +1,8 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Runtime.InteropServices.ComTypes;
-using System.IO;
-using System.Runtime.Versioning;
 
 namespace Nox;
 
@@ -17,8 +12,8 @@ namespace Nox;
 
 		private sealed record DteCacheEntry(EnvDTE80.DTE2 Dte, string SolutionFullPath, long ExpiresAtTick);
 
-		private static readonly object s_dteCacheLock = new();
-		private static DteCacheEntry? s_dteCache;
+		private static readonly object _dteCacheLock = new();
+		private static DteCacheEntry? _dteCache;
 		private const int DteCacheTtlMs = 2_000;
 
 		public static void VisualStudioAttachToProcess(int pid, string solutionFullPath)
@@ -66,20 +61,20 @@ namespace Nox;
 		private static EnvDTE80.DTE2? FindRunningDte2BySolutionPathCached(string expectedFullPath)
 		{
 			var now = Environment.TickCount64;
-			lock (s_dteCacheLock)
+			lock (_dteCacheLock)
 			{
-				if (s_dteCache is not null && s_dteCache.ExpiresAtTick >= now)
+				if (_dteCache is not null && _dteCache.ExpiresAtTick >= now)
 				{
-					if (string.Equals(s_dteCache.SolutionFullPath, expectedFullPath, StringComparison.OrdinalIgnoreCase))
+					if (string.Equals(_dteCache.SolutionFullPath, expectedFullPath, StringComparison.OrdinalIgnoreCase))
 					{
 						try
 						{
-							_ = s_dteCache.Dte.Debugger; // COM 生存確認
-							return s_dteCache.Dte;
+							_ = _dteCache.Dte.Debugger; // COM 生存確認
+							return _dteCache.Dte;
 						}
 						catch
 						{
-							s_dteCache = null;
+							_dteCache = null;
 						}
 					}
 				}
@@ -91,9 +86,9 @@ namespace Nox;
 				return null;
 			}
 
-			lock (s_dteCacheLock)
+			lock (_dteCacheLock)
 			{
-				s_dteCache = new(dte, expectedFullPath, Environment.TickCount64 + DteCacheTtlMs);
+				_dteCache = new(dte, expectedFullPath, Environment.TickCount64 + DteCacheTtlMs);
 			}
 
 			return dte;

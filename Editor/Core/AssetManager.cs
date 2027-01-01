@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
 
 namespace Core;
@@ -29,28 +25,28 @@ public sealed class AssetManager : EngineSystem
 			"reflection_generated",
 		};
 
-	private readonly Workspace _Workspace;
-	private readonly List<ProjectAsset> _AssetList = new();
-	private readonly Dictionary<string, AssetMeta> _MetaByRelativePath = new(StringComparer.OrdinalIgnoreCase);
-	private AssetTreeNode _RootNode;
-	private EventHandler? _Changed;
+	private readonly Workspace _workspace;
+	private readonly List<ProjectAsset> _assetList = new();
+	private readonly Dictionary<string, AssetMeta> _metaByRelativePath = new(StringComparer.OrdinalIgnoreCase);
+	private AssetTreeNode _rootNode;
+	private EventHandler? _changed;
 	#endregion
 
 	#region 公開プロパティ
-	public IReadOnlyList<ProjectAsset> Assets => _AssetList;
-	public AssetTreeNode RootNode => _RootNode;
-	public string AssetRootPath => _Workspace.AssetRootPath;
+	public IReadOnlyList<ProjectAsset> Assets => _assetList;
+	public AssetTreeNode RootNode => _rootNode;
+	public string AssetRootPath => _workspace.AssetRootPath;
 	public event EventHandler? Changed
 	{
-		add => _Changed += value;
-		remove => _Changed -= value;
+		add => _changed += value;
+		remove => _changed -= value;
 	}
 	#endregion
 
 	public AssetManager(Workspace workspace)
 	{
-		_Workspace = workspace;
-		_RootNode = CreateRootNode();
+		_workspace = workspace;
+		_rootNode = CreateRootNode();
 	}
 
 	public override PhaseRegister[] GetPhaseRegisterList()
@@ -64,39 +60,39 @@ public sealed class AssetManager : EngineSystem
 
 	public void Refresh()
 	{
-		_AssetList.Clear();
-		_MetaByRelativePath.Clear();
-		_RootNode = CreateRootNode();
+		_assetList.Clear();
+		_metaByRelativePath.Clear();
+		_rootNode = CreateRootNode();
 
-		if (Directory.Exists(_Workspace.ProjectPath) == false)
+		if (Directory.Exists(_workspace.ProjectPath) == false)
 		{
-			Nox.LogTrace.WarningLine<Core.LogId.Runtime>($"Project path does not exist: {_Workspace.ProjectPath}");
-			_Changed?.Invoke(this, EventArgs.Empty);
+			Nox.LogTrace.WarningLine<Core.LogId.Runtime>($"Project path does not exist: {_workspace.ProjectPath}");
+			_changed?.Invoke(this, EventArgs.Empty);
 			return;
 		}
 
-		_Workspace.EnsureAssetRootDirectory();
-		ScanDirectory(_Workspace.AssetRootPath, _RootNode);
-		_AssetList.Sort(static (lhs, rhs) => string.Compare(lhs.RelativePath, rhs.RelativePath, StringComparison.OrdinalIgnoreCase));
-		_Changed?.Invoke(this, EventArgs.Empty);
+		_workspace.EnsureAssetRootDirectory();
+		ScanDirectory(_workspace.AssetRootPath, _rootNode);
+		_assetList.Sort(static (lhs, rhs) => string.Compare(lhs.RelativePath, rhs.RelativePath, StringComparison.OrdinalIgnoreCase));
+		_changed?.Invoke(this, EventArgs.Empty);
 	}
 
 	public void Clear()
 	{
-		_AssetList.Clear();
-		_MetaByRelativePath.Clear();
-		_RootNode = CreateRootNode();
-		_Changed?.Invoke(this, EventArgs.Empty);
+		_assetList.Clear();
+		_metaByRelativePath.Clear();
+		_rootNode = CreateRootNode();
+		_changed?.Invoke(this, EventArgs.Empty);
 	}
 
 	public IEnumerable<ProjectAsset> Search(string keyword)
 	{
 		if (string.IsNullOrWhiteSpace(keyword))
 		{
-			return _AssetList;
+			return _assetList;
 		}
 
-		return _AssetList.Where(asset =>
+		return _assetList.Where(asset =>
 			asset.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
 			asset.RelativePath.Contains(keyword, StringComparison.OrdinalIgnoreCase));
 	}
@@ -132,25 +128,25 @@ public sealed class AssetManager : EngineSystem
 		}
 
 		MoveMetaIfNeeded(GetMetaPath(sourcePath), GetMetaPath(targetPath));
-		return Path.GetRelativePath(_Workspace.AssetRootPath, targetPath);
+		return Path.GetRelativePath(_workspace.AssetRootPath, targetPath);
 	}
 
 	public string CreateFolder(string parentRelativePath, string baseName)
 	{
 		string parentPath = string.IsNullOrWhiteSpace(parentRelativePath)
-			? _Workspace.AssetRootPath
-			: Path.Combine(_Workspace.AssetRootPath, parentRelativePath);
+			? _workspace.AssetRootPath
+			: Path.Combine(_workspace.AssetRootPath, parentRelativePath);
 		Directory.CreateDirectory(parentPath);
 
 		string folderName = GetUniqueName(parentPath, baseName, extension: null, separator: " ");
 		string folderPath = Path.Combine(parentPath, folderName);
 		Directory.CreateDirectory(folderPath);
-		return Path.GetRelativePath(_Workspace.AssetRootPath, folderPath);
+		return Path.GetRelativePath(_workspace.AssetRootPath, folderPath);
 	}
 
 	private AssetTreeNode CreateRootNode()
 	{
-		return new AssetTreeNode(_Workspace.AssetFolderName, string.Empty, null);
+		return new AssetTreeNode(_workspace.AssetFolderName, string.Empty, null);
 	}
 
 	private void ScanDirectory(string directoryPath, AssetTreeNode parentNode)
@@ -176,7 +172,7 @@ public sealed class AssetManager : EngineSystem
 				continue;
 			}
 
-			string relativePath = Path.GetRelativePath(_Workspace.AssetRootPath, childDirectoryPath);
+			string relativePath = Path.GetRelativePath(_workspace.AssetRootPath, childDirectoryPath);
 			AssetMeta meta = EnsureMeta(childDirectoryPath, relativePath, string.Empty, isFolder: true);
 			ProjectAsset folderAsset = new()
 			{
@@ -202,7 +198,7 @@ public sealed class AssetManager : EngineSystem
 				continue;
 			}
 
-			string relativePath = Path.GetRelativePath(_Workspace.AssetRootPath, filePath);
+			string relativePath = Path.GetRelativePath(_workspace.AssetRootPath, filePath);
 			string extension = fileInfo.Extension;
 			AssetMeta meta = EnsureMeta(filePath, relativePath, extension);
 			ProjectAsset asset = new()
@@ -218,7 +214,7 @@ public sealed class AssetManager : EngineSystem
 				Uri = CreateAssetUri(relativePath),
 			};
 
-			_AssetList.Add(asset);
+			_assetList.Add(asset);
 			parentNode.AddChild(new AssetTreeNode(asset.Name, relativePath, asset));
 		}
 	}
@@ -266,7 +262,7 @@ public sealed class AssetManager : EngineSystem
 			}
 		}
 
-		_MetaByRelativePath[relativePath] = meta;
+		_metaByRelativePath[relativePath] = meta;
 		return meta;
 	}
 

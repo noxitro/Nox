@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Threading;
-
 namespace Core.Net;
 
 public class SocketScheduler : Core.EngineSystem
@@ -12,17 +8,17 @@ public class SocketScheduler : Core.EngineSystem
 		public static readonly Core.SystemPhaseTerminate<SocketScheduler> TerminatePhase = new(nameof(Stop), static engineSystem => engineSystem.Stop());
 
 		#region 非公開フィールド
-		private readonly List<Core.Net.Client> _ClientList = new();
-		private readonly List<(Core.Net.Client Client, bool isAdd)> _ReqClientList = new();
-		private readonly Nox.LockObject _LockClientList = new();
+		private readonly List<Core.Net.Client> _clientList = new();
+		private readonly List<(Core.Net.Client Client, bool isAdd)> _reqClientList = new();
+		private readonly Nox.LockObject _lockClientList = new();
 
-		private bool _IsStopped = false;
+		private bool _isStopped = false;
 		#endregion
 
 		#region 公開プロパティ
 		public long UpdateCount { get; private set; }
-		public int ClientCount => _ClientList.Count;
-		public int PendingClientRequestCount => _ReqClientList.Count;
+		public int ClientCount => _clientList.Count;
+		public int PendingClientRequestCount => _reqClientList.Count;
 		public string LastError { get; private set; } = string.Empty;
 		#endregion
 
@@ -42,17 +38,17 @@ public class SocketScheduler : Core.EngineSystem
 
 		public void RegisterClient(Core.Net.Client client)
 		{
-			lock(_LockClientList)
+			lock(_lockClientList)
 			{
-				_ReqClientList.Add((client, true));
+				_reqClientList.Add((client, true));
 			}
 		}
 
 		public void UnregisterClient(Core.Net.Client client)
 		{
-			lock(_LockClientList)
+			lock(_lockClientList)
 			{
-				_ReqClientList.Add((client, false));
+				_reqClientList.Add((client, false));
 			}
 		}
 		#endregion
@@ -61,32 +57,32 @@ public class SocketScheduler : Core.EngineSystem
 
 		private void Update()
 		{
-			while (_IsStopped == false)
+			while (_isStopped == false)
 			{
 				try
 				{
 					UpdateCount++;
-					if (_ReqClientList.Count > 0)
+					if (_reqClientList.Count > 0)
 					{
-						lock (_LockClientList)
+						lock (_lockClientList)
 						{
-							foreach (var req in _ReqClientList)
+							foreach (var req in _reqClientList)
 							{
 								if (req.isAdd)
 								{
-									_ClientList.Add(req.Client);
+									_clientList.Add(req.Client);
 								}
 								else
 								{
-									_ClientList.Remove(req.Client);
+									_clientList.Remove(req.Client);
 								}
 							}
 
-							_ReqClientList.Clear();
+							_reqClientList.Clear();
 						}
 					}
 
-					foreach(Client client in _ClientList)
+					foreach(Client client in _clientList)
 					{
 						client.Connection();
 						client.Update();
@@ -104,7 +100,7 @@ public class SocketScheduler : Core.EngineSystem
 
 		private void Stop()
 		{
-			_IsStopped = true;
+			_isStopped = true;
 		}
 
 		#endregion

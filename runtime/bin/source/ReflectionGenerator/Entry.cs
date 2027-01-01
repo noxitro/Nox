@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System.Data;
-
 namespace ReflectionGenerator;
 
 	/// <summary>
@@ -239,7 +237,7 @@ namespace ReflectionGenerator;
 				//	    原因の見えにくい壊れ方をする。そのためサフィックスで一律に弾く。
 				//	    runtime 配下のテストプロジェクトは kernel_test / core_test のように
 				//	    "_test" 終わりで統一されている (新規に足すときもこの規約に従うこと)。
-				const string testProjectSuffix = "_test";
+				const string TestProjectSuffix = "_test";
 
 				foreach (string projectPath in GetProjectPathsFromSlnx(data.SolutionPath))
 				{
@@ -256,7 +254,7 @@ namespace ReflectionGenerator;
 
 					bool isModule =
 						visibleFromPchModuleList.Contains(fileNameWithoutExtension) == false &&
-						fileNameWithoutExtension.EndsWith(testProjectSuffix, StringComparison.Ordinal) == false;
+						fileNameWithoutExtension.EndsWith(TestProjectSuffix, StringComparison.Ordinal) == false;
 
 					moduleInfoList.Add(new Generator.Generator.ARTIFACT_INFO()
 					{

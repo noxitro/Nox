@@ -1,10 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Nox;
 
 	public interface ISingleton<T>
@@ -18,34 +14,34 @@ namespace Nox;
 		{
 			get
 			{
-				System.Diagnostics.Debug.Assert(_Instance != null, "Singleton instance not initialized. Call Initialize() first.");
-				return _Instance;
+				System.Diagnostics.Debug.Assert(_instance != null, "Singleton instance not initialized. Call Initialize() first.");
+				return _instance;
 			}
 		}
 
-		protected static bool HasInstance => _Instance != null;
+		protected static bool HasInstance => _instance != null;
 
 		protected static void CreateInstance()
 		{
-			System.Diagnostics.Debug.Assert(_Instance == null, "Singleton instance already initialized.");
-			_Instance = new T();
+			System.Diagnostics.Debug.Assert(_instance == null, "Singleton instance already initialized.");
+			_instance = new T();
 		}
 
 		protected static void DeleteInstance()
 		{
-			System.Diagnostics.Debug.Assert(_Instance != null, "Singleton instance not initialized.");
-			_Instance = null;
+			System.Diagnostics.Debug.Assert(_instance != null, "Singleton instance not initialized.");
+			_instance = null;
 		}
 		#endregion
 
 		#region 非公開
-		private static T? _Instance = null;
+		private static T? _instance = null;
 
 #if DEBUG
 		void IDisposable.Dispose()
 		{
-			System.Diagnostics.Debug.Assert(_Instance != null, "Singleton instance not initialized.");
-			_Instance = null;
+			System.Diagnostics.Debug.Assert(_instance != null, "Singleton instance not initialized.");
+			_instance = null;
 		}
 #endif
 		#endregion
@@ -62,34 +58,34 @@ namespace Nox;
 		{
 			get
 			{
-				System.Diagnostics.Debug.Assert(_Instance != null, "Singleton instance not initialized. Call Initialize() first.");
-				return _Instance;
+				System.Diagnostics.Debug.Assert(_instance != null, "Singleton instance not initialized. Call Initialize() first.");
+				return _instance;
 			}
 		}
 
-		public static bool HasInstance => _Instance != null;
+		public static bool HasInstance => _instance != null;
 
 		public static void CreateInstance()
 		{
-			System.Diagnostics.Debug.Assert(_Instance == null, "Singleton instance already initialized.");
-			_Instance = new T();
+			System.Diagnostics.Debug.Assert(_instance == null, "Singleton instance already initialized.");
+			_instance = new T();
 		}
 
 		public static void DeleteInstance()
 		{
-			System.Diagnostics.Debug.Assert(_Instance != null, "Singleton instance not initialized.");
-			_Instance = null;
+			System.Diagnostics.Debug.Assert(_instance != null, "Singleton instance not initialized.");
+			_instance = null;
 		}
 		#endregion
 
 		#region 非公開
-		private static T? _Instance = null;
+		private static T? _instance = null;
 
 #if DEBUG
 		void IDisposable.Dispose()
 		{
-			System.Diagnostics.Debug.Assert(_Instance != null, "Singleton instance not initialized.");
-			_Instance = null;
+			System.Diagnostics.Debug.Assert(_instance != null, "Singleton instance not initialized.");
+			_instance = null;
 		}
 #endif
 		#endregion

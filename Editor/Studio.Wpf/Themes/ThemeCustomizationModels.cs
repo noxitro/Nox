@@ -1,8 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Generic;
-
 namespace Studio.Wpf.Themes;
 
 public sealed record ThemeBrushColor(string ResourceKey, string DisplayName, string Category, string HexValue);

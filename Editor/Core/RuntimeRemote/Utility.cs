@@ -1,17 +1,14 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Core.RuntimeRemote;
 
 	public static class Util
 	{
-		private static readonly Dictionary<Type, int> _BitCopySizeCache = [];
-		private static readonly object _BitCopySizeLock = new();
+		private static readonly Dictionary<Type, int> _bitCopySizeCache = [];
+		private static readonly object _bitCopySizeLock = new();
 
 		/// <summary>
 		/// editorへ公開されている変数かどうか
@@ -37,10 +34,10 @@ namespace Core.RuntimeRemote;
 		{
 			Nox.StackMemoryWriter writer = new(buffer);
 			ReadOnlySpan<Core.RuntimePropertyDecl> propertyInfoList = runtimeObject.RuntimeRecordDecl.PropertyList;
-			ReadOnlySpan<object> propertyList = runtimeObject.PropertyValueList;
+			ReadOnlySpan<object?> propertyList = runtimeObject.PropertyValueList;
 			for (int i = 0, length = propertyInfoList.Length; i < length; ++i)
 			{
-				object propertyValue = propertyList[i];
+				object? propertyValue = propertyList[i];
 				if (propertyValue == null)
 				{
 					continue;
@@ -81,11 +78,11 @@ namespace Core.RuntimeRemote;
 		{
 			Nox.StackMemoryStreamReader reader = new(buffer);
 			ReadOnlySpan<Core.RuntimePropertyDecl> propertyInfoList = runtimeObject.RuntimeRecordDecl.PropertyList;
-			Span<object> propertyList = runtimeObject.RefPropertyValueList;
+			Span<object?> propertyList = runtimeObject.RefPropertyValueList;
 			bool hasChanges = false;
 			for (int i = 0, length = propertyInfoList.Length; i < length; ++i)
 			{
-				object propertyValue = propertyList[i];
+				object? propertyValue = propertyList[i];
 				if (propertyValue == null)
 				{
 					continue;
@@ -218,16 +215,16 @@ namespace Core.RuntimeRemote;
 
 		private static bool TryGetBitCopySize(Type type, out int size)
 		{
-			lock (_BitCopySizeLock)
+			lock (_bitCopySizeLock)
 			{
-				if (_BitCopySizeCache.TryGetValue(type, out size))
+				if (_bitCopySizeCache.TryGetValue(type, out size))
 				{
 					return size > 0;
 				}
 
 				if (type.IsValueType == false || type.IsPrimitive || type == typeof(decimal))
 				{
-					_BitCopySizeCache[type] = 0;
+					_bitCopySizeCache[type] = 0;
 					size = 0;
 					return false;
 				}
@@ -237,12 +234,12 @@ namespace Core.RuntimeRemote;
 				{
 					using GCHandleScope pinned = new(sample);
 					size = Marshal.SizeOf(type);
-					_BitCopySizeCache[type] = size;
+					_bitCopySizeCache[type] = size;
 					return true;
 				}
 				catch (ArgumentException)
 				{
-					_BitCopySizeCache[type] = 0;
+					_bitCopySizeCache[type] = 0;
 					size = 0;
 					return false;
 				}
@@ -251,18 +248,18 @@ namespace Core.RuntimeRemote;
 
 		private readonly ref struct GCHandleScope
 		{
-			private readonly GCHandle _Handle;
+			private readonly GCHandle _handle;
 
 			public GCHandleScope(object value)
 			{
-				_Handle = GCHandle.Alloc(value, GCHandleType.Pinned);
+				_handle = GCHandle.Alloc(value, GCHandleType.Pinned);
 			}
 
 			public void Dispose()
 			{
-				if (_Handle.IsAllocated)
+				if (_handle.IsAllocated)
 				{
-					_Handle.Free();
+					_handle.Free();
 				}
 			}
 		}

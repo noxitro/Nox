@@ -1,15 +1,13 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core.UI.ViewModels;
 
 	public sealed class AssetPropertiesViewModel : NoxUI.ViewModelBase, IDisposable
 	{
 		#region Non-public fields
-		private readonly Core.SelectionService _Selection;
-		private bool _Disposed;
+		private readonly Core.SelectionService _selection;
+		private bool _disposed;
 		#endregion
 
 		#region Public properties
@@ -76,9 +74,9 @@ namespace Core.UI.ViewModels;
 
 		public AssetPropertiesViewModel()
 		{
-			_Selection = Core.StudioManager.Instance.Workspace.Selection;
-			_Selection.Changed += OnSelectionChanged;
-			ApplySelection(_Selection.Current);
+			_selection = Core.StudioManager.Instance.Workspace.Selection;
+			_selection.Changed += OnSelectionChanged;
+			ApplySelection(_selection.Current);
 		}
 
 		private void OnSelectionChanged(object? sender, EventArgs e)
@@ -86,11 +84,11 @@ namespace Core.UI.ViewModels;
 			System.Windows.Threading.Dispatcher? dispatcher = System.Windows.Application.Current?.Dispatcher;
 			if (dispatcher != null && dispatcher.CheckAccess() == false)
 			{
-				NoxUI.DispatcherHelper.TryBeginInvoke(dispatcher, () => ApplySelection(_Selection.Current));
+				NoxUI.DispatcherHelper.TryBeginInvoke(dispatcher, () => ApplySelection(_selection.Current));
 				return;
 			}
 
-			ApplySelection(_Selection.Current);
+			ApplySelection(_selection.Current);
 		}
 
 		private void ApplySelection(Core.SelectionInfo selection)
@@ -138,12 +136,12 @@ namespace Core.UI.ViewModels;
 
 		public override void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
-			_Selection.Changed -= OnSelectionChanged;
-			_Disposed = true;
+			_selection.Changed -= OnSelectionChanged;
+			_disposed = true;
 		}
 	}

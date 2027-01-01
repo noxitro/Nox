@@ -1,10 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using System.Windows;
 using AvalonDock.Layout;
 using Studio.Wpf.ViewModels;
@@ -13,21 +10,21 @@ namespace Studio.Wpf;
 
 public partial class MainWindow : Window
 {
-    private LayoutDocument? _ProjectSettingsDocument;
-    private LayoutDocument? _ThemeSettingsDocument;
-    private LayoutDocument? _EngineSystemGraphDocument;
-    private LayoutDocument? _RemoteInstanceManagerDocument;
-    private LayoutDocument? _MemoryProfilerDocument;
-    private bool _ShutdownPrepared;
-    private readonly MainWindowViewModel _ViewModel;
-    private readonly string? _ScreenshotDirectory = WindowScreenshot.ResolveDirectory();
+    private LayoutDocument? _projectSettingsDocument;
+    private LayoutDocument? _themeSettingsDocument;
+    private LayoutDocument? _engineSystemGraphDocument;
+    private LayoutDocument? _remoteInstanceManagerDocument;
+    private LayoutDocument? _memoryProfilerDocument;
+    private bool _shutdownPrepared;
+    private readonly MainWindowViewModel _viewModel;
+    private readonly string? _screenshotDirectory = WindowScreenshot.ResolveDirectory();
 
     public MainWindow()
     {
         InitializeComponent();
-        _ViewModel = new MainWindowViewModel();
-        DataContext = _ViewModel;
-        _ViewModel.Theme.PropertyChanged += OnThemePropertyChanged;
+        _viewModel = new MainWindowViewModel();
+        DataContext = _viewModel;
+        _viewModel.Theme.PropertyChanged += OnThemePropertyChanged;
         ContentRendered += OnContentRendered;
         Core.UI.ProjectSettingsViewService.Register(ShowProjectSettings);
         ThemeSettingsViewService.Register(ShowThemeSettings);
@@ -62,12 +59,12 @@ public partial class MainWindow : Window
     /// </summary>
     private void CaptureScreenshotWhenIdle()
     {
-        if (_ScreenshotDirectory is not string directory)
+        if (_screenshotDirectory is not string directory)
         {
             return;
         }
 
-        string themeKey = _ViewModel.Theme.CurrentThemeKey;
+        string themeKey = _viewModel.Theme.CurrentThemeKey;
         Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.ApplicationIdle,
             new Action(() => WindowScreenshot.Save(this, directory, themeKey)));
@@ -75,11 +72,11 @@ public partial class MainWindow : Window
 
     private void ShowProjectSettings()
     {
-        if (_ProjectSettingsDocument == null || _ProjectSettingsDocument.Root == null)
+        if (_projectSettingsDocument == null || _projectSettingsDocument.Root == null)
         {
-            ReleaseDocument(_ProjectSettingsDocument);
+            ReleaseDocument(_projectSettingsDocument);
             Core.UI.Views.ProjectSettingsView view = new();
-            _ProjectSettingsDocument = new LayoutDocument
+            _projectSettingsDocument = new LayoutDocument
             {
                 Title = "Project Settings",
                 ContentId = "ProjectSettings",
@@ -87,21 +84,21 @@ public partial class MainWindow : Window
                 CanFloat = false,
                 Content = view,
             };
-            _ProjectSettingsDocument.Closing += OnProjectSettingsClosing;
-            _ProjectSettingsDocument.Closed += OnOwnedDocumentClosed;
-            MainDocumentPane.Children.Add(_ProjectSettingsDocument);
+            _projectSettingsDocument.Closing += OnProjectSettingsClosing;
+            _projectSettingsDocument.Closed += OnOwnedDocumentClosed;
+            MainDocumentPane.Children.Add(_projectSettingsDocument);
         }
 
-        _ProjectSettingsDocument.IsSelected = true;
+        _projectSettingsDocument.IsSelected = true;
     }
 
     private void ShowThemeSettings()
     {
-        if (_ThemeSettingsDocument == null || _ThemeSettingsDocument.Root == null)
+        if (_themeSettingsDocument == null || _themeSettingsDocument.Root == null)
         {
-            ReleaseDocument(_ThemeSettingsDocument);
+            ReleaseDocument(_themeSettingsDocument);
             Views.ThemeSettingsView view = new();
-            _ThemeSettingsDocument = new LayoutDocument
+            _themeSettingsDocument = new LayoutDocument
             {
                 Title = "Theme Settings",
                 ContentId = "ThemeSettings",
@@ -109,12 +106,12 @@ public partial class MainWindow : Window
                 CanFloat = false,
                 Content = view,
             };
-            _ThemeSettingsDocument.Closing += OnThemeSettingsClosing;
-            _ThemeSettingsDocument.Closed += OnOwnedDocumentClosed;
-            MainDocumentPane.Children.Add(_ThemeSettingsDocument);
+            _themeSettingsDocument.Closing += OnThemeSettingsClosing;
+            _themeSettingsDocument.Closed += OnOwnedDocumentClosed;
+            MainDocumentPane.Children.Add(_themeSettingsDocument);
         }
 
-        _ThemeSettingsDocument.IsSelected = true;
+        _themeSettingsDocument.IsSelected = true;
     }
 
     private void ShowCoreDiagnosticsView(Core.UI.CoreDiagnosticsViewKind kind)
@@ -131,32 +128,32 @@ public partial class MainWindow : Window
 
     private LayoutDocument GetOrCreateEngineSystemGraphDocument()
     {
-        if (_EngineSystemGraphDocument == null || _EngineSystemGraphDocument.Root == null)
+        if (_engineSystemGraphDocument == null || _engineSystemGraphDocument.Root == null)
         {
-            ReleaseDocument(_EngineSystemGraphDocument);
-            _EngineSystemGraphDocument = CreateDiagnosticsDocument("EngineSystem Graph", "EngineSystemGraph", new Core.UI.Views.EngineSystemGraphView());
+            ReleaseDocument(_engineSystemGraphDocument);
+            _engineSystemGraphDocument = CreateDiagnosticsDocument("EngineSystem Graph", "EngineSystemGraph", new Core.UI.Views.EngineSystemGraphView());
         }
-        return _EngineSystemGraphDocument;
+        return _engineSystemGraphDocument;
     }
 
     private LayoutDocument GetOrCreateRemoteInstanceManagerDocument()
     {
-        if (_RemoteInstanceManagerDocument == null || _RemoteInstanceManagerDocument.Root == null)
+        if (_remoteInstanceManagerDocument == null || _remoteInstanceManagerDocument.Root == null)
         {
-            ReleaseDocument(_RemoteInstanceManagerDocument);
-            _RemoteInstanceManagerDocument = CreateDiagnosticsDocument("Remote Instances", "RemoteInstances", new Core.UI.Views.RemoteInstanceManagerView());
+            ReleaseDocument(_remoteInstanceManagerDocument);
+            _remoteInstanceManagerDocument = CreateDiagnosticsDocument("Remote Instances", "RemoteInstances", new Core.UI.Views.RemoteInstanceManagerView());
         }
-        return _RemoteInstanceManagerDocument;
+        return _remoteInstanceManagerDocument;
     }
 
     private LayoutDocument GetOrCreateMemoryProfilerDocument()
     {
-        if (_MemoryProfilerDocument == null || _MemoryProfilerDocument.Root == null)
+        if (_memoryProfilerDocument == null || _memoryProfilerDocument.Root == null)
         {
-            ReleaseDocument(_MemoryProfilerDocument);
-            _MemoryProfilerDocument = CreateDiagnosticsDocument("Memory Profiler", "MemoryProfiler", new Core.UI.Views.MemoryProfilerView());
+            ReleaseDocument(_memoryProfilerDocument);
+            _memoryProfilerDocument = CreateDiagnosticsDocument("Memory Profiler", "MemoryProfiler", new Core.UI.Views.MemoryProfilerView());
         }
-        return _MemoryProfilerDocument;
+        return _memoryProfilerDocument;
     }
 
     private LayoutDocument CreateDiagnosticsDocument(string title, string contentId, object content)
@@ -185,11 +182,11 @@ public partial class MainWindow : Window
         }
 
         ReleaseDocument(document);
-        ForgetDocument(ref _ProjectSettingsDocument, document);
-        ForgetDocument(ref _ThemeSettingsDocument, document);
-        ForgetDocument(ref _EngineSystemGraphDocument, document);
-        ForgetDocument(ref _RemoteInstanceManagerDocument, document);
-        ForgetDocument(ref _MemoryProfilerDocument, document);
+        ForgetDocument(ref _projectSettingsDocument, document);
+        ForgetDocument(ref _themeSettingsDocument, document);
+        ForgetDocument(ref _engineSystemGraphDocument, document);
+        ForgetDocument(ref _remoteInstanceManagerDocument, document);
+        ForgetDocument(ref _memoryProfilerDocument, document);
     }
 
     private static void ForgetDocument(ref LayoutDocument? field, LayoutDocument document)
@@ -256,11 +253,11 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, System.EventArgs e)
     {
-        if (_ShutdownPrepared == false)
+        if (_shutdownPrepared == false)
         {
             PrepareForShutdown();
         }
-        _ViewModel.Theme.PropertyChanged -= OnThemePropertyChanged;
+        _viewModel.Theme.PropertyChanged -= OnThemePropertyChanged;
         Core.UI.ProjectSettingsViewService.Unregister(ShowProjectSettings);
         ThemeSettingsViewService.Unregister(ShowThemeSettings);
         Core.UI.CoreDiagnosticsViewService.Unregister(ShowCoreDiagnosticsView);
@@ -268,12 +265,12 @@ public partial class MainWindow : Window
 
     private void PrepareForShutdown()
     {
-        if (_ShutdownPrepared)
+        if (_shutdownPrepared)
         {
             return;
         }
 
-        _ShutdownPrepared = true;
+        _shutdownPrepared = true;
         Core.StudioManager.Instance.Workspace.RuntimeSessions.Dispose();
         DisposeOwnedDataContexts();
     }
@@ -290,11 +287,11 @@ public partial class MainWindow : Window
         }
         // 閉じたドキュメントは Closed で破棄済み。Closed を経ずにレイアウトから外れたものは上の走査で拾えないので、
         // 開いたまま持っているドキュメントも直接見る (レイアウトに残っていれば disposed で重複を避ける)
-        TryDisposeDataContext(_ProjectSettingsDocument?.Content, disposed);
-        TryDisposeDataContext(_ThemeSettingsDocument?.Content, disposed);
-        TryDisposeDataContext(_EngineSystemGraphDocument?.Content, disposed);
-        TryDisposeDataContext(_RemoteInstanceManagerDocument?.Content, disposed);
-        TryDisposeDataContext(_MemoryProfilerDocument?.Content, disposed);
+        TryDisposeDataContext(_projectSettingsDocument?.Content, disposed);
+        TryDisposeDataContext(_themeSettingsDocument?.Content, disposed);
+        TryDisposeDataContext(_engineSystemGraphDocument?.Content, disposed);
+        TryDisposeDataContext(_remoteInstanceManagerDocument?.Content, disposed);
+        TryDisposeDataContext(_memoryProfilerDocument?.Content, disposed);
     }
 
     private static void TryDisposeDataContext(object? owner, HashSet<object> disposed)
@@ -312,7 +309,7 @@ public partial class MainWindow : Window
 
     private bool ConfirmProjectSettingsClose()
     {
-        if (_ProjectSettingsDocument?.Content is not Core.UI.Views.ProjectSettingsView view)
+        if (_projectSettingsDocument?.Content is not Core.UI.Views.ProjectSettingsView view)
         {
             return true;
         }
@@ -322,7 +319,7 @@ public partial class MainWindow : Window
 
     private bool ConfirmThemeSettingsClose()
     {
-        if (_ThemeSettingsDocument?.Content is not Views.ThemeSettingsView view)
+        if (_themeSettingsDocument?.Content is not Views.ThemeSettingsView view)
         {
             return true;
         }

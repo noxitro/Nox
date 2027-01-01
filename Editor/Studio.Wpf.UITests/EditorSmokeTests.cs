@@ -11,7 +11,6 @@ using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
-using Xunit;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
@@ -293,14 +292,14 @@ public sealed class EditorSmokeTests
 		/// <summary>録画の上限。テストが止まっても動画が際限なく伸びないようにする。</summary>
 		private const int MaxSeconds = 120;
 
-		private readonly Process? _Process;
+		private readonly Process? _process;
 
 		private ScreenRecorder(Process? process)
 		{
-			_Process = process;
+			_process = process;
 		}
 
-		public bool IsRecording => _Process != null;
+		public bool IsRecording => _process != null;
 
 		public static ScreenRecorder StartIfRequested()
 		{
@@ -349,20 +348,20 @@ public sealed class EditorSmokeTests
 
 		public void Dispose()
 		{
-			if (_Process == null)
+			if (_process == null)
 			{
 				return;
 			}
 
 			try
 			{
-				if (_Process.HasExited == false)
+				if (_process.HasExited == false)
 				{
-					_Process.StandardInput.Write('q');
-					_Process.StandardInput.Flush();
-					if (_Process.WaitForExit(15000) == false)
+					_process.StandardInput.Write('q');
+					_process.StandardInput.Flush();
+					if (_process.WaitForExit(15000) == false)
 					{
-						_Process.Kill();
+						_process.Kill();
 					}
 				}
 			}
@@ -376,7 +375,7 @@ public sealed class EditorSmokeTests
 			}
 			finally
 			{
-				_Process.Dispose();
+				_process.Dispose();
 			}
 		}
 	}
@@ -452,8 +451,8 @@ public sealed class EditorSmokeTests
 	private static void AssertRefreshTimerFollowsView<TViewModel>(TViewModel viewModel, Action<bool> setAutoRefresh)
 		where TViewModel : NoxUI.ViewModelBase, NoxUI.IViewVisibilityAware
 	{
-		FieldInfo timerField = typeof(TViewModel).GetField("_RefreshTimer", BindingFlags.NonPublic | BindingFlags.Instance)
-			?? throw new InvalidOperationException($"{typeof(TViewModel).FullName} に _RefreshTimer が無い。テストを実装に合わせること。");
+		FieldInfo timerField = typeof(TViewModel).GetField("_refreshTimer", BindingFlags.NonPublic | BindingFlags.Instance)
+			?? throw new InvalidOperationException($"{typeof(TViewModel).FullName} に _refreshTimer が無い。テストを実装に合わせること。");
 		System.Windows.Threading.DispatcherTimer timer = (System.Windows.Threading.DispatcherTimer)timerField.GetValue(viewModel)!;
 
 		// 作っただけでは送らない (View が見えるまで待つ)
@@ -859,18 +858,18 @@ public sealed class EditorSmokeTests
 
 	private sealed class EditorApp : IDisposable
 	{
-		private readonly Application _Application;
-		private readonly UIA3Automation _Automation;
-		private bool _Disposed;
+		private readonly Application _application;
+		private readonly UIA3Automation _automation;
+		private bool _disposed;
 
 		public Window MainWindow { get; }
-		public UIA3Automation Automation => _Automation;
-		public bool HasExited => _Application.HasExited;
+		public UIA3Automation Automation => _automation;
+		public bool HasExited => _application.HasExited;
 
 		private EditorApp(Application application, UIA3Automation automation, Window mainWindow)
 		{
-			_Application = application;
-			_Automation = automation;
+			_application = application;
+			_automation = automation;
 			MainWindow = mainWindow;
 		}
 
@@ -952,27 +951,27 @@ public sealed class EditorSmokeTests
 
 		public void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
 
 			try
 			{
-				if (_Application.HasExited == false)
+				if (_application.HasExited == false)
 				{
-					_Application.Close();
+					_application.Close();
 				}
 			}
 			finally
 			{
-				if (_Application.HasExited == false)
+				if (_application.HasExited == false)
 				{
-					_Application.Kill();
+					_application.Kill();
 				}
 
-				_Automation.Dispose();
-				_Disposed = true;
+				_automation.Dispose();
+				_disposed = true;
 			}
 		}
 
@@ -1021,7 +1020,7 @@ public sealed class EditorSmokeTests
 	private sealed class TestWorkspace : IDisposable
 	{
 		public string RootPath { get; }
-		private bool _Disposed;
+		private bool _disposed;
 
 		private TestWorkspace(string rootPath)
 		{
@@ -1056,7 +1055,7 @@ public sealed class EditorSmokeTests
 
 		public void Dispose()
 		{
-			if (_Disposed)
+			if (_disposed)
 			{
 				return;
 			}
@@ -1076,7 +1075,7 @@ public sealed class EditorSmokeTests
 			}
 			finally
 			{
-				_Disposed = true;
+				_disposed = true;
 			}
 		}
 	}

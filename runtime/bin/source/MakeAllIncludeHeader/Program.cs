@@ -1,12 +1,11 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
 using System.Xml;
 
 namespace MakeAllIncludeHeader;
 
-	static class Entry
+	internal static class Entry
 	{
 		private enum ArgsCategory : byte
 		{
@@ -42,7 +41,7 @@ namespace MakeAllIncludeHeader;
 				return false;
 			}
 
-			const string allIncludeFileName = "all_include";
+			const string AllIncludeFileName = "all_include";
 
 			List<string> includeFileNameList = new List<string>();
 			for (int i = 0; i < elemList.Count; i++)
@@ -57,7 +56,7 @@ namespace MakeAllIncludeHeader;
 				//  stdafx.hと$projectname$.hは除外
 				if (includeFileName == "stdafx.h" ||
 					includeFileName == $"{projectName}.h" ||
-					includeFileName == $"{allIncludeFileName}.h"
+					includeFileName == $"{AllIncludeFileName}.h"
 
 					)
 				{
@@ -68,7 +67,7 @@ namespace MakeAllIncludeHeader;
 			}
 
 			//	ヘッダファイル
-			string headerFilePath = Path.GetFullPath(string.Format($"{outputDirectory}/{allIncludeFileName}.h"));
+			string headerFilePath = Path.GetFullPath(string.Format($"{outputDirectory}/{AllIncludeFileName}.h"));
 			using (CodeWriter codeWriter = new CodeWriter(headerFilePath))
 			{
 				WriteCopyRight(codeWriter);
@@ -79,13 +78,13 @@ namespace MakeAllIncludeHeader;
 			}
 
 			//	ソースファイル
-			string filePath = Path.GetFullPath(string.Format($"{outputDirectory}/{allIncludeFileName}.cpp"));
+			string filePath = Path.GetFullPath(string.Format($"{outputDirectory}/{AllIncludeFileName}.cpp"));
 
 			using (CodeWriter codeWriter = new CodeWriter(filePath))
 			{
 				WriteCopyRight(codeWriter);
 				codeWriter.WriteLine("#include\t\"pch.h\"");
-				codeWriter.WriteLine($"#include\t\"{allIncludeFileName}.h\"");
+				codeWriter.WriteLine($"#include\t\"{AllIncludeFileName}.h\"");
 			}
 
 			return true;
@@ -101,7 +100,7 @@ namespace MakeAllIncludeHeader;
 			codeWriter.WriteNewLine();
 		}
 
-		static void Main(string[] args)
+		private static void Main(string[] args)
 		{
 			if (args.Length < (int)ArgsCategory._Max)
 			{

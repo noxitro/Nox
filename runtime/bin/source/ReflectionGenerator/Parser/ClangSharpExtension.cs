@@ -1,14 +1,7 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using ClangSharp;
 using ClangSharp.Interop;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ReflectionGenerator.Parser;
 
@@ -559,10 +552,6 @@ public static class ClangSharpExtension
                 switch(cursorKind)
                 {
                     case CXCursorKind.CXCursor_TemplateTypeParameter:
-                        switch(typeKind)
-                        {
-
-                        }
                         return true;
                 }
                 break;
@@ -807,7 +796,10 @@ public static class ClangSharpExtension
 				CXToken* tokenPtr;
 				uint count;
 				ClangSharp.Interop.clang.tokenize(tu, extent, &tokenPtr, &count);
-				if (count == 0) return false;
+				if (count == 0)
+				{
+					return false;
+				}
 				tokens = new Span<CXToken>(tokenPtr, (int)count).ToArray();
 
 				try
@@ -817,10 +809,14 @@ public static class ClangSharpExtension
 						var tokSpelling = ClangSharp.Interop.clang.getTokenSpelling(tu, tokens[i]).ToString();
 						// 型や識別子、修飾子の列を過ぎて '=' や '{' 初期化子開始に到達したら打ち切り
 						if (tokSpelling == "=" || tokSpelling == "{" || tokSpelling == ";")
+						{
 							break;
+						}
 
 						if (tokSpelling == "constinit")
+						{
 							return true;
+						}
 
 						// 変数名が出た後に 'constinit' は来ないので、識別子が変数名と思しき位置を越えたら適宜終了可
 						// （厳密判定には型名解決が要るため簡略化）

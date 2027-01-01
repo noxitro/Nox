@@ -3,11 +3,8 @@
 
 using Nox;
 using Nox.Extensions;
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 using Core.RuntimeAttributes;
-using System.Reflection.Metadata.Ecma335;
 using System.Text;
 
 namespace Core;
@@ -98,7 +95,10 @@ namespace Core;
 			while (pos < body.Length)
 			{
 				SkipWhiteSpace(body, ref pos);
-				if (pos >= body.Length) break;
+				if (pos >= body.Length)
+				{
+					break;
+				}
 
 				if (TryParseStringLiteral(body, ref pos, out string? strValue))
 				{
@@ -107,13 +107,19 @@ namespace Core;
 				else
 				{
 					int start = pos;
-					while (pos < body.Length && body[pos] != ',') pos++;
+					while (pos < body.Length && body[pos] != ',')
+					{
+						pos++;
+					}
 					ReadOnlySpan<char> token = body[start..pos].Trim();
 					args.Add(ParseLiteral(token));
 				}
 
 				SkipWhiteSpace(body, ref pos);
-				if (pos < body.Length && body[pos] == ',') pos++;
+				if (pos < body.Length && body[pos] == ',')
+				{
+					pos++;
+				}
 			}
 
 			outArgs = args.ToArray();
@@ -122,7 +128,10 @@ namespace Core;
 
 		private static void SkipWhiteSpace(ReadOnlySpan<char> span, ref int pos)
 		{
-			while (pos < span.Length && char.IsWhiteSpace(span[pos])) pos++;
+			while (pos < span.Length && char.IsWhiteSpace(span[pos]))
+			{
+				pos++;
+			}
 		}
 
 		/// <summary>
@@ -138,7 +147,10 @@ namespace Core;
 				if (span[pos] == 'u')
 				{
 					pos++;
-					if (pos < span.Length && span[pos] == '8') pos++;
+					if (pos < span.Length && span[pos] == '8')
+					{
+						pos++;
+					}
 				}
 				else if (span[pos] is 'U' or 'L')
 				{
@@ -178,7 +190,10 @@ namespace Core;
 				}
 			}
 
-			if (pos < span.Length) pos++; // 閉じ " をスキップ
+			if (pos < span.Length)
+			{
+				pos++; // 閉じ " をスキップ
+			}
 			value = sb.ToString();
 			return true;
 		}
@@ -188,18 +203,30 @@ namespace Core;
 		/// </summary>
 		private static object ParseLiteral(ReadOnlySpan<char> token)
 		{
-			if (token.Equals("true", StringComparison.Ordinal)) return true;
-			if (token.Equals("false", StringComparison.Ordinal)) return false;
+			if (token.Equals("true", StringComparison.Ordinal))
+			{
+				return true;
+			}
+			if (token.Equals("false", StringComparison.Ordinal))
+			{
+				return false;
+			}
 
 			// C++数値サフィックスを除去 (f, F, u, U, l, L, ll, LL, ul, ull 等)
 			ReadOnlySpan<char> numeric = StripNumericSuffix(token);
 
 			if (int.TryParse(numeric, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int intVal))
+			{
 				return intVal;
+			}
 			if (long.TryParse(numeric, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long longVal))
+			{
 				return longVal;
+			}
 			if (double.TryParse(numeric, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double doubleVal))
+			{
 				return doubleVal;
+			}
 
 			// フォールバック: 文字列として返す
 			return token.ToString();
@@ -222,24 +249,24 @@ namespace Core;
 		/// <summary>
 		/// root namespace decl list
 		/// </summary>
-		private Core.RuntimeNamespaceDecl[] _NamespaceDeclList = [];
+		private Core.RuntimeNamespaceDecl[] _namespaceDeclList = [];
 
 	//	private readonly Dictionary<string, DeclBase> _DeclDictWithFQN = new();
-		private readonly Dictionary<string, RuntimeTypeInfo> _TypeInfoDictWithFQN = new();
+		private readonly Dictionary<string, RuntimeTypeInfo> _typeInfoDictWithFQN = new();
 
-		private readonly List<RuntimeRecordDecl> _RecordDeclList = new();
-		private readonly Dictionary<string, RuntimeRecordDecl> _RecordDeclDictWithFQN = new();
+		private readonly List<RuntimeRecordDecl> _recordDeclList = new();
+		private readonly Dictionary<string, RuntimeRecordDecl> _recordDeclDictWithFQN = new();
 
-		private static readonly System.Attribute _UnknownRuntimeAttribute = new UnknownRuntimeAttribute();
+		private static readonly System.Attribute _unknownRuntimeAttribute = new UnknownRuntimeAttribute();
 
-		private readonly IReadOnlyDictionary<string, System.Type> _RuntimeAttributeTypeDictWithRuntimeFQN ;
+		private readonly IReadOnlyDictionary<string, System.Type> _runtimeAttributeTypeDictWithRuntimeFQN ;
 		#endregion
 
 		#region 公開メソッド
 		public RuntimeTypeDB()
 		{
 			Dictionary<string, System.Type> dict = new();
-			_RuntimeAttributeTypeDictWithRuntimeFQN = dict;
+			_runtimeAttributeTypeDictWithRuntimeFQN = dict;
 
 			//	runtime attributeを収集
 			IReadOnlyList<System.Type> runtimeAttributeTypeList = Core.TypeDB.GetSubClassList<Core.RuntimeAttributes.RuntimeAttribute>();
@@ -251,7 +278,7 @@ namespace Core;
 
 				if (dict.TryAdd(attachAttr.FQN, runtimeAttributeType) == false)
 				{
-					Nox.LogTrace.ErrorLine<Core.LogId.Runtime>("同じFQNのRuntimeAttributeが既に登録されています。FQN={0}, Type1={1}, Type2={2}", attachAttr.FQN, runtimeAttributeType.FullName, _RuntimeAttributeTypeDictWithRuntimeFQN[attachAttr.FQN].FullName);
+					Nox.LogTrace.ErrorLine<Core.LogId.Runtime>("同じFQNのRuntimeAttributeが既に登録されています。FQN={0}, Type1={1}, Type2={2}", attachAttr.FQN, runtimeAttributeType.GetFullName(), _runtimeAttributeTypeDictWithRuntimeFQN[attachAttr.FQN].GetFullName());
 				}
 			}
 		}
@@ -266,20 +293,20 @@ namespace Core;
 
 			if (typeDB == null)
 			{
-				const string message = "RuntimeTypeDBの生成に失敗しました。";
-				Nox.LogTrace.ErrorLine<Core.LogId.Runtime>(message);
-				throw new InvalidOperationException(message);
+				const string Message = "RuntimeTypeDBの生成に失敗しました。";
+				Nox.LogTrace.ErrorLine<Core.LogId.Runtime>(Message);
+				throw new InvalidOperationException(Message);
 			}
 
 			using (new Nox.ScopeProfiler<Core.LogId.Runtime>("RuntimeTypeDB CreateNamespaceDeclList"))
 			{
-				_NamespaceDeclList = CreateNamespaceDeclList(typeDB.NamespaceList);
+				_namespaceDeclList = CreateNamespaceDeclList(typeDB.NamespaceList);
 			}
 		}
 
 		public Core.RuntimeTypeInfo? FindType(ReadOnlySpan<char> fqn)
 		{
-			if (_TypeInfoDictWithFQN.TryGetValue(fqn.ToString(), out var typeInfo) == true)
+			if (_typeInfoDictWithFQN.TryGetValue(fqn.ToString(), out var typeInfo) == true)
 			{
 				return typeInfo;
 			}
@@ -288,7 +315,7 @@ namespace Core;
 
 		public Core.RuntimeRecordDecl? FindRecordDecl(ReadOnlySpan<char> fqn)
 		{
-			if (_RecordDeclDictWithFQN.TryGetValue(fqn.ToString(), out var typeInfo) == true)
+			if (_recordDeclDictWithFQN.TryGetValue(fqn.ToString(), out var typeInfo) == true)
 			{
 				return typeInfo;
 			}
@@ -297,7 +324,7 @@ namespace Core;
 
 		public IReadOnlyList<Core.RuntimeRecordDecl> GetRecordDeclList()
 		{
-			return _RecordDeclList;
+			return _recordDeclList;
 		}
 
 		//public Core.DeclBase? FindDecl(ReadOnlySpan<char> fqn)
@@ -769,7 +796,7 @@ namespace Core;
 		private RuntimeTypeInfo GetCreateRuntimeTypeInfo(ReflectionGenerator.RuntimeTypeDB.TypeInfo source, ReflectionGenerator.RuntimeTypeDB.DeclBase? declaration = null)
 		{
 			{
-				if (_TypeInfoDictWithFQN.TryGetValue(source.FullName, out RuntimeTypeInfo? outValue) == true)
+				if (_typeInfoDictWithFQN.TryGetValue(source.FullName, out RuntimeTypeInfo? outValue) == true)
 				{
 					return outValue;
 				}
@@ -846,8 +873,8 @@ namespace Core;
 
 //			Nox.LogTrace.InfoLine<Core.LogId.Runtime>("type:{0}", runtimeTypeInfo.FullName);
 
-			Nox.Util.Assert(_TypeInfoDictWithFQN.ContainsKey(runtimeTypeInfo.FullName) == false, "同じFQNのRuntimeTypeInfoが既に登録されています。FQN={0}", runtimeTypeInfo.FullName);
-			_TypeInfoDictWithFQN[runtimeTypeInfo.FullName] = runtimeTypeInfo;
+			Nox.Util.Assert(_typeInfoDictWithFQN.ContainsKey(runtimeTypeInfo.FullName) == false, "同じFQNのRuntimeTypeInfoが既に登録されています。FQN={0}", runtimeTypeInfo.FullName);
+			_typeInfoDictWithFQN[runtimeTypeInfo.FullName] = runtimeTypeInfo;
 
 			return runtimeTypeInfo;
 		}
@@ -856,9 +883,9 @@ namespace Core;
 		{
 		//	Nox.Util.Assert(_DeclDictWithFQN.ContainsKey(decl.FullName) == false, "同じFQNのDeclが既に登録されています。FQN={0}", decl.FullName);
 		//	_DeclDictWithFQN[decl.FullName] = decl;
-			if (decl is RuntimeRecordDecl recordDecl && _RecordDeclDictWithFQN.TryAdd(recordDecl.FullName, recordDecl))
+			if (decl is RuntimeRecordDecl recordDecl && _recordDeclDictWithFQN.TryAdd(recordDecl.FullName, recordDecl))
 			{
-				_RecordDeclList.Add(recordDecl);
+				_recordDeclList.Add(recordDecl);
 			}
 		}
 
@@ -868,7 +895,7 @@ namespace Core;
 			switch (attributeDecl.Kind)
 			{
 				case ReflectionGenerator.RuntimeTypeDB.AttributeKind.Standard:
-					return _UnknownRuntimeAttribute;
+					return _unknownRuntimeAttribute;
 
 				case ReflectionGenerator.RuntimeTypeDB.AttributeKind.EngineAnnotate:
 					ReadOnlySpan<char> annotate = attributeDecl.Value;
@@ -920,7 +947,7 @@ namespace Core;
 								//	RuntimeAttribute継承属性を探す
 								//	例：nox::attr::Resource(u8"ext", 1)、nox::attr::dev::PropertySetter()など
 
-								if (_RuntimeAttributeTypeDictWithRuntimeFQN.TryGetValue(fqn.ToString(), out System.Type? wrapperAttrType) == false)
+								if (_runtimeAttributeTypeDictWithRuntimeFQN.TryGetValue(fqn.ToString(), out System.Type? wrapperAttrType) == false)
 								{
 									Nox.LogTrace.WarningLine<Core.LogId.Runtime>($"RuntimeAttributeの生成に失敗しました。RuntimeAttributeのFQN={fqn}に対応するRuntimeWrapperAttributeが見つかりませんでした。");
 									break;
@@ -960,7 +987,7 @@ namespace Core;
 					break;
 			}
 
-			return _UnknownRuntimeAttribute;
+			return _unknownRuntimeAttribute;
 		}
 		#endregion
 	}

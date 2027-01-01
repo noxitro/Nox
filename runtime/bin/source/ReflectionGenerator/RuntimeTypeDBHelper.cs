@@ -1,12 +1,6 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace ReflectionGenerator;
 
 	internal static class RuntimeTypeDBHelper
@@ -202,7 +196,10 @@ namespace ReflectionGenerator;
 		private static RuntimeTypeDB.VariableDecl[] CreateVariableDeclList(IReadOnlyList<Parser2.VariableDecl> sourceList)
 		{
 			int count = sourceList.Count;
-			if (count == 0) return [];
+			if (count == 0)
+			{
+				return [];
+			}
 
 			var declList = new RuntimeTypeDB.VariableDecl[count];
 			for (int i = 0; i < count; i++)

@@ -1,29 +1,27 @@
 // Copyright (c) 2023-2026 noxitro
 // SPDX-License-Identifier: MIT
 
-using System;
-
 namespace Core.UI;
 
 	public static class ProjectSettingsViewService
 	{
-		private static Action? _Show;
+		private static Action? _show;
 
 		public static void Register(Action show)
 		{
-			_Show = show;
+			_show = show;
 		}
 
 		public static void Unregister(Action show)
 		{
-			if (_Show == show)
+			if (_show == show)
 			{
-				_Show = null;
+				_show = null;
 			}
 		}
 
 		public static void Show()
 		{
-			_Show?.Invoke();
+			_show?.Invoke();
 		}
 	}
