@@ -3,6 +3,6 @@
 
 namespace Render;
 
-	internal class RenderManager
+	internal sealed class RenderManager
 	{
 	}

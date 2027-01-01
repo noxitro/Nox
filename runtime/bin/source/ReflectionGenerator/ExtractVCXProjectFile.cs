@@ -122,10 +122,8 @@ public static class ExtractVCXProjectFile
 
     private static void Visit(string project, Dictionary<string, List<string>> dependencies, HashSet<string> visited, List<string> sorted)
     {
-        if (!visited.Contains(project))
+        if (visited.Add(project))
         {
-            visited.Add(project);
-
             foreach (string dependency in dependencies[project])
             {
                 Visit(dependency, dependencies, visited, sorted);

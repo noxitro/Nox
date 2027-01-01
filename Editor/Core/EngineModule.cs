@@ -78,7 +78,7 @@ namespace Core;
 	}
 
 
-	file class CoreModule : EngineModule
+	file sealed class CoreModule : EngineModule
 	{
  public CoreModule()
 		{

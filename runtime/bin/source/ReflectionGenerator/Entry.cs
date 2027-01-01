@@ -121,7 +121,7 @@ namespace ReflectionGenerator;
 
 			for (int i = 0; i < args.Length; ++i)
 			{
-				if (args[i].StartsWith("-", StringComparison.Ordinal) == false)
+				if (args[i].StartsWith('-') == false)
 				{
 					continue;
 				}

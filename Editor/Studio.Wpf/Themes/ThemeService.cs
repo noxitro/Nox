@@ -17,6 +17,7 @@ namespace Studio.Wpf.Themes;
 public sealed class ThemeService : NoxUI.ObservableBase, IThemeService
 {
     private const string DefaultThemeKey = "Nox";
+    private static readonly JsonSerializerOptions StoreJsonOptions = new() { WriteIndented = true };
     private static readonly string[] CustomThemeKeys = ["Custom1", "Custom2", "Custom3", "Custom4"];
     private sealed record ThemeDefinition(ThemeOption Option, Func<Theme> Factory);
 
@@ -216,11 +217,7 @@ public sealed class ThemeService : NoxUI.ObservableBase, IThemeService
                 .ToList(),
         };
 
-        JsonSerializerOptions options = new()
-        {
-            WriteIndented = true,
-        };
-        File.WriteAllText(_storagePath, JsonSerializer.Serialize(store, options));
+        File.WriteAllText(_storagePath, JsonSerializer.Serialize(store, StoreJsonOptions));
     }
 
     private void RefreshThemeCollections()
@@ -328,7 +325,7 @@ public sealed class ThemeService : NoxUI.ObservableBase, IThemeService
         }
     }
 
-    private static IReadOnlyList<ThemeBrushColor> ExtractBrushValues(ResourceDictionary dictionary)
+    private static List<ThemeBrushColor> ExtractBrushValues(ResourceDictionary dictionary)
     {
         List<ThemeBrushColor> brushes = new(ThemePaletteCatalog.Brushes.Count);
         foreach (ThemeBrushDescriptor descriptor in ThemePaletteCatalog.Brushes)

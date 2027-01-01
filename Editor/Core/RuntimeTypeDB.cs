@@ -259,7 +259,7 @@ namespace Core;
 
 		private static readonly System.Attribute _unknownRuntimeAttribute = new UnknownRuntimeAttribute();
 
-		private readonly IReadOnlyDictionary<string, System.Type> _runtimeAttributeTypeDictWithRuntimeFQN ;
+		private readonly Dictionary<string, System.Type> _runtimeAttributeTypeDictWithRuntimeFQN;
 		#endregion
 
 		#region 公開メソッド
@@ -728,8 +728,8 @@ namespace Core;
 			}
 
 			normalizedTypeName = normalizedTypeName.TrimEnd();
-			while (normalizedTypeName.EndsWith("&", StringComparison.Ordinal) ||
-				normalizedTypeName.EndsWith("*", StringComparison.Ordinal))
+			while (normalizedTypeName.EndsWith('&') ||
+				normalizedTypeName.EndsWith('*'))
 			{
 				normalizedTypeName = normalizedTypeName[..^1].TrimEnd();
 			}

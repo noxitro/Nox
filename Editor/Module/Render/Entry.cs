@@ -3,6 +3,6 @@
 
 namespace Render;
 
-	file class Entry : Core.EngineModule
+	file sealed class Entry : Core.EngineModule
 	{
 	}

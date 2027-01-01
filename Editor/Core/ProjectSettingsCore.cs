@@ -5,12 +5,12 @@ using System.Runtime.Serialization;
 
 namespace Core;
 
-internal class ProjectSettingRuntimeCore : ProjectSettingRuntime
+internal sealed class ProjectSettingRuntimeCore : ProjectSettingRuntime
 {
     public override string Name => "Core";
 }
 
-internal class ProjectSettingEditorCore : ProjectSettingEditor
+internal sealed class ProjectSettingEditorCore : ProjectSettingEditor
 {
     public override string Name => "Core";
 

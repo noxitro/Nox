@@ -26,12 +26,7 @@ public static class HashSetExtension
     #region 公開メソッド
     public static bool TryAdd<T>(this HashSet<T> hashSet, T val)
     {
-        if (!hashSet.Contains(val))
-        {
-            hashSet.Add(val);
-            return true;
-        }
-        return false;
+        return hashSet.Add(val);
     }
 
     #endregion

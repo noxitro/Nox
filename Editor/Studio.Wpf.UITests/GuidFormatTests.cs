@@ -47,8 +47,8 @@ public sealed partial class GuidFormatTests
 	public void VectorsAreLoaded()
 	{
 		// 正規表現の書き間違いで 0 件になっても Theory は素通りしてしまうので件数を確かめる
-		Assert.True(VectorPattern().Matches(ReadVectorsFile()).Count >= 3);
-		Assert.True(InvalidPattern().Matches(ReadVectorsFile()).Count >= 5);
+		Assert.True(VectorPattern().Count(ReadVectorsFile()) >= 3);
+		Assert.True(InvalidPattern().Count(ReadVectorsFile()) >= 5);
 	}
 
 	[Theory]

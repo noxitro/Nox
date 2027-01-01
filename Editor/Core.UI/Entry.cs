@@ -13,7 +13,7 @@ namespace Core.UI;
 		}
 	}
 
-	file class Entry : EntryBase, IDisposable
+	file sealed class Entry : EntryBase, IDisposable
 	{
 		public Entry()
 		{

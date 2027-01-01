@@ -67,7 +67,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.EnumDecl[] CreateEnumDeclList(IReadOnlyList<Parser2.EnumDecl> sourceList)
+		private static RuntimeTypeDB.EnumDecl[] CreateEnumDeclList(List<Parser2.EnumDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)
@@ -111,7 +111,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.RecordDecl[] CreateRecordDeclList(IReadOnlyList<Parser2.RecordDecl> sourceList)
+		private static RuntimeTypeDB.RecordDecl[] CreateRecordDeclList(List<Parser2.RecordDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)
@@ -150,7 +150,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.FunctionDecl[] CreateFunctionDeclList(IReadOnlyList<Parser2.FunctionDecl> sourceList)
+		private static RuntimeTypeDB.FunctionDecl[] CreateFunctionDeclList(List<Parser2.FunctionDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)
@@ -193,7 +193,7 @@ namespace ReflectionGenerator;
 			return declList;
 		}
 
-		private static RuntimeTypeDB.VariableDecl[] CreateVariableDeclList(IReadOnlyList<Parser2.VariableDecl> sourceList)
+		private static RuntimeTypeDB.VariableDecl[] CreateVariableDeclList(List<Parser2.VariableDecl> sourceList)
 		{
 			int count = sourceList.Count;
 			if (count == 0)

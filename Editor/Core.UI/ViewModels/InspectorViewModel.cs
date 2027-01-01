@@ -743,8 +743,9 @@ namespace Core.UI.ViewModels;
 
 		private static bool IsAction(System.Collections.Generic.IEnumerable<Attribute> attributes)
 		{
-			return attributes.OfType<Core.RuntimeAttributes.ActionAttribute>().Any() ||
-				attributes.Any(attribute => attribute.GetType().Name.Equals("ActionAttribute", StringComparison.Ordinal));
+			return attributes.Any(static attribute =>
+				attribute is Core.RuntimeAttributes.ActionAttribute ||
+				attribute.GetType().Name.Equals("ActionAttribute", StringComparison.Ordinal));
 		}
 
 		private static bool HasAttribute<T>(System.Collections.Generic.IEnumerable<Attribute> attributes) where T : Attribute

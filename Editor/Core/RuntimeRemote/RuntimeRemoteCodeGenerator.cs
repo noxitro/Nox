@@ -160,7 +160,7 @@ public class RuntimeRemoteCodeGenerator
 			string genPath = $"{solutionDir}/{attr.Path}";
 			if (dict.TryGetValue(genPath, out var data) == false)
 			{
-				bool coreEntry = attr.Path.IndexOf("core/") == 0;
+				bool coreEntry = attr.Path.StartsWith("core/", StringComparison.Ordinal);
 				dict.Add(genPath, data = new(coreEntry));
 			}
 

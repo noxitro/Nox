@@ -17,7 +17,7 @@ namespace Core;
     /// key: RuntimeFQNのハッシュ値(StringComparison.Ordinal)
 		/// value: RuntimeObjectのインスタンスを生成するFunc
     /// </summary>
-    private readonly IReadOnlyDictionary<int, Func<Core.RuntimeObject>> _runtimeObjectActivatorDict;
+    private readonly Dictionary<int, Func<Core.RuntimeObject>> _runtimeObjectActivatorDict;
 
     /// <summary>
     /// RuntimeTypeDeclの辞書

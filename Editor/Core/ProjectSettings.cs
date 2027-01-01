@@ -248,7 +248,7 @@ namespace Core;
 			writer.WriteEndObject();
 		}
 
-		private static IEnumerable<Type> EnumerateSettingTypes<TSetting>() where TSetting : ProjectSettingBase
+		private static List<Type> EnumerateSettingTypes<TSetting>() where TSetting : ProjectSettingBase
 		{
 			Type baseType = typeof(TSetting);
 			List<Type> settingTypes = new();

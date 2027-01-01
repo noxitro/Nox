@@ -80,7 +80,7 @@ namespace Core.UI;
 		}
 	}
 
-	internal class WpfMessageService : Core.UI.IMessageService
+	internal sealed class WpfMessageService : Core.UI.IMessageService
 	{
 		void Core.UI.IMessageService.Show(in Core.UI.IMessageService.Args args)
 		{

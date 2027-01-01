@@ -53,7 +53,7 @@ namespace Core.Net;
 		private Nox.Utility.RWParallelExecuteChecker _remoteObjectDictParallelExecuteChecker = new ();
 		private readonly System.Threading.ReaderWriterLockSlim _remoteDictRWLock = new();
 
-		private readonly IReadOnlyDictionary<int, Func<Core.RuntimeRemote.Entity>> _remoteEntityTypeDict;
+		private readonly Dictionary<int, Func<Core.RuntimeRemote.Entity>> _remoteEntityTypeDict;
 		#endregion
 
 		#region 非公開プロパティ
@@ -237,7 +237,7 @@ namespace Core.Net;
 		{
 			using var _ = _remoteObjectDictParallelExecuteChecker.EnterReadScope();
 
-			IReadOnlyDictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _editorObjectDict : _runtimeObjectDict;
+			Dictionary<long, Core.RuntimeObject> dict = instanceId >= 0 ? _editorObjectDict : _runtimeObjectDict;
 			
 			if (dict.TryGetValue(instanceId, out var obj))
 			{
