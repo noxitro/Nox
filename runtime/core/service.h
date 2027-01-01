@@ -8,14 +8,18 @@
 ///          System / EntityLogic は引数に Service* を書くだけで受け取れる。
 #pragma once
 #include	"updater_node.h"
-#include	"node_descriptor.h"
 
 namespace nox
 {
 	class World;
+	struct NodeDescriptor;
 
 	namespace detail
 	{
+		//	実体化するのは GetNodeDescriptor() の本体を書く .cpp だけなので、定義 (node_descriptor.h) はそこで読む
+		template<class T, class List>
+		struct NodeDescriptorBuilder;
+
 		/// @brief	System,EntityLogic,Service間で参照可能な機能
 		///			Systemなどと同じ実行ノードを持ち、Init,Update,Terminateの各フェーズを定義可能
 		///			Phase関数の引数は、ServiceとExtraResrouceのみ定義可能
@@ -54,6 +58,10 @@ namespace nox
 			template<class Func>
 			PhaseTerminate(Func) -> PhaseTerminate<Func>;
 		};
+
+		/// @brief Worldの定義を読まずに、登録したServiceを引く。ヘッダのテンプレートから使う
+		/// @return 登録されていなければnullptr
+		[[nodiscard]] nox::detail::ServiceBase* FindService(const nox::World& world, const nox::reflection::Type& type)noexcept;
 	}
 
 	template<class T>

@@ -15,10 +15,13 @@ namespace nox
 	class Object;
 }
 
-namespace nox::dev::editor_remote
+namespace nox::dev::services
 {
 	class EditorRemoteServer;
+}
 
+namespace nox::dev::editor_remote
+{
 	class SocketStreamReader
 	{
 	private:
@@ -26,7 +29,7 @@ namespace nox::dev::editor_remote
 		/// @details	リングバッファとして使用するバッファのサイズ（2^n必須）
 		static constexpr nox::uint32 k_buffer_size = 65536;
 	public:
-		inline constexpr explicit SocketStreamReader(nox::dev::editor_remote::EditorRemoteServer& server)noexcept :
+		inline constexpr explicit SocketStreamReader(nox::dev::services::EditorRemoteServer& server)noexcept :
 			server_(server),
 			buffer_{ 0 },
 			recv_pos_(0),
@@ -46,7 +49,7 @@ namespace nox::dev::editor_remote
 		inline std::u8string_view ReadString(const std::span<nox::char8> dest)
 		{
 			nox::uint64 length = this->ReadLength();
-			NOX_ASSERT(length <= static_cast<nox::uint64>(dest.size()), u"SocketStreamReader::ReadString: バッファサイズオーバー length:{0}, buffer_size:{1}", length, dest.size());
+			NOX_ASSERT(length <= static_cast<nox::uint64>(dest.size()), u8"SocketStreamReader::ReadString: バッファサイズオーバー length:{0}, buffer_size:{1}", length, dest.size());
 			this->ReadBytes(std::span<nox::uint8>(reinterpret_cast<nox::uint8*>(dest.data()), static_cast<nox::uint32>(length)));
 			return std::u8string_view(dest.data(), static_cast<size_t>(length));
 		}
@@ -91,7 +94,7 @@ namespace nox::dev::editor_remote
 	private:
 
 	private:
-		nox::dev::editor_remote::EditorRemoteServer& server_;
+		nox::dev::services::EditorRemoteServer& server_;
 		/// @brief 受信バッファ
 		std::array<nox::uint8, k_buffer_size> buffer_;
 		/// @brief 受信済み位置

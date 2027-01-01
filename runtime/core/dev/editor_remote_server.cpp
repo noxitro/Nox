@@ -11,12 +11,13 @@
 #include	"editor_remote_response.h"
 #include	"editor_remote_query.h"
 #include	"net/dev_net_log_id.h"
-#include	"../world_legacy.h"
+#include	"../node_descriptor.h"
+#include	"../world.h"
 #include	"../log_service.h"
 #include	"../object.h"
 #include	"remote/remote_system.g.h"
 
-namespace nox::dev::editor_remote
+namespace nox::dev::services
 {
 	struct EditorRemoteServer::Impl
 	{
@@ -37,7 +38,7 @@ namespace nox::dev::editor_remote
 	};
 }
 
-nox::dev::editor_remote::EditorRemoteServer::EditorRemoteServer():
+nox::dev::services::EditorRemoteServer::EditorRemoteServer():
 	event_handler_(*this),
 	server_(event_handler_),
 	query_id_counter_(0),
@@ -52,14 +53,14 @@ nox::dev::editor_remote::EditorRemoteServer::EditorRemoteServer():
 	
 }
 
-nox::dev::editor_remote::EditorRemoteServer::~EditorRemoteServer()
+nox::dev::services::EditorRemoteServer::~EditorRemoteServer()
 {
 	Shutdown();
 	delete impl_;
 	impl_ = nullptr;
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::SendQuery(nox::dev::editor_remote::Query& query, std::function<void(const nox::dev::editor_remote::Response&)> callback)
+void	nox::dev::services::EditorRemoteServer::SendQuery(nox::dev::editor_remote::QueryBase& query, std::function<void(const nox::dev::editor_remote::Response&)> callback)
 {
 	const nox::uint32 query_id = nox::atomic::Increment(query_id_counter_);
 
@@ -74,37 +75,33 @@ void	nox::dev::editor_remote::EditorRemoteServer::SendQuery(nox::dev::editor_rem
 	writer_.Flush();
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::SendBuffer(std::span<const nox::uint8> buffer)
+void	nox::dev::services::EditorRemoteServer::SendBuffer(std::span<const nox::uint8> buffer)
 {
 	if (main_client_.socket.IsValid())
 	{
 		const auto send_result = server_.Send(main_client_.socket, static_cast<const void*>(buffer.data()), static_cast<nox::int32>(buffer.size()));
 		if (send_result.has_value() == false)
 		{
-			NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u8"送信エラー size={0}", buffer.size());
+			NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u8"送信エラー size={0}", buffer.size());
 		}
 	}
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::Start(nox::legacy::World& world)
+void	nox::dev::services::EditorRemoteServer::Init(nox::dev::services::SocketScheduler& socket_scheduler)
 {
-    const bool started = server_.Startup(nox::dev::net::Server::InitializeContext{
+	const bool started = server_.Startup(nox::dev::net::Server::InitializeContext{
 		.max_connection = 1,
 		.port = 86,
 		});
 
 	if (started && socket_scheduler_ == nullptr)
 	{
-		socket_scheduler_ = world.FindSystem<nox::dev::net::SocketScheduler>();
-		NOX_ASSERT(socket_scheduler_ != nullptr, u"SocketSchedulerが登録されていません");
-		if (socket_scheduler_ != nullptr)
-		{
-			socket_scheduler_->RegisterEntity(server_);
-		}
+		socket_scheduler_ = &socket_scheduler;
+		socket_scheduler_->RegisterEntity(server_);
 	}
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::Shutdown()
+void nox::dev::services::EditorRemoteServer::Shutdown()
 {
 	if (socket_scheduler_ != nullptr)
 	{
@@ -115,12 +112,12 @@ void nox::dev::editor_remote::EditorRemoteServer::Shutdown()
 	server_.Shutdown();
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::Terminate([[maybe_unused]] nox::legacy::World& world)
+void nox::dev::services::EditorRemoteServer::Terminate()
 {
 	Shutdown();
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::Update(nox::legacy::World& world)
+void	nox::dev::services::EditorRemoteServer::Update(nox::World& world)
 {
 	if (main_client_.socket.IsValid())
 	{
@@ -128,7 +125,7 @@ void	nox::dev::editor_remote::EditorRemoteServer::Update(nox::legacy::World& wor
 	}
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::World& world)
+void nox::dev::services::EditorRemoteServer::UpdateReceive(const nox::World& world)
 {
 	if (reader_.GetReceivedSize() <= 0)
 	{
@@ -138,8 +135,8 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 	//	どちらのバッファにも nox::Object の派生 (Query / Response) を配置構築するので、
 	//	nox::Object のアラインメント (alignas(16)) に揃える。std::max_align_t は x64 Windows では 8 しかなく、
 	//	MSVC はたまたま 16 に揃えるが ClangCL では 8 になり、応答の構築でアサートに掛かっていた。
-	alignas(alignof(nox::Object)) std::array<nox::uint8, 1024> entity_buffer{ 0 };
-	alignas(alignof(nox::Object)) std::array<nox::uint8, 4096> receive_buffer{ 0 };
+	alignas(alignof(nox::Object)) std::array<nox::uint8, nox::dev::editor_remote::QueryBase::kQueryStorageSize> entity_buffer;
+	alignas(alignof(nox::Object)) std::array<nox::uint8, nox::dev::editor_remote::QueryBase::kResponseStorageSize> response_storage;
 		std::array<nox::char8, 256> entity_name_buffer{};
 
     NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_reader_));
@@ -158,7 +155,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 		}
 
 		const nox::reflection::ClassInfo*const class_info = nox::reflection::FindClassInfo(entity_full_name);
-		NOX_ASSERT(class_info != nullptr, u"不明なEntity:{0}", entity_full_name);
+		NOX_ASSERT(class_info != nullptr, u8"不明なEntity:{0}", entity_full_name);
 
 		bool is_heap_entity = false;
 		nox::dev::editor_remote::EditorRemoteEntity* entity = static_cast<nox::dev::editor_remote::EditorRemoteEntity*>(class_info->GetType().CreateObject(entity_buffer));
@@ -167,7 +164,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 			entity = static_cast<nox::dev::editor_remote::EditorRemoteEntity*>(class_info->GetType().CreateObject());
 			is_heap_entity = true;
 		}
-		NOX_ASSERT(entity != nullptr, u"EditorIpcEntityの生成に失敗:{0}", entity_full_name);
+		NOX_ASSERT(entity != nullptr, u8"EditorIpcEntityの生成に失敗:{0}", entity_full_name);
 
 		NOX_LOCAL_SCOPE(nox::util::ScopeExit([entity, is_heap_entity]() {
 			if (is_heap_entity)
@@ -180,24 +177,7 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 			}
 			}));
 
-		//	query
-		if (class_info->IsSubclassOf<nox::dev::editor_remote::Query>())
-		{
-			nox::dev::editor_remote::Query& query = static_cast<nox::dev::editor_remote::Query&>(*entity);
-			query.Deserialize(reader_);
-
-			//	レスポンス生成
-			{
-				nox::PlacementObject<nox::dev::editor_remote::Response> response = query.Execute(world, receive_buffer);
-				if (response != nullptr)
-				{
-                    NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_writer_));
-					response->Serialize(query.GetId(), writer_);
-					writer_.Flush();
-				}
-			}
-		}
-		else if (class_info->IsSubclassOf<nox::dev::editor_remote::Response>())
+		if (class_info->IsSubclassOf<nox::dev::editor_remote::Response>())
 		{
 			nox::dev::editor_remote::Response& response = static_cast<nox::dev::editor_remote::Response&>(*entity);
 
@@ -212,40 +192,46 @@ void nox::dev::editor_remote::EditorRemoteServer::UpdateReceive(nox::legacy::Wor
 				response_dict_.erase(it);
 			}
 		}
+		//	Response でなければ Query。Query<T> はクラステンプレートで ClassInfo を持たないため、
+		//	リフレクションの継承関係からは QueryBase までたどれない
 		else
 		{
-			NOX_ASSERT(false, u"不明な型:{0}", entity_full_name);
+			nox::dev::editor_remote::QueryBase& query = static_cast<nox::dev::editor_remote::QueryBase&>(*entity);
+			query.Deserialize(reader_);
+
+			//	レスポンス生成
+			{
+				nox::PlacementObject<nox::dev::editor_remote::Response> response = query.Execute(world, response_storage);
+				if (response != nullptr)
+				{
+                    NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_writer_));
+					response->Serialize(query.GetId(), writer_);
+					writer_.Flush();
+				}
+			}
 		}
 	}
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::OnServerReceive(nox::legacy::World& world)
+void nox::dev::services::EditorRemoteServer::OnServerReceive()
 {
 	//	受信バッファ 未初期化でOK
 	std::array<nox::uint8, 2048> receive_buffer;
 
-	if (world.IsKill())
-	{
-		return;
-	}
-
 	const nox::os::network::IoResult result = nox::os::network::Receive(main_client_.socket, receive_buffer);
 	if (result.IsOk() && result.bytes > 0)
 	{
-		{
-			NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_reader_));
-			reader_.AddReceiveBuffer(std::span(receive_buffer.data(), static_cast<std::size_t>(result.bytes)));
-		}
-		UpdateReceive(world);
+		NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_reader_));
+		reader_.AddReceiveBuffer(std::span(receive_buffer.data(), static_cast<std::size_t>(result.bytes)));
 	}
 	else if (result.IsOk() == false && result.error != nox::os::network::Error::WouldBlock)
 	{
 		//	エラー (WouldBlock は受信できるデータがないだけ)
-		NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u8"受信エラー err={0}", static_cast<nox::int32>(nox::util::ToUnderlying(result.error)));
+		NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u8"受信エラー err={0}", static_cast<nox::int32>(nox::util::ToUnderlying(result.error)));
 	}
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::OnServerConnected(const nox::dev::net::ConnectionContext& context)
+void	nox::dev::services::EditorRemoteServer::OnServerConnected(const nox::dev::net::ConnectionContext& context)
 {
 	main_client_ = context;
 
@@ -253,14 +239,14 @@ void	nox::dev::editor_remote::EditorRemoteServer::OnServerConnected(const nox::d
 	impl_->log_service.AttachServer(*this);
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::OnServerDisconnected([[maybe_unused]] const nox::dev::net::ConnectionContext& context)
+void	nox::dev::services::EditorRemoteServer::OnServerDisconnected([[maybe_unused]] const nox::dev::net::ConnectionContext& context)
 {
 	main_client_.socket = nox::os::network::Socket{};
 
 	impl_->log_service.DetachServer();
 }
 
-void	nox::dev::editor_remote::EditorRemoteServer::RegisterRemoteInstance(nox::Object& object, nox::int64 instance_id)
+void	nox::dev::services::EditorRemoteServer::RegisterRemoteInstance(nox::Object& object, nox::int64 instance_id)
 {
    const auto registered_it = remote_instance_id_dict_.find(&object);
 	if (registered_it != remote_instance_id_dict_.end())
@@ -277,7 +263,7 @@ void	nox::dev::editor_remote::EditorRemoteServer::RegisterRemoteInstance(nox::Ob
 	remote_instance_id_dict_.emplace(&object, instance_id);
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::RegisterEditorOwnedRemoteInstance(nox::Object& object, nox::int64 instance_id)
+void nox::dev::services::EditorRemoteServer::RegisterEditorOwnedRemoteInstance(nox::Object& object, nox::int64 instance_id)
 {
 	RegisterRemoteInstance(object, instance_id);
 
@@ -294,7 +280,7 @@ void nox::dev::editor_remote::EditorRemoteServer::RegisterEditorOwnedRemoteInsta
 	impl_->editor_owned_remote_instances.emplace_back(std::move(keep_alive));
 }
 
-bool nox::dev::editor_remote::EditorRemoteServer::UnregisterRemoteInstance(nox::int64 instance_id)
+bool nox::dev::services::EditorRemoteServer::UnregisterRemoteInstance(nox::int64 instance_id)
 {
 	const auto remote_instance_it = remote_instance_dict_.find(instance_id);
 	if (remote_instance_it == remote_instance_dict_.end())
@@ -321,7 +307,7 @@ bool nox::dev::editor_remote::EditorRemoteServer::UnregisterRemoteInstance(nox::
 	return true;
 }
 
-bool nox::dev::editor_remote::EditorRemoteServer::NotifyRemoteInstanceDestroyed(nox::Object& object)
+bool nox::dev::services::EditorRemoteServer::NotifyRemoteInstanceDestroyed(nox::Object& object)
 {
 	const nox::int64 instance_id = FindRemoteInstanceId(object);
 	if (instance_id == 0)
@@ -336,7 +322,7 @@ bool nox::dev::editor_remote::EditorRemoteServer::NotifyRemoteInstanceDestroyed(
 	return instance_id > 0;
 }
 
-nox::int64 nox::dev::editor_remote::EditorRemoteServer::FindRemoteInstanceId(const nox::Object& object)const noexcept
+nox::int64 nox::dev::services::EditorRemoteServer::FindRemoteInstanceId(const nox::Object& object)const noexcept
 {
 	const auto it = remote_instance_id_dict_.find(&object);
 	if (it != remote_instance_id_dict_.end())
@@ -346,7 +332,7 @@ nox::int64 nox::dev::editor_remote::EditorRemoteServer::FindRemoteInstanceId(con
 	return 0;
 }
 
-nox::Object* nox::dev::editor_remote::EditorRemoteServer::FindRemoteInstance(nox::int64 instance_id)const noexcept
+nox::Object* nox::dev::services::EditorRemoteServer::FindRemoteInstance(nox::int64 instance_id)const noexcept
 {
 	const auto it = remote_instance_dict_.find(instance_id);
 	if (it != remote_instance_dict_.end())
@@ -356,7 +342,7 @@ nox::Object* nox::dev::editor_remote::EditorRemoteServer::FindRemoteInstance(nox
 	return nullptr;
 }
 
-void nox::dev::editor_remote::EditorRemoteServer::CollectRemoteInstances(std::function<void(nox::int64, const nox::Object&)> evaluate)const
+void nox::dev::services::EditorRemoteServer::CollectRemoteInstances(std::function<void(nox::int64, const nox::Object&)> evaluate)const
 {
 	for (const auto& pair : remote_instance_dict_)
 	{
@@ -364,7 +350,7 @@ void nox::dev::editor_remote::EditorRemoteServer::CollectRemoteInstances(std::fu
 	}
 }
 
-const nox::NodeDescriptor& nox::dev::editor_remote::EditorRemoteServer::GetNodeDescriptor()noexcept
+const nox::NodeDescriptor& nox::dev::services::EditorRemoteServer::GetNodeDescriptor()noexcept
 {
 	return node_descriptor_v<
 		Register<EditorRemoteServer::kPhaseInit>,

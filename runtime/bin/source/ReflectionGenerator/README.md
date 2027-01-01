@@ -2,7 +2,7 @@
 
 ## これは何か
 
-`ReflectionGenerator` は、C++ のヘッダを libclang (ClangSharp) で解析して、リフレクション情報と ECS の購読テーブルを C++ ソースとして書き出すコード生成器である。MSBuild のカスタムタスク `Nox.CustomTask.Task` が `reflection_generated` プロジェクトのコンパイル直前 (`runtime/reflection_generated/Directory.Build.targets` の `ReflectionGeneratorPreProcess` ターゲット) に走り、インクルードパス・プリプロセッサ定義・構成などのビルド情報を前処理データ (バイナリ) へ書き出す。続いて `ReflectionGenerator.exe` が同じ前処理データを読み、`runtime/reflection_generated/gen/<Platform>/<Configuration>/` へ `class_decl_*.g.cpp` / `global_decl_*.g.cpp` / `entity_type_*.g.cpp` / `entity_type_table.g.cpp` を出力する。生成された `entity_type_*.g.cpp` は同じターゲット内で `ClCompile` へ追加されるため、ヘッダに型を定義するだけで `World` へ購読される (登録マクロも静的初期化も要らない)。
+`ReflectionGenerator` は、C++ のヘッダを libclang (ClangSharp) で解析して、リフレクション情報を C++ ソースとして書き出すコード生成器である。MSBuild のカスタムタスク `Nox.CustomTask.Task` が `reflection_generated` プロジェクトのコンパイル直前 (`runtime/reflection_generated/Directory.Build.targets` の `ReflectionGeneratorPreProcess` ターゲット) に走り、インクルードパス・プリプロセッサ定義・構成などのビルド情報を前処理データ (バイナリ) へ書き出す。続いて `ReflectionGenerator.exe` が同じ前処理データを読み、`runtime/reflection_generated/gen/<Platform>/<Configuration>/` へ `class_decl_*.g.cpp` / `global_decl_*.g.cpp` を出力する。
 
 ## ビルドと配置
 
@@ -107,6 +107,8 @@ runtime/reflection_generated/gen/RuntimeTypeDB.<Platform>.<Configuration>.bin
 
 ## EntitySystem / EntityLogic の規則
 
+この節の規則は、もう無い旧 ECS (`nox::legacy`) のもの。`Generator.cs` からは呼んでいない。
+
 `Generator/EntityTypeGenerator.cs` が持つ規則。基底が `nox::legacy::EntitySystem<` なら System、`nox::legacy::EntityLogic<` なら Logic として扱う (新しい形の `nox::EntitySystem<` / `nox::EntityLogic<` はまだ拾わない)。エラーが 1 つでも出ると生成器は終了コード 1 を返し、ビルドは失敗する。
 
 ### エラー (ビルドを止める)
@@ -121,4 +123,4 @@ runtime/reflection_generated/gen/RuntimeTypeDB.<Platform>.<Configuration>.bin
 
 ### 検査しないこと
 
-生成器は「型と属性付きメソッドの数え上げ」だけを行う。更新メソッドのアクセス指定 (private でよい)、引数リストの妥当性、デフォルト構築可能性などは C++ 側の `static_assert` で検査する (`runtime/core/entity_logic_legacy.h` を参照)。
+生成器は「型と属性付きメソッドの数え上げ」だけを行う。更新メソッドのアクセス指定 (private でよい)、引数リストの妥当性、デフォルト構築可能性などは C++ 側の `static_assert` で検査する。

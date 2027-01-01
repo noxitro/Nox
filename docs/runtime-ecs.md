@@ -8,14 +8,18 @@
   - フレームの区間: そのブランチは FrameIngress / Update / Presentation を誰でも選べる区間にしているが、この文書では利用者が選べるのは Update だけにする (§2)。
   - 同じ EntityLogic の型のメソッドどうしの衝突: そのブランチは必ず衝突させるが、この文書では `this` を Component へのアクセスとして扱って判定する (§4)。
 - Service の書き方 (寿命、ノードになるメソッドの宣言) は、まだこの文書の対象外。`RunAfter` / `RunBefore` の相手に Service を書いたときの意味だけを §7 で決める。
-- main のコードは、まだこの文書の形に揃っていない。実装を合わせるときは、この文書を正とする。
-  - `runtime/core/entity_system.h` には `nox::EntitySystem<T, Options...>` の宣言が、`runtime/core/updater_node.h` には印の型 (`nox::RequireComponents` / `nox::ExcludeComponents` / `nox::RunAfter` / `nox::RunBefore`) があるが、`nox::EntitySystem` の Doxygen の説明は位置で決まる旧い形 (ExtraRequiredComponents / AfterSystems / BeforeSystems) のまま。
-  - EntitySystem / EntityLogic の基底は `nox::detail::EntitySystemBase` / `nox::detail::EntityLogicBase` へ移してあり (§1)、`nox::concepts::EntitySystem` もそれを参照している。
-  - オプションの解析、private への格納、private メソッドの検出は未実装。印の型は宣言だけで、基底と `Register` のどちらに書いたオプションもまだ読まれない。
-  - §3 の「1 つも定義していなければコンパイルエラー」と、§4 の登録する翻訳単位での検査も未実装。`NOX_ECS_DECLARE_VERIFY` は friend を宣言せず、`StaticDeclareVerify()` を呼ぶだけ。`Register` の `Trigger` も記述子 (`NodeMethod`) にはまだ入らない (`RegisterTraits` はメソッド名だけを埋める)。
-  - 新しい形で書いてあるのは `nox::systems::Camera` (`nox::EntitySystem`) と `nox::dev::entity_logics` の 2 つ (`nox::EntityLogic`) だけで、テストとベンチマークの System / Logic は `nox::legacy::EntitySystem` / `nox::legacy::EntityLogic` のまま。新しい形の型は、まだどこからも登録されない (生成器の購読 (`EntityTypeGenerator.cs`) が拾うのは legacy の基底を継承した型だけで、`WorldRegistery` に登録しているのは Service だけ)。
-  - EntityLogic の `GetNodeDescriptor()` は本体をヘッダに書いている (`dev_entity_logics.h`)。クラステンプレートでないので、`node_descriptor_v<...>` はクラスの定義を読む全ての翻訳単位で実体化される。オプションの解析を足すと、§3「基底はオプションを持つだけ」と §7 の「相手の種類の検査は登録する翻訳単位で、完全型が揃ってから行う」「相手は前方宣言でよい」が EntityLogic では成り立たない (§10)。Service は本体を .cpp に書いている (`asset_manager.cpp`)。
-  - Component の基底は `nox::detail::IComponentData` へ移してあり (§1)、core・テスト・ベンチマークの Component は `final` で `nox::Component<T>` を継承している。`nox` 直下の前方宣言は残っていない。`RunAfter` / `RunBefore` の相手を表す共通の印の基底 `nox::detail::UpdaterNodeOwnerBase` はあるが、コンセプト `nox::concepts::OrderTarget` (§1) は無く、`RunAfter` / `RunBefore` は相手を検査していない。
+- EntitySystem と EntityLogic は、この文書の形で動く (`nox::World::Update()` が、Add → 毎フレーム → Remove → 構造変更の反映の順に進める)。実装を直すときは、この文書を正とする。まだ実装していないことと、この文書で決めていない所の今の動きは次のとおり。
+  - 全て直列に実行する。引数から衝突を判定して並列に回す処理は、まだ無い。
+  - フレームの区間 (§2) は、まだ Update の 1 つだけ。Service の `PhaseUpdate` は、全て毎フレームの段階のノードとして、EntitySystem / EntityLogic と一緒に並べる。
+  - Service のメソッドは次のように動く。Service の書き方そのものはまだ決めていない (§10)。
+    - 引数に書けるのは、Service の参照 (必須) かポインタ (無ければ `nullptr`) と `nox::World&` だけ。`nox::World&` は、Editor との橋渡しのように World を丸ごと触る処理だけが使う。
+    - `PhaseInit`: 引数に受け取る Service を先に初期化する。決まらない所は型名の順。循環していれば起動を失敗させる。
+    - `PhaseUpdate`: 1 tick に 1 回呼ぶ。`Register` に `RunAfter` / `RunBefore` を書ける。
+    - `PhaseTerminate`: 初期化の逆順。Service の破棄は、全ての `PhaseTerminate` が終わってから行う。
+  - `nox::World` の `CreateEntity()` / `Delete()` / `AddComponent()` / `RemoveComponent()` は、その場で反映する。起動時の読み込みやツールのように、`Update()` の外で使うもので、`Update()` の中から呼ぶとアサートになる。`nox::World&` を受け取る Service が `Update()` の中で構造を変えるときは、`World::GetEntityCommands()` に積む (§8 の「ノードの外のバッファ」)。
+  - 1 回の反映の中で同じ Component を外して付け直したら、中身が入れ替わるので、Remove と Add を対で呼ぶ。Add を呼ぶ前に Query から出た entity には、Remove も呼ばない。
+  - 同じ段階の中では、ノードごとに、Archetype ができた順・行の順に entity を回す。
+  - エンジンの型は、まだどこからも登録していない (`nox::systems::Camera` と `nox::dev::entity_logics` の 2 つは、登録すれば動く)。型を自動で集める生成器 (`EntityTypeGenerator.cs`) は、この文書の形の型をまだ拾わないので、`Generator.cs` から呼んでいない。
 - 決まっていない点は §10 にまとめる。
 
 ## 1. 名前空間と型の名前
@@ -63,7 +67,7 @@
 - テンプレートでない基底 (`IComponentData` / `EntitySystemBase` / `EntityLogicBase`) は `nox::detail` に置く。利用者が名前を書くことはない。基底の入れ子の名前 (`Register` / `Trigger` / `node_descriptor_v`) は、基底の名前空間に関係なく派生クラスの中からそのまま使える。ただし派生クラス自身がクラステンプレートのとき (基底がテンプレート引数に依存するとき) は、修飾なしでは見つからないので、基底の名前で修飾する。`node_descriptor_v` は名前空間 `nox` にも同じ名前の別のもの (`nox::node_descriptor_v<T, Registers...>`。先頭に型を取る) があり、`nox` の中で修飾しないとそちらに当たる。
 - Service の基底 (`nox::detail::ServiceBase`) と、利用者が継承する `nox::Service<T>` は、Service の書き方を決めるまで今の形のまま (§10)。下の共通の印の基底は継承している。
 - 基底を置く `detail` の名前空間のブロックには、反射の対象外の印 (`IgnoreReflection`) を付けない。Editor のロジックの一覧などで、反射の派生クラスの列挙の起点にするため。
-- Component の基底は `nox::detail::IComponentData`。Component は必ず `nox::Component<T>` を継承し、`IComponentData` を直接継承しない。テスト・ベンチマークと `nox::LocalTransform` で `nox::IComponentData` を直接継承している Component は、`IComponentData` を移すのと同じ変更で `nox::Component<T>` へ直す。名前で参照している所 (`entity_access_legacy.h`、`component_id.h`) も同じ変更で直す。`nox` 直下に `IComponentData` の前方宣言を残さない (`entity_system.h` と `world_legacy.h` にあるものも消す) (残すと `nox::IComponentData` が中身の無い別の型を指し、継承した所はコンパイルエラーに、`std::derived_from<nox::IComponentData>` のような検査は黙って常に偽になる)。
+- Component の基底は `nox::detail::IComponentData`。Component は必ず `nox::Component<T>` を継承し、`IComponentData` を直接継承しない。`nox` 直下に `IComponentData` の前方宣言を置かない (置くと `nox::IComponentData` が中身の無い別の型を指し、継承した所はコンパイルエラーに、`std::derived_from<nox::IComponentData>` のような検査は黙って常に偽になる)。
 - EntitySystem / EntityLogic / Service の基底は、共通の印 `nox::detail::UpdaterNodeOwnerBase` を public に継承する。`RunAfter` / `RunBefore` の相手になれる型 (UpdaterGraph のノードを持つ型) を、コンセプト `nox::concepts::OrderTarget` (`std::derived_from<T, nox::detail::UpdaterNodeOwnerBase>`) で判定するためで、中身も仮想関数も持たない。Component は継承しない (ノードを持たないので相手にならない)。
   - 基底の型そのもの (`nox::EntitySystem<X>` など) もコンセプトを満たしてしまうが、ノードを持たないので §7 の起動の失敗の判定で検出される。
   - 空の基底は 1 本の継承の鎖にする。空の基底を複数並べると、MSVC の ABI (MSVC と ClangCL の両方) では空の基底の最適化が効かず、型が大きくなる。今の `EntitySystemBase` / `EntityLogicBase` / `ServiceBase` は、どれも印の基底を直接継承している。
@@ -349,11 +353,13 @@ entity の生成・破棄、Component の追加・削除は、`nox::EntityComman
 
 ## 10. 決まっていない点
 
+「今の実装」と書いた所は、決まるまでの仮の動き。
+
 - Service の書き方 (寿命、ノードになるメソッドの宣言)。
-- EntityLogic の `GetNodeDescriptor()` の本体の置き場所。ヘッダに書くと `node_descriptor_v<...>` がクラスを読む全ての翻訳単位で実体化されるので、§3・§7 の「オプションの解析と相手の種類の検査は登録する翻訳単位でだけ、完全型が揃ってから行う」「相手は前方宣言でよい」とどう両立させるか (Service と同じく本体を .cpp に 1 つだけ置くか、検査を別の入口へ分けるか)。
-- エンジンの区間の反映で Query から出る entity の Remove をいつ呼ぶか (反映の前にその場で呼ぶか、Update の区間まで遅らせるか)。利用者のメソッドは Update の区間で動くという規則との兼ね合いで決める。
-- Remove のメソッドが `EntityCommands&` に積んだ構造変更をいつ反映するか (同じ反映に含めるか、次の区間の末尾に回すか、Remove のメソッドでは受け取れないようにするか)。
-- EntityLogic を、その World で登録していないときの扱い (データとして付けられるが動かない、にするか)。
+- EntityLogic の `GetNodeDescriptor()` の本体の置き場所。ヘッダに書くと `node_descriptor_v<...>` がクラスを読む全ての翻訳単位で実体化されるので、§3・§7 の「オプションの解析と相手の種類の検査は登録する翻訳単位でだけ、完全型が揃ってから行う」「相手は前方宣言でよい」とどう両立させるか (Service と同じく本体を .cpp に 1 つだけ置くか、検査を別の入口へ分けるか)。今の実装は、ヘッダと .cpp のどちらに書いても動く。`RunAfter` / `RunBefore` の相手の定義が見えない所に本体を書くと、相手のヘッダを読むように促すコンパイルエラーになる。
+- エンジンの区間の反映で Query から出る entity の Remove をいつ呼ぶか (反映の前にその場で呼ぶか、Update の区間まで遅らせるか)。利用者のメソッドは Update の区間で動くという規則との兼ね合いで決める。今の実装は、`nox::World` の関数を `Update()` の外で直接呼んだときは、その場で (データを消す前に) 呼ぶ。World の破棄では呼ばない。
+- Remove のメソッドが `EntityCommands&` に積んだ構造変更をいつ反映するか (同じ反映に含めるか、次の区間の末尾に回すか、Remove のメソッドでは受け取れないようにするか)。今の実装は、Remove のメソッドでは受け取れない (コンパイルエラー)。
+- EntityLogic を、その World で登録していないときの扱い (データとして付けられるが動かない、にするか)。今の実装は、付けられるが動かない。
 - 旧名を残す属性の形 (名前空間や型名を変えたときの読み替え)。
-- 既存の型の置き場所。`nox::GarbageCollector` / `nox::dev::net::SocketScheduler` / render モジュールの `Renderer` などは §1 の規則 (`services` の名前空間に置く) に沿っていない。Service へ移すときに名前空間を移すか。core の Component `nox::LocalTransform` も `nox::components` に置いていない (Editor が `Editor/Core/SceneHierarchyManager.cs` で完全修飾名 `"nox::LocalTransform"` を定数で持っているので、移すなら一緒に直す)。保存データに載る前に決める。
+- 既存の Component `nox::LocalTransform` の置き場所。§1 の規則 (`components` の名前空間に置く) に沿っていない (Editor が `Editor/Core/SceneHierarchyManager.cs` で完全修飾名 `"nox::LocalTransform"` を定数で持っているので、移すなら一緒に直す)。保存データに載る前に決める。
 - Chunk 並列の構造変更 (§8) を実装する時期。

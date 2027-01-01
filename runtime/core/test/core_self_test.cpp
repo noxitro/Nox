@@ -30,16 +30,6 @@ TEST(CoreSelfTest, Delegate)
 	nox::test::TestDelegate();
 }
 
-TEST(CoreSelfTest, EntityCommandBuffer)
-{
-	nox::test::TestEntityCommandBuffer();
-}
-
-TEST(CoreSelfTest, EntityEcs)
-{
-	nox::test::TestEntityEcs();
-}
-
 TEST(CoreSelfTest, JobSystem)
 {
 	nox::test::TestJobSystem();

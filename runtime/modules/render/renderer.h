@@ -7,8 +7,11 @@
 
 namespace nox::render
 {
-	class RenderDevice;
+	class RenderDeviceBase;
+}
 
+namespace nox::render::services
+{
 	class Renderer final : public nox::Service<Renderer>
 	{
 		NOX_ECS_DECLARE_VERIFY(Renderer);
@@ -16,21 +19,23 @@ namespace nox::render
 		Renderer();
 		~Renderer();
 
-		void Init(nox::legacy::World& world);
-		void Update(nox::legacy::World& world);
-		void Terminate(nox::legacy::World& world);
+	private:
+		void Init();
+		void Update();
+		void Terminate();
 
 	public:
-		inline static constexpr const nox::NodeDescriptor& GetNodeDescriptor()noexcept
-		{
-			return node_descriptor_v<>;
-		}
+		static constexpr PhaseInit kPhaseInit{ &Renderer::Init };
+		static constexpr PhaseUpdate kPhaseUpdate{ &Renderer::Update };
+		static constexpr PhaseTerminate kPhaseTerminate{ &Renderer::Terminate };
+
+		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 
 	private:
-
-		inline constexpr nox::render::RenderDevice& GetDevice()const noexcept;
+		template<class T>
+		T& Device()const noexcept;
 
 	private:
-		nox::render::RenderDevice* render_device_;
+		nox::render::RenderDeviceBase*const device_;
 	};
 }

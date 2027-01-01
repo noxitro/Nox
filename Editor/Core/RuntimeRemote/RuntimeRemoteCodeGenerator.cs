@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Core.RuntimeRemote;
 
@@ -187,6 +188,10 @@ public class RuntimeRemoteCodeGenerator
 	{
 		string fileName = System.IO.Path.GetFileName(basePath);
 
+		//	OnExecute() の引数は、利用者が .cpp に書いた定義を正として .g.h の宣言へ写す
+		string userSourcePath = $"{basePath}.cpp";
+		Dictionary<string, string> executeParameterDict = ReadExecuteParameters(userSourcePath, data.TypeInfoList);
+
 		//	h
 		using (Nox.CodeWriter codeWriter = new CodeWriter($"{basePath}.g.h"))
 		{
@@ -244,6 +249,22 @@ public class RuntimeRemoteCodeGenerator
 			}
 
 			codeWriter.WriteNewLine();
+
+			//	OnExecute() の引数に出る型の前方宣言
+			{
+				List<string> declarationList = GetForwardDeclarations(executeParameterDict.Values);
+				if (declarationList.Count > 0)
+				{
+					codeWriter.WriteLine("// forward declaration for OnExecute arguments");
+					foreach (string declaration in declarationList)
+					{
+						codeWriter.WriteLine(declaration);
+					}
+					codeWriter.WriteLine("// end forward declaration");
+					codeWriter.WriteNewLine();
+				}
+			}
+
 			codeWriter.WriteNamespace("nox::dev::editor_remote");
 			using (codeWriter.Indent("{", "}"))
 			{
@@ -251,7 +272,7 @@ public class RuntimeRemoteCodeGenerator
 				{
 					ReadOnlySpan<char> typeName = param.Type.Name;
 
-					ReadOnlySpan<char> baseTypeFullName = param.IsQuery ? "nox::dev::editor_remote::Query" : "nox::dev::editor_remote::Response";
+					ReadOnlySpan<char> baseTypeFullName = param.IsQuery ? $"nox::dev::editor_remote::Query<nox::dev::editor_remote::{typeName}>" : "nox::dev::editor_remote::Response";
 					
 					if (param.Attr.Comment != string.Empty)
 					{
@@ -380,16 +401,9 @@ public class RuntimeRemoteCodeGenerator
 								codeWriter.WriteLine("void OnDeserialize(nox::dev::editor_remote::SocketStreamReader& reader)override;");
 							}
 
-							if (param.IsQuery)
+							if (param.IsQuery && param.Attr.EnabledExecute)
 							{
-								if (param.Attr.EnabledExecute)
-								{
-									codeWriter.WriteLine("nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8> storage)const override;");
-								}
-								else
-								{
-									codeWriter.WriteLine("inline constexpr nox::PlacementObject<nox::dev::editor_remote::Response> Execute(nox::legacy::World&, std::span<nox::uint8>)const override { return nullptr; }");
-								}
+								codeWriter.WriteLine($"void OnExecute({executeParameterDict[param.Type.Name]})const;");
 							}
 
 							//	プロパティsetter, getter書き込み
@@ -440,6 +454,12 @@ public class RuntimeRemoteCodeGenerator
 									codeWriter.WriteLine($"{prop.MemberDeclTypeName} {prop.NameSnakeCase} {{}};");
 								}
 							}
+						}
+
+						if (param.IsQuery && param.Attr.EnabledExecute)
+						{
+							//	引数の型が揃う .g.cpp でだけ実体化する
+							codeWriter.WriteLine($"extern template class {baseTypeFullName};");
 						}
 
 						codeWriter.WriteNewLine();
@@ -528,11 +548,19 @@ public class RuntimeRemoteCodeGenerator
 					}
 				}
 
+				//	OnExecute() を引数ごと解決する Query<T>::Execute() の実体化
+				foreach (var param in data.TypeInfoList)
+				{
+					if (param.IsQuery && param.Attr.EnabledExecute)
+					{
+						codeWriter.WriteLine($"template class nox::dev::editor_remote::Query<nox::dev::editor_remote::{param.Type.Name}>;");
+					}
+				}
+
 				codeWriter.WriteLinePPEndIf("NOX_DEVELOP");
 			}
 
 			//	user定義cppの部分を無いなら作成する
-			string userSourcePath = $"{basePath}.cpp";
 			if (System.IO.File.Exists(userSourcePath) == false)
 			{
 				using (Nox.CodeWriter codeWriter = new CodeWriter(userSourcePath))
@@ -560,10 +588,9 @@ public class RuntimeRemoteCodeGenerator
 
 						if (param.IsQuery)
 						{
-							codeWriter.WriteLine($"nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::{runtimeTypeFQN}::Execute(nox::legacy::World&, std::span<nox::uint8> storage)const");
+							codeWriter.WriteLine($"void nox::dev::editor_remote::{runtimeTypeFQN}::OnExecute()const");
 							using (codeWriter.Indent("{", "}"))
 							{
-								codeWriter.WriteLine("return nullptr;");
 							}
 						}
 						else
@@ -579,6 +606,56 @@ public class RuntimeRemoteCodeGenerator
 					codeWriter.WriteLinePPEndIf("NOX_DEVELOP");
 				}
 			}
+		}
+
+		/// <summary>
+		/// 利用者が書いた .cpp から、Queryごとの OnExecute() の引数の並びを読む
+		/// </summary>
+		/// <param name="userSourcePath">利用者が書く .cpp のパス。無ければ全て引数なしとして扱う</param>
+		/// <param name="typeInfoList"></param>
+		/// <returns>key: Queryの型名 value: 引数の並び (C++の記述のまま)</returns>
+		private static Dictionary<string, string> ReadExecuteParameters(string userSourcePath, List<RemoteTypeInfo> typeInfoList)
+		{
+			string source = System.IO.File.Exists(userSourcePath) ? System.IO.File.ReadAllText(userSourcePath) : string.Empty;
+
+			//	コメントアウトされた定義を拾わない
+			source = Regex.Replace(source, @"/\*.*?\*/|//[^\r\n]*", string.Empty, RegexOptions.Singleline);
+
+			Dictionary<string, string> dict = new();
+			foreach (RemoteTypeInfo param in typeInfoList)
+			{
+				if (param.IsQuery == false || param.Attr.EnabledExecute == false)
+				{
+					continue;
+				}
+
+				Match match = Regex.Match(source, $@"\b{Regex.Escape(param.Type.Name)}::OnExecute\s*\((?<parameters>[^)]*)\)\s*const\b");
+				dict.Add(param.Type.Name, Regex.Replace(match.Groups["parameters"].Value, @"\s+", " ").Trim());
+			}
+
+			return dict;
+		}
+
+		/// <summary>
+		/// OnExecute() の引数に出る型の前方宣言を作る
+		/// </summary>
+		/// <param name="parametersCollection">引数の並び。型は完全修飾名で書かれていること</param>
+		private static List<string> GetForwardDeclarations(IEnumerable<string> parametersCollection)
+		{
+			List<string> declarationList = new();
+			foreach (string parameters in parametersCollection)
+			{
+				foreach (Match match in Regex.Matches(parameters, @"(?<namespace>\w+(?:::\w+)*)::(?<name>\w+)\s*[&*]"))
+				{
+					string declaration = $"namespace {match.Groups["namespace"].Value} {{ class {match.Groups["name"].Value}; }}";
+					if (declarationList.Contains(declaration) == false)
+					{
+						declarationList.Add(declaration);
+					}
+				}
+			}
+
+			return declarationList;
 		}
 
 		private static bool TryGetListElementType(Type type, out Type? elementType)

@@ -32,17 +32,21 @@ namespace nox::reflection
 	}
 
 	/// @brief 指定した型の派生クラスを列挙する
+	/// @details 次の派生クラスは、基底とのつながりを記録していないので列挙しない。
+	///          - nox::Interface を継承した型 (間接も含む。nox::attr::Attribute など) の先。type に指定しても、間に挟まっても同じ
+	///          - リフレクション情報の無い型 (テンプレートの実体など) が間に挟まる場合の、その先。type に指定したときは列挙する
 	/// @param type         基底クラスとして扱う型情報
 	/// @param callback     列挙対象となったクラス情報ごとに呼び出されるコールバック
-	/// @param include_self true の場合は基底クラス自身（type に対応するクラス）も最初に callback へ渡す
+	/// @param include_self true の場合は基底クラス自身（type に対応するクラス）も最初に callback へ渡す。リフレクション情報の無い型なら、自身は渡さない
 	/// @param recursive    true の場合は子孫クラス（孫以降の階層）まで再帰的に列挙する。false の場合は直下の派生クラスのみ
 	NOX_ATTR(nox::reflection::attr::IgnoreReflection())
 	void ForeachDerivedClassInfoList(const nox::reflection::Type& type, std::move_only_function<void(const nox::reflection::ClassInfo&)> callback, bool include_self = false, bool recursive = true);
 
 	/// @brief 指定した型の派生クラスを列挙する
+	/// @details 列挙しない派生クラスがあるのは、型情報を受け取る版と同じ
 	/// @tparam T 基底クラスとして扱う型
 	/// @param callback     列挙対象となったクラス情報ごとに呼び出されるコールバック
-	/// @param include_self true の場合は基底クラス自身（type に対応するクラス）も最初に callback へ渡す
+	/// @param include_self true の場合は基底クラス自身（type に対応するクラス）も最初に callback へ渡す。リフレクション情報の無い型なら、自身は渡さない
 	/// @param recursive    true の場合は子孫クラス（孫以降の階層）まで再帰的に列挙する。false の場合は直下の派生クラスのみ
 
 	template<class T> requires(nox::concepts::ClassOrUnion<T>)

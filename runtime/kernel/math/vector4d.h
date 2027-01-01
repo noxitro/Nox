@@ -32,7 +32,7 @@ namespace nox
 
 			constexpr	explicit Vector4D(const Point4D<_ValueType>& _v)noexcept : x(_v.x), y(_v.y), z(_v.z), w(_v.w) {}
 
-			constexpr	explicit	Vector4D(const Vector4D<_ValueType>& _v)noexcept : x(_v.x), y(_v.y), z(_v.z), w(_v.w) {}
+			constexpr	explicit	Vector4D(const Vector4D<_ValueType>&)noexcept = default;
 
 
 			//!<@brief	Vec2へのキャスト
@@ -51,7 +51,7 @@ namespace nox
 			[[nodiscard]]	constexpr bool operator == (const Vector4D& _v) const noexcept { return x == _v.x && y == _v.y && z == _v.z && w == _v.w; }
 			[[nodiscard]]	constexpr bool operator != (const Vector4D& _v) const noexcept { return x != _v.x || y != _v.y || z != _v.z || w != _v.w; }
 
-			constexpr Vector4D& operator = (const Vector4D& _v)noexcept { x = _v.x; y = _v.y; z = _v.z; w = _v.w; return *this; }
+			constexpr Vector4D& operator = (const Vector4D&)noexcept = default;
 			constexpr Vector4D& operator += (const Vector4D& _v) noexcept { x += _v.x; y += _v.y; z += _v.z; w += _v.w; return *this; }
 			constexpr Vector4D& operator -= (const Vector4D& _v) noexcept { x -= _v.x; y -= _v.y; z -= _v.z; w -= _v.w; return *this; }
 			constexpr Vector4D& operator *= (_ValueType _v)noexcept { x *= _v; y *= _v; z *= _v; w *= _v; return *this; }
@@ -72,4 +72,7 @@ namespace nox
 	}
 
 	using Vec4 = nox::detail::Vector4D<nox::float_t>;
+
+	//	Componentの列として、memcpyで移せるようにしておく
+	static_assert(std::is_trivially_copyable_v<nox::Vec4>);
 }

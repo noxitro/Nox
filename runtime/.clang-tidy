@@ -2,7 +2,7 @@
 # 「コード分析 → Clang-Tidy」の両方がこのファイルを読む。
 #
 # 方針: 実害のあるもの (バグ・未定義動作・性能) だけを選ぶ。命名や書き方の好みを
-# 見る readability-* / modernize-* の大半は入れない。命名は AGENTS.md の規約に
+# 見る readability-* / modernize-* の大半は入れない。命名は runtime/AGENTS.md の規約に
 # 従うが、移行中 (k_snake_case → kPascalCase) で機械的に咎めると数千件になるため。
 #
 # 選んだ理由:

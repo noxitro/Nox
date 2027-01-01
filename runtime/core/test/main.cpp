@@ -17,9 +17,11 @@ int main(int argc, char** argv)
 
 	nox::memory::Initialize(std::numeric_limits<nox::int32>::max(), true);
 	nox::reflection::Initialize();
+	nox::World::GlobalInitialize();
 
 	const int result = RUN_ALL_TESTS();
 
+	nox::World::GlobalTerminate();
 	nox::reflection::Finalize();
 	nox::memory::ReleaseBootMemory();
 	nox::memory::Finialize();

@@ -31,18 +31,10 @@ namespace nox
 				_21(m10), _22(m11), _23(m12),
 				_31(m20), _32(m21), _33(m22) {}
 
-			[[nodiscard]]	constexpr Matrix3D(const Matrix3D& mat)noexcept :
-				_11(mat._11), _12(mat._12), _13(mat._13),
-				_21(mat._21), _22(mat._22), _23(mat._23),
-				_31(mat._31), _32(mat._32), _33(mat._33) {}
+			[[nodiscard]]	constexpr Matrix3D(const Matrix3D&)noexcept = default;
 
 			//	オペレータ
-			constexpr Matrix3D& operator =(const Matrix3D& mat) {
-				_11 = mat._11; _12 = mat._12; _13 = mat._13;
-				_21 = mat._21; _22 = mat._22; _23 = mat._23;
-				_31 = mat._31; _32 = mat._32; _33 = mat._33;
-				return *this;
-			}
+			constexpr Matrix3D& operator =(const Matrix3D&)noexcept = default;
 
 			constexpr Matrix3D& operator *= (const _ValueType s) {
 				_11 *= s; _12 *= s; _13 *= s;
@@ -94,4 +86,7 @@ namespace nox
 	}
 
 	using Mat3 = nox::detail::Matrix3D<nox::float_t>;
+
+	//	Componentの列として、memcpyで移せるようにしておく
+	static_assert(std::is_trivially_copyable_v<nox::Mat3>);
 }

@@ -8,23 +8,8 @@
 
 namespace nox::log_id
 {
-	struct Kernel : nox::log_id::LogId
-	{
-		inline constexpr std::u8string_view operator()() const noexcept { return u8"Kernel"; }
-	};
-
-	struct Memory : nox::log_id::LogId
-	{
-		inline constexpr std::u8string_view operator()() const noexcept { return u8"Memory"; }
-	};
-
-	struct OS : nox::log_id::LogId
-	{
-		inline constexpr std::u8string_view operator()() const noexcept { return u8"OS"; }
-	};
-
-	struct Reflection : nox::log_id::LogId
-	{
-		inline constexpr std::u8string_view operator()() const noexcept { return u8"Reflection"; }
-	};
+	inline constexpr nox::log_id::LogId kKernel{ u8"Kernel" };
+	inline constexpr nox::log_id::LogId kMemory{ u8"Memory" };
+	inline constexpr nox::log_id::LogId kOS{ u8"OS" };
+	inline constexpr nox::log_id::LogId kReflection{ u8"Reflection" };
 }

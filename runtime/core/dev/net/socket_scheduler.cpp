@@ -8,9 +8,8 @@
 
 #include	"server.h"
 #include	"client.h"
-#include	"../../world_legacy.h"
 #include	"dev_net_log_id.h"
-
+#include	"../../node_descriptor.h"
 
 namespace nox
 {
@@ -26,47 +25,40 @@ namespace nox::dev::net
 
 }
 
-std::span<const nox::SystemBase::PhaseRegister> nox::dev::net::SocketScheduler::GetPhaseRegisterList()const noexcept
-{
-	static constexpr auto table = std::array{
-		PhaseRegister(k_phase_init),
-		PhaseRegister(k_phase_terminate)
-	};
-
-	return table;
-}
-
-nox::dev::net::SocketScheduler::SocketScheduler()
+nox::dev::services::SocketScheduler::SocketScheduler() :
+	is_kill_(false)
 {
 }
 
-nox::dev::net::SocketScheduler::~SocketScheduler()
+nox::dev::services::SocketScheduler::~SocketScheduler()
 {
 }
 
-void	nox::dev::net::SocketScheduler::Initialize(nox::legacy::World& world)
+void	nox::dev::services::SocketScheduler::Init()
 {
 	const nox::os::network::Error error = nox::os::network::Initialize();
-	NOX_ASSERT(error == nox::os::network::Error::None, nox::util::Format(u"network::Initialize failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(error))));
+	NOX_ASSERT(error == nox::os::network::Error::None, u8"network::Initialize failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(error)));
 
 	thread_.SetThreadName(u"SocketScheduler");
 	thread_.SetThreadPriority(nox::ThreadPriority::Lowest);
-	thread_.Dispatch([this, &world]() {
-		this->UpdateTask(world);
+	is_kill_.store(false, std::memory_order_relaxed);
+	thread_.Dispatch([this]() {
+		this->UpdateTask();
 		});
 }
 
-void	nox::dev::net::SocketScheduler::Finalize([[maybe_unused]] nox::legacy::World& world)
+void	nox::dev::services::SocketScheduler::Terminate()
 {
+	is_kill_.store(true, std::memory_order_relaxed);
 	thread_.Wait();
 
 	nox::os::network::Finalize();
 
 }
 
-void	nox::dev::net::SocketScheduler::UpdateTask(nox::legacy::World& world)
+void	nox::dev::services::SocketScheduler::UpdateTask()
 {
-	while (world.IsKill() == false)
+	while (is_kill_.load(std::memory_order_relaxed) == false)
 	{
 		//	保留リストから本リストへ移動
 		if (pending_server_list_.empty() == false)
@@ -82,7 +74,7 @@ void	nox::dev::net::SocketScheduler::UpdateTask(nox::legacy::World& world)
 				else
 				{
 					auto it = std::ranges::find_if(server_list_,
-						[&server_ref](const std::reference_wrapper<Server>& r)noexcept
+						[&server_ref](const std::reference_wrapper<nox::dev::net::Server>& r)noexcept
 						{
 							return std::addressof(r.get()) == std::addressof(server_ref.get());
 						});
@@ -123,7 +115,7 @@ void	nox::dev::net::SocketScheduler::UpdateTask(nox::legacy::World& world)
 				{
 					if (poll_result.error() != nox::os::network::Error::Interrupted)
 					{
-						NOX_ERROR_LINE(nox::dev::net::log_id::DevNet, u"poll() failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(poll_result.error())));
+						NOX_ERROR_LINE(nox::dev::net::log_id::kDevNet, u8"poll() failed. error={0}", static_cast<nox::int32>(nox::util::ToUnderlying(poll_result.error())));
 					}
 					continue;
 				}
@@ -139,33 +131,33 @@ void	nox::dev::net::SocketScheduler::UpdateTask(nox::legacy::World& world)
 					}
 
 					//	受け付け処理
-					server.Update(world);
+					server.Update();
 				}
 			}
 		}
 	}
 }
 
-void	nox::dev::net::SocketScheduler::DoConnectionServerClient()
+void	nox::dev::services::SocketScheduler::DoConnectionServerClient()
 {
 }
 
-void	nox::dev::net::SocketScheduler::RegisterEntity(Server& entity)
+void	nox::dev::services::SocketScheduler::RegisterEntity(nox::dev::net::Server& entity)
 {
 	NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_server_list_));
 	pending_server_list_.emplace_back(std::make_tuple(std::ref(entity), true));
 }
 
-void	nox::dev::net::SocketScheduler::RegisterEntity(Client&)
+void	nox::dev::services::SocketScheduler::RegisterEntity(nox::dev::net::Client&)
 {
 }
 
-void	nox::dev::net::SocketScheduler::UnregisterEntity(nox::dev::net::Server& entity)
+void	nox::dev::services::SocketScheduler::UnregisterEntity(nox::dev::net::Server& entity)
 {
 	NOX_LOCAL_SCOPE(nox::ScopedLock(mutex_server_list_));
 
 	auto it = std::ranges::find_if(server_list_,
-		[&entity](const std::reference_wrapper<Server>& r)noexcept
+		[&entity](const std::reference_wrapper<nox::dev::net::Server>& r)noexcept
 		{
 			return std::addressof(r.get()) == std::addressof(entity);
 		});
@@ -176,7 +168,15 @@ void	nox::dev::net::SocketScheduler::UnregisterEntity(nox::dev::net::Server& ent
 	}
 }
 
-void	nox::dev::net::SocketScheduler::UnregisterEntity(Client&)
+void	nox::dev::services::SocketScheduler::UnregisterEntity(nox::dev::net::Client&)
 {
 
+}
+
+const nox::NodeDescriptor& nox::dev::services::SocketScheduler::GetNodeDescriptor()noexcept
+{
+	return node_descriptor_v<
+		Register<kPhaseInit>,
+		Register<kPhaseTerminate>
+	>;
 }

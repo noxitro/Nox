@@ -4,27 +4,26 @@
 /// @file	dev_graphic.h
 /// @brief	開発用デバッグ描画
 #pragma once
-#include	"../system.h"
+#include	"../service.h"
+#include	"../ecs_definitions.h"
 
-namespace nox::dev
+namespace nox::dev::services
 {
-	class DebugDraw : public nox::SystemBase
+	class DebugDraw final : public nox::Service<DebugDraw>
 	{
-		NOX_DECLARE_OBJECT(nox::dev::DebugDraw, nox::SystemBase);
-	public:
-
+		NOX_ECS_DECLARE_VERIFY(DebugDraw);
 	private:
-
-		void Init(nox::legacy::World& world);
-		void Update(nox::legacy::World& world);
-		void Terminate(nox::legacy::World& world);
-		std::span<const nox::SystemBase::PhaseRegister> GetPhaseRegisterList()const noexcept override;
+		void Init();
+		void Update();
+		void Terminate();
 	public:
 //		void DrawPoint(const nox::Float3& position, const nox::Color color, nox::float_t size = 1.0f);
 
 	public:
-		static constexpr nox::SystemBase::SystemPhaseInit kPhaseInit{ &DebugDraw::Init, u8"DebugDraw::Init" };
-		static constexpr nox::SystemBase::SystemPhaseUpdate kPhaseUpdate{ &DebugDraw::Update, u8"DebugDraw::Update" };
-		static constexpr nox::SystemBase::SystemPhaseTerminate kPhaseTerminate{ &DebugDraw::Terminate, u8"DebugDraw::Terminate" };
+		static constexpr PhaseInit kPhaseInit{ &DebugDraw::Init };
+		static constexpr PhaseUpdate kPhaseUpdate{ &DebugDraw::Update };
+		static constexpr PhaseTerminate kPhaseTerminate{ &DebugDraw::Terminate };
+
+		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 	};
 }

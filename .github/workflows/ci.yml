@@ -783,14 +783,14 @@ jobs:
       # gtest は「1 件も走らなくても」 exit 0 を返す。テスト登録の漏れや
       # フィルタの書き間違いでスイートが丸ごと消えても緑になり、
       # 「通った」と誤読される。件数を数えるのが唯一の証明。
-      # 実測は kernel_test 24 + core_test 87 = 111 件 (DISABLED_ の 3 件は数えない)。その 9 割を下限に置く。
+      # 実測は kernel_test 41 + core_test 59 = 100 件 (Master は NOX_DEVELOP のテスト 3 件が消えて 97 件)。100 件の 9 割を下限に置く。
       # テストが走った (成功でも失敗でも) ときだけ数える。走っていないとき (再利用した run、
       # ビルドが落ちた後) に走らせても「XML が無い」で落ちるだけで、失敗ステップが増える。
       - name: 実行件数を確かめる
         if: always() && steps.gtest.outcome != 'skipped'
         shell: pwsh
         run: |
-          python .github/scripts/check-test-results.py test-results --min 100 --label GoogleTest
+          python .github/scripts/check-test-results.py test-results --min 90 --label GoogleTest
 
       # ---------------------------------------------------------
       # Benchmark (runtime/bench/bench_test.exe)
@@ -1328,7 +1328,7 @@ jobs:
   # Generator diff: 生成器を変えた push で、変える前の生成器と生成物を比べる
   #
   # 型の完全修飾名や宣言の並びは、生成コードと RuntimeTypeDB を通じて保存データと
-  # Editor の通信に載る (AGENTS.md「ECS の型の置き場所と書き方」)。生成器 (libclang の版や
+  # Editor の通信に載る (runtime/AGENTS.md「ECS の型の置き場所と書き方」)。生成器 (libclang の版や
   # 解析の手順) を変えて生成結果が黙って変わると壊れるので、同じソースを 2 つの生成器で
   # 解析させ、生成物 (gen/ の生成コードと RuntimeTypeDB) を突き合わせる。
   #

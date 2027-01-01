@@ -12,5 +12,5 @@
 ///          ここの EntitySystem / EntityLogic が runtime.exe に購読され、毎フレームの更新に乗るため。
 #pragma once
 
-#include	"entity_ecs_test.h"
+#include	"reflection_derived_class_test_types.h"
 #include	"reflection_variable_test_types.h"

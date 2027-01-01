@@ -7,7 +7,6 @@
 #if NOX_DEVELOP
 #include	"editor_remote_entity.h"
 
-#include	"editor_remote_client.h"
 #include	"socket_stream_writer.h"
 #include	"socket_stream_reader.h"
 
@@ -15,7 +14,7 @@ void nox::dev::editor_remote::EditorRemoteEntity::Serialize(const nox::uint32 id
 {
 	const nox::reflection::Type& type = GetType();
 	const nox::reflection::ClassInfo* const class_info = nox::reflection::FindClassInfo(type);
-	NOX_ASSERT(class_info != nullptr, u"不明なEditorRemoteEntity:{0}", type.GetTypeName());
+	NOX_ASSERT(class_info != nullptr, u8"不明なEditorRemoteEntity:{0}", type.GetTypeName());
 
 	writer.Write(class_info->GetFullName());
 

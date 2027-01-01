@@ -40,18 +40,18 @@ namespace nox::memory
 	/// @param alignment アライメント
 	/// @param areaType 要求者の識別
 	/// @return 確保したアドレス
-	void* Allocate(const std::size_t size, std::size_t alignment, const InstanceType instance_type);
+	void* Allocate(const std::size_t size, std::size_t alignment, const InstanceType instance_type)noexcept;
 
 	/// @brief メモリ確保 (デフォルトアライメント16)
-	inline void* Allocate(const std::size_t size, const InstanceType instance_type)
+	inline void* Allocate(const std::size_t size, const InstanceType instance_type)noexcept
 	{
 		return nox::memory::Allocate(size, 16, instance_type);
 	}
 
 	/// @brief メモリ解放
 	/// @param ptr 解放するアドレス
-	void	Deallocate(nox::not_null<void*> ptr);
-	void	Deallocate(nox::not_null<void*> ptr, size_t alignment);
+	void	Deallocate(nox::not_null<void*> ptr)noexcept;
+	void	Deallocate(nox::not_null<void*> ptr, size_t alignment)noexcept;
 
 	/// @brief メモリ確保したアドレスからヒープ情報を取得
 	nox::memory::InstanceType GetInstanceType(nox::not_null<const void*> ptr);

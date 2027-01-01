@@ -7,7 +7,6 @@
 #include	"entity_system.h"
 #include	"component.h"
 #include	"attribute_common.h"
-#include	"attribute_dev_common.h"
 
 namespace nox::components
 {

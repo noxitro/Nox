@@ -285,6 +285,7 @@ namespace nox::reflection
 		type_attr_flags = nox::util::BitOrConditional<std::is_polymorphic_v<T>, TypeAttributeFlag::Polymorphic>(type_attr_flags);
 		type_attr_flags = nox::util::BitOrConditional<std::is_base_of_v<nox::Interface, T>, TypeAttributeFlag::Interface>(type_attr_flags);
 		type_attr_flags = nox::util::BitOrConditional<std::is_trivially_copyable_v<T>, TypeAttributeFlag::TrivialCopyable>(type_attr_flags);
+		type_attr_flags = nox::util::BitOrConditional<std::is_empty_v<T>, TypeAttributeFlag::Empty>(type_attr_flags);
 
 		return type_attr_flags;
 	}

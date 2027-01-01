@@ -56,13 +56,16 @@ nox::ComponentId nox::detail::GetComponentId(const nox::reflection::Type& type)n
 
 nox::ComponentId nox::detail::AssignComponentId(const nox::reflection::Type& type)noexcept
 {
-	const nox::ComponentId id = nox::ComponentId{ g_component_count.fetch_add(1u, std::memory_order_relaxed) };
+	NOX_LOCAL_SCOPE(nox::ScopedWriteLock(g_component_type_indices_lock));
 
+	//	ロックを取り直す間に、別のスレッドが割り当てていることがある
+	if (const auto it = nox::detail::cache_->type_to_id_map_.find(&type); it != nox::detail::cache_->type_to_id_map_.end())
 	{
-		NOX_LOCAL_SCOPE(nox::ScopedWriteLock(g_component_type_indices_lock));
-		nox::detail::cache_->type_to_id_map_.emplace(&type, id);
-		nox::detail::component_type_indices_[nox::util::ToUnderlying(id)] = &type;
+		return it->second;
 	}
 
+	const nox::ComponentId id = nox::ComponentId{ g_component_count.fetch_add(1u, std::memory_order_relaxed) };
+	nox::detail::cache_->type_to_id_map_.emplace(&type, id);
+	nox::detail::component_type_indices_[nox::util::ToUnderlying(id)] = &type;
 	return id;
 }

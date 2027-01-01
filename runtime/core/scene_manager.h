@@ -4,48 +4,55 @@
 ///	@file	scene_manager.h
 ///	@brief	scene_manager
 #pragma once
-#include	"system.h"
+#include	"service.h"
+#include	"ecs_definitions.h"
 
 namespace nox
 {
 	class SceneView;
 
-	class SceneManager : public nox::SystemBase
+	/// @brief --exit-after-frames で受け付ける最大のフレーム数
+	inline constexpr nox::uint32 kMaxExitAfterFrames = 100'000'000u;
+
+	/// @brief 起動引数から、自動で終了するまでのフレーム数を決める
+	/// @param command_line_args コマンドライン引数の列
+	/// @return 終了するまでのフレーム数。0 なら自動では終了しない
+	[[nodiscard]] nox::uint32 ResolveExitAfterFrames(std::span<const nox::char16* const> command_line_args)noexcept;
+}
+
+namespace nox::services
+{
+	class SceneManager final : public nox::Service<SceneManager>
 	{
-		NOX_DECLARE_OBJECT(SceneManager, nox::SystemBase);
+		NOX_ECS_DECLARE_VERIFY(SceneManager);
 	public:
 		SceneManager()noexcept;
-		~SceneManager()override;
+		~SceneManager();
 
 		inline nox::SceneView& GetMainSceneView() noexcept { return *main_scene_view_; }
 		inline const nox::SceneView& GetMainSceneView()const noexcept { return *main_scene_view_; }
 
 	private:
-		void	Initialize(nox::legacy::World& world);
-		void	Update(nox::legacy::World& world);
-		void	Finalize(nox::legacy::World& world);
-
-		std::span<const nox::SystemBase::PhaseRegister> GetPhaseRegisterList()const noexcept override;
+		void	Init();
+		void	Update();
+		void	Terminate();
 	public:
-		static constexpr SystemPhaseInit k_phase_init{
-			&SceneManager::Initialize,
-			u8"SceneManager::Initialize"
-		};
+		static constexpr PhaseInit kPhaseInit{ &SceneManager::Init };
+		static constexpr PhaseUpdate kPhaseUpdate{ &SceneManager::Update };
+		static constexpr PhaseTerminate kPhaseTerminate{ &SceneManager::Terminate };
 
-		static constexpr SystemPhaseUpdate k_phase_update{
-			&SceneManager::Update,
-			u8"SceneManager::Update"
-		};
-
-		static constexpr SystemPhaseTerminate k_phase_terminal{
-			&SceneManager::Finalize,
-			u8"SceneManager::Finalize"
-		};
+		static const nox::NodeDescriptor& GetNodeDescriptor()noexcept;
 
 	private:
 		nox::SceneView* main_scene_view_;
 
 		nox::Vector<std::reference_wrapper<nox::SceneView>> scene_view_list_;
+
+		/// @brief --exit-after-frames の値。0 なら自動では終了しない
+		const nox::uint32 exit_after_frames_;
+
+		/// @brief Updateを呼ばれた回数
+		nox::uint32 frame_count_;
 
 		/// @brief --exit-after-frames による終了要求を出し終えたか。要求は 1 回だけ出す。
 		bool close_requested_;

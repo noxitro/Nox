@@ -5,8 +5,10 @@
 #if NOX_DEVELOP
 #include	"remote_log.g.h"
 
-nox::PlacementObject<nox::dev::editor_remote::Response> nox::dev::editor_remote::SendLog::Execute(nox::legacy::World&, std::span<nox::uint8> storage)const
+auto nox::dev::editor_remote::SendLog::GetExecuteHandler()noexcept -> Handler
 {
-	return nullptr;
+	return []()
+	{
+	};
 }
 #endif // NOX_DEVELOP

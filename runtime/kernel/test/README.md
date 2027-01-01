@@ -191,6 +191,8 @@ TEST(TestSuiteName, TestName)
 
 - `basic_test.cpp`: 基本型のサイズ検証、ポインタ型、リフレクションの
   関数属性 / フィールド属性（static 判定）
+- `intrusive_ptr_test.cpp`: `nox::IntrusivePtr` が、作る・コピー・ムーブ・
+  代入・Reset・破棄のどれでも参照の数を合わせること
 - `math_test.cpp`: `nox::Vec2` / `nox::Vec3` の構築・加減算・スカラー倍
 - `file_win64_test.cpp`: UTF-8 パスでのバイナリ読み書き、追記モード
 

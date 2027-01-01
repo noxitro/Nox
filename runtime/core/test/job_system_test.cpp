@@ -127,7 +127,7 @@ namespace
 		const nox::float_t serial_milli_seconds = measure(0u);
 		const nox::float_t parallel_milli_seconds = measure(default_worker_count);
 
-		NOX_INFO_LINE(nox::log_id::CoreCommon,
+		NOX_INFO_LINE(nox::log_id::kCoreCommon,
 			u8"JobSystem計測: ジョブ数={0} 1ジョブ={1}ms 直列(ワーカー0)={2}ms 並列(ワーカー{3})={4}ms",
 			k_spin_job_count,
 			k_spin_milli_seconds,

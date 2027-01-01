@@ -65,7 +65,7 @@ namespace nox::memory::profile
 			const nox::uint16 handle = g_profile_handle_stack.PopAsync();
 
 			//NOX_LOCAL_SCOPE(nox::memory::ScopeMemorySegment<nox::memory::SegmentType::Develop>);
-			//NOX_INFO_LINE(nox::log_id::Memory, nox::util::Format(U"MemoryProfileHandle Issue:{0}", handle));
+			//NOX_INFO_LINE(nox::log_id::kMemory, nox::util::Format(U"MemoryProfileHandle Issue:{0}", handle));
 			return handle;
 		}
 
@@ -74,7 +74,7 @@ namespace nox::memory::profile
 		inline void ReleaseHandle(nox::uint16 handle)
 		{
 			//	NOX_LOCAL_SCOPE(nox::memory::ScopeMemorySegment<nox::memory::SegmentType::Develop>);
-			//	NOX_INFO_LINE(nox::log_id::Memory, U"MemoryProfileHandle Release:{0}", handle);
+			//	NOX_INFO_LINE(nox::log_id::kMemory, U"MemoryProfileHandle Release:{0}", handle);
 
 			nox::atomic::Decrement(g_handle_counter);
 			g_profile_handle_stack.PushAsync(handle);
@@ -146,7 +146,7 @@ const nox::memory::profile::ProfileData& nox::memory::profile::FindProfileData(n
 		return handle_data;
 	}
 
-	NOX_ASSERT(false, nox::util::Format(u"プロファイルデータが見つかりませんでした handle:{0}", profiler_handle));
+	NOX_ASSERT(false, u8"プロファイルデータが見つかりませんでした handle:{0}", profiler_handle);
 	//	Master ではアサートが消えるので、無効なハンドル (0) のデータを返す
 	static constexpr ProfileData kInvalidProfileData{};
 	return kInvalidProfileData;

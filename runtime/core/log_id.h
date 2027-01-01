@@ -7,13 +7,6 @@
 
 namespace nox::log_id
 {
-	struct CoreCommon : public nox::log_id::LogId
-	{
-		inline constexpr std::u8string_view operator()() const noexcept { return u8"CoreCommon"; }
-	};
-
-	struct Resource : public nox::log_id::LogId
-	{
-		inline constexpr std::u8string_view operator()() const noexcept { return u8"Resource"; }
-	};
+	inline constexpr nox::log_id::LogId kCoreCommon{ u8"CoreCommon" };
+	inline constexpr nox::log_id::LogId kResource{ u8"Resource" };
 }
