@@ -48,15 +48,15 @@ runs:
     # -------------------------------------------------------
     # .NET SDK
     #
-    # ReflectionGenerator / RuntimeTypeDB は net10.0、
-    # CustomTask は netstandard2.0 (ビルドには .NET 10 SDK を使う)。
+    # ReflectionGenerator / RuntimeTypeDB は net11.0、
+    # CustomTask は netstandard2.0 (ビルドには .NET 11 SDK を使う)。
     # ランナーイメージにも 10.x は入っているが、イメージ更新で
     # 消えたときに黙って壊れないよう明示的に固定しておく。
     # -------------------------------------------------------
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: '10.0.x'
+        dotnet-version: '11.0.x'
 
     # -------------------------------------------------------
     # vcpkg (manifest モード) の復元

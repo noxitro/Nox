@@ -138,7 +138,7 @@
 /runtime/kernel/build/x64/Debug
 /runtime/reflection/build/x64/Debug
 /runtime/core/build/x64/Debug
-/Editor/Studio.Wpf.UITests/bin/Debug/net10.0-windows
+/Editor/Studio.Wpf.UITests/bin/Debug/net11.0-windows
 /Editor/Studio.Wpf.UITests/obj
 /Assets
 /runtime/reflection_generated/gen

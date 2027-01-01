@@ -13,7 +13,7 @@
 ```
 
 - 配置先のバイナリは .gitignore 済み (リポジトリに入っていない) なので、`dotnet build` だけでは `runtime/bin/` は更新されない。
-- 配置するのは `bin/Debug/net10.0/` の中身すべて。dotnet build の出力は単一ファイルではなく、ClangSharp / MessagePack / Microsoft.Build と `runtimes/win-x64` の libclang ネイティブが揃って初めて動く。
+- 配置するのは `bin/Debug/net11.0/` の中身すべて。dotnet build の出力は単一ファイルではなく、ClangSharp / MessagePack / Microsoft.Build と `runtimes/win-x64` の libclang ネイティブが揃って初めて動く。
 - ReflectionGenerator と CustomTask は前処理データの読み書きを共有しているので、片方だけを入れ替えない。`startup.ps1` は常に両方を建てる。
 - 生成器のソースが配置済みのバイナリより新しいと、`reflection_generated` のビルドがエラー (`runtime/reflection_generated/Directory.Build.targets` の `NoxCheckCodeGenerator`) で止まる。判定は、生成器のソースと `startup.ps1` が最後に書いた `runtime/bin/startup.stamp` の更新日時の比較。
 - Editor (`Editor/Core/Core.csproj`) は RuntimeTypeDB を ProjectReference で参照しているので、Editor のビルドで建て直される。

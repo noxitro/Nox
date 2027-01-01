@@ -979,13 +979,13 @@ public sealed class EditorSmokeTests
 		{
 			string repositoryRoot = ResolveRepositoryRoot();
 			string configuration = ResolveBuildConfiguration();
-			string executablePath = Path.Combine(repositoryRoot, "Editor", "Studio.Wpf", "bin", configuration, "net10.0-windows", "Studio.Wpf.exe");
+			string executablePath = Path.Combine(repositoryRoot, "Editor", "Studio.Wpf", "bin", configuration, "net11.0-windows", "Studio.Wpf.exe");
 			if (File.Exists(executablePath))
 			{
 				return executablePath;
 			}
 
-			string debugExecutablePath = Path.Combine(repositoryRoot, "Editor", "Studio.Wpf", "bin", "Debug", "net10.0-windows", "Studio.Wpf.exe");
+			string debugExecutablePath = Path.Combine(repositoryRoot, "Editor", "Studio.Wpf", "bin", "Debug", "net11.0-windows", "Studio.Wpf.exe");
 			if (File.Exists(debugExecutablePath))
 			{
 				return debugExecutablePath;

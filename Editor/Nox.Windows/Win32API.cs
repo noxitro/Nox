@@ -7,7 +7,7 @@ namespace Nox;
 
 	/// <summary>
 	/// Win32 API の P/Invoke 定義
-	/// .NET 10 では LibraryImport（ソース生成）を使用
+	/// LibraryImport（ソース生成）を使用
 	/// </summary>
 	public static partial class Win32API
 	{

@@ -437,7 +437,7 @@ jobs:
         if: env.NOX_REUSE == 'true' && matrix.configuration != 'Master'
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       # path は下の「Save runtime cache」と文字列として一致させること (cache の version に入る)
       - name: Restore runtime cache (reuse)
@@ -970,7 +970,7 @@ jobs:
           if (-not (Test-Path $bin)) { throw "TypeDB が無い: $bin (runtime.slnx の ${{ matrix.configuration }} ビルドで生成されるはず)" }
           Write-Host ("TypeDB: {0} ({1:N0} bytes)" -f $bin, (Get-Item $bin).Length)
 
-      # FlaUI は Editor/Studio.Wpf/bin/<構成>/net10.0-windows/Studio.Wpf.exe を
+      # FlaUI は Editor/Studio.Wpf/bin/<構成>/net11.0-windows/Studio.Wpf.exe を
       # リポジトリルートからの相対で探す (EditorApp.ResolveBuildConfiguration が
       # テスト自身の出力ディレクトリから構成名を導く) ので、同じ構成で建てる。
       - name: Build Editor/Studio.slnx
@@ -1284,7 +1284,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       # --no-incremental を付けているのは、参照解決の破損は差分ビルドだと
       # 前回の出力が残っていて見逃されることがあるため。

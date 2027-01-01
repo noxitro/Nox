@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
@@ -15,7 +15,7 @@
     <ProjectReference Include="..\Nox\Nox.csproj" />
     <!--
       RuntimeTypeDB はリポジトリ内のプロジェクトなので ProjectReference で参照する。
-      以前は runtime\bin\source\RuntimeTypeDB\bin\Release\net10.0\RuntimeTypeDB.dll を
+      以前は runtime\bin\source\RuntimeTypeDB\bin\Release\net11.0\RuntimeTypeDB.dll を
       HintPath で直接指していたが、runtime/bin 配下は .gitignore 済みで、
       その Release 出力を作るビルド手順はリポジトリにも CI にも存在しない
       (CI の setup-nox-build は ReflectionGenerator を -c Debug で建てるだけ)。

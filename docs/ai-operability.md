@@ -91,7 +91,7 @@ MCP サーバー ─┘
 
 ### 操作ライブラリ
 
-- `Editor/Core` を操作ライブラリとして育てる。別のライブラリには分けない。受け持つのは、runtime の起動・通信・型情報、アセットの変換、シーンの保存、パッケージ作成。UI と Windows に依存しない `net10.0` にしてあり、Windows の機能は `Editor/Nox.Windows` に置く。分け方の規則は `docs/csharp-coding-rules.md`。
+- `Editor/Core` を操作ライブラリとして育てる。別のライブラリには分けない。受け持つのは、runtime の起動・通信・型情報、アセットの変換、シーンの保存、パッケージ作成。UI と Windows に依存しない `net11.0` にしてあり、Windows の機能は `Editor/Nox.Windows` に置く。分け方の規則は `docs/csharp-coding-rules.md`。
 - **新しい操作は操作ライブラリに足し、Editor・CLI・MCP サーバーから呼ぶ。** ViewModel の中だけで完結する操作を作らない。
 - CLI から使う前に直すもの:
   - 自分で起動した `runtime.exe` だけを止める。今の `RuntimeSession` は、同じ場所にある `runtime.exe` を全て止めるので、AI の実行と Editor が互いを止めてしまう。
