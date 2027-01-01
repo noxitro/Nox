@@ -406,10 +406,9 @@ namespace ReflectionGenerator.RuntimeTypeDB;
 				return null;
 			}
 
-			using (System.IO.FileStream fs = new System.IO.FileStream(path, System.IO.FileMode.Open))
-			{
-				return MessagePack.MessagePackSerializer.Deserialize<TypeDB>(fs);
-			}
+			//	ストリームから読むと MaxBufferedMessageSize (既定 64 MiB) を超えたところで例外になる。
+			//	TypeDB は 100 MB を超えるので、全体を配列に読んでから渡す
+			return MessagePack.MessagePackSerializer.Deserialize<TypeDB>(System.IO.File.ReadAllBytes(path));
 		}
 
 		/// <summary>
