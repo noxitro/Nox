@@ -245,3 +245,7 @@ __pycache__/
 /tools/build-insights/out/
 /runtime/bin/MakeAllIncludeHeader.runtimeconfig.dev.json
 /runtime/bin/ReflectionGenerator.runtimeconfig.dev.json
+
+# Doxygen の出力 (リポジトリの直下で doxygen docs/doxygen/runtime/Doxyfile を実行すると作られる)
+/docs/doxygen/runtime/html/
+/docs/doxygen/runtime/latex/
