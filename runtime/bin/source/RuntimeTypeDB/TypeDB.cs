@@ -157,10 +157,11 @@ namespace ReflectionGenerator.RuntimeTypeDB;
 		public long Alignment { get; set; }
 
 		public TypeInfo[] ArgumentTypeList { get; set; } = [];
-		public TypeInfo ReturnType { get; set; } = TypeInfo.Invalid;
+		//	Invalid 自身の初期化中は TypeInfo.Invalid がまだ null なので、Invalid が持つこの 3 つは null になる
+		public TypeInfo? ReturnType { get; set; } = TypeInfo.Invalid;
 
-		public TypeInfo UnderlyingTypeInfo { get; set; } = TypeInfo.Invalid;
-		public TypeInfo PointeeTypeInfo { get; set; } = TypeInfo.Invalid;
+		public TypeInfo? UnderlyingTypeInfo { get; set; } = TypeInfo.Invalid;
+		public TypeInfo? PointeeTypeInfo { get; set; } = TypeInfo.Invalid;
 
 		public DeclBase Decl { get; init; } = RuntimeInvalidDecl.Invalid;
 
@@ -405,10 +406,9 @@ namespace ReflectionGenerator.RuntimeTypeDB;
 				return null;
 			}
 
-			using (System.IO.FileStream fs = new System.IO.FileStream(path, System.IO.FileMode.Open))
-			{
-				return MessagePack.MessagePackSerializer.Deserialize<TypeDB>(fs);
-			}
+			//	ストリームから読むと MaxBufferedMessageSize (既定 64 MiB) を超えたところで例外になる。
+			//	TypeDB は 100 MB を超えるので、全体を配列に読んでから渡す
+			return MessagePack.MessagePackSerializer.Deserialize<TypeDB>(System.IO.File.ReadAllBytes(path));
 		}
 
 		/// <summary>
