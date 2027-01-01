@@ -6,17 +6,18 @@ using System.Runtime.InteropServices.ComTypes;
 
 namespace Nox;
 
-	public static partial class Util
+	/// <summary>
+	/// 起動中の Visual Studio を探し、指定したプロセスへデバッガーをアタッチする
+	/// </summary>
+	public static class VisualStudioAttach
 	{
-		// 既存: Assert / VisualStudioAttachToProcess ...
-
 		private sealed record DteCacheEntry(EnvDTE80.DTE2 Dte, string SolutionFullPath, long ExpiresAtTick);
 
 		private static readonly object _dteCacheLock = new();
 		private static DteCacheEntry? _dteCache;
 		private const int DteCacheTtlMs = 2_000;
 
-		public static void VisualStudioAttachToProcess(int pid, string solutionFullPath)
+		public static void AttachToProcess(int pid, string solutionFullPath)
 		{
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pid);
 

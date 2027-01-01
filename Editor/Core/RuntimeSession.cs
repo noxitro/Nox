@@ -98,7 +98,7 @@ namespace Core;
 
 				if (Workspace.ProjectSettings.EditorCore().VSAttachWithStartup)
 				{
-					//Nox.Util.VisualStudioAttachToProcess(_process.Id, runtimeExeFullPath);
+					//Nox.VisualStudioAttach.AttachToProcess(_process.Id, runtimeExeFullPath);
 				}
 
 				try

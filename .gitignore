@@ -120,6 +120,7 @@
 /Editor/Module/Render/bin
 /Editor/Module/Render/obj
 /Editor/Nox/bin
+/Editor/Nox.Windows/bin
 /Editor/NoxUI/bin
 /Editor/NoxUI/obj
 /Editor/Studio.Wpf/bin
