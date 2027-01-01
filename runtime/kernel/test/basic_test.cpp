@@ -6,6 +6,7 @@
 
 #include "pch.h"
 #include "../basic_type.h"
+#include "../reflection_type.h"
 #include "../reflection_type_definition.h"
 #include "../reflection_type_utility.h"
 #include "../type_traits/function_signature.h"
@@ -196,6 +197,91 @@ TEST(KernelBasicTest, QualifiedTypeNameMatchesNormalizedName)
 	static_assert(!nox::util::detail::is_composable_type_name_v<const TypeNameProbe*&>);
 	static_assert(!nox::util::detail::is_composable_type_name_v<const int(&)[3]>);
 	static_assert(!nox::util::detail::is_composable_type_name_v<TypeNameProbe>);
+}
+
+namespace type_convertible_probe
+{
+	struct Copyable
+	{
+		int value;
+	};
+
+	struct NotCopyable
+	{
+		NotCopyable() = default;
+		NotCopyable(const NotCopyable&) = delete;
+		NotCopyable& operator=(const NotCopyable&) = delete;
+	};
+
+	struct MoveOnly
+	{
+		MoveOnly() = default;
+		MoveOnly(MoveOnly&&) = default;
+		MoveOnly& operator=(MoveOnly&&) = default;
+	};
+
+	struct Abstract
+	{
+		virtual void Execute() = 0;
+	};
+
+	struct Derived final : Copyable {};
+
+	enum class Mode : nox::uint8 { A };
+
+	/// @brief const / volatile / 参照の付け方の全通り
+	template<class T>
+	using ModifierList = std::tuple<
+		T, std::add_const_t<T>, std::add_volatile_t<T>, std::add_cv_t<T>,
+		std::add_lvalue_reference_t<T>, std::add_lvalue_reference_t<std::add_const_t<T>>, std::add_lvalue_reference_t<std::add_volatile_t<T>>, std::add_lvalue_reference_t<std::add_cv_t<T>>,
+		std::add_rvalue_reference_t<T>, std::add_rvalue_reference_t<std::add_const_t<T>>, std::add_rvalue_reference_t<std::add_volatile_t<T>>, std::add_rvalue_reference_t<std::add_cv_t<T>>>;
+
+	template<class From, class To>
+	void ExpectSameAsStandard()
+	{
+		//	コピーできない型は、標準では自分自身へも変換できない。型情報では、同じ型なら常に変換可能とする
+		constexpr bool expected = std::is_same_v<From, To> || std::is_convertible_v<From, To>;
+		const nox::reflection::Type& from = nox::reflection::Typeof<From>();
+		const nox::reflection::Type& to = nox::reflection::Typeof<To>();
+		EXPECT_EQ(from.IsConvertible(to), expected) << from.GetTypeName() << " -> " << to.GetTypeName();
+	}
+
+	template<class T>
+	void ExpectAllModifiersSameAsStandard()
+	{
+		[]<class... From>(std::type_identity<std::tuple<From...>>)
+		{
+			([]<class F, class... To>(std::type_identity<F>, std::type_identity<std::tuple<To...>>)
+				{
+					(ExpectSameAsStandard<F, To>(), ...);
+				}(std::type_identity<From>{}, std::type_identity<ModifierList<T>>{}), ...);
+		}(std::type_identity<ModifierList<T>>{});
+	}
+}
+
+/// @brief const / volatile / 参照だけが違う型どうしの変換は、全ての組で std::is_convertible と同じ答えになる
+TEST(KernelBasicTest, TypeIsConvertibleMatchesStandardForAllModifiers)
+{
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<int>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<int*>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<const int*>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<void>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<void(int)>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<type_convertible_probe::Mode>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<type_convertible_probe::Copyable>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<type_convertible_probe::NotCopyable>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<type_convertible_probe::MoveOnly>();
+	type_convertible_probe::ExpectAllModifiersSameAsStandard<type_convertible_probe::Abstract>();
+}
+
+/// @brief 修飾を外した型が違えば、標準では変換できる組でも変換不可とする
+TEST(KernelBasicTest, TypeIsConvertibleRejectsDifferentTypes)
+{
+	EXPECT_FALSE(nox::reflection::Typeof<int>().IsConvertible<float>());
+	EXPECT_FALSE(nox::reflection::Typeof<int>().IsConvertible<int*>());
+	EXPECT_FALSE(nox::reflection::Typeof<int*>().IsConvertible<const int*>());
+	EXPECT_FALSE((nox::reflection::Typeof<type_convertible_probe::Derived&>().IsConvertible<type_convertible_probe::Copyable&>()));
+	EXPECT_FALSE(nox::reflection::GetInvalidType().IsConvertible(nox::reflection::GetInvalidType()));
 }
 
 //	型IDは正規化済みの型名のCRC32。ツールセットによらず同じ値になる。

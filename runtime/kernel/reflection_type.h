@@ -45,7 +45,8 @@ namespace nox::reflection
 			void* (* const create_object_placement)(void*);
 			void (* const destroy_at)(void*);
 			
-			bool (*is_convertible_functor)(const nox::reflection::Type&, const nox::reflection::Type&)noexcept;
+			/// @brief const / volatile / 参照だけが違う型への変換の可否。ビットの番号はGetModifierIndex()
+			std::uint16_t convertible_mask;
 		
 			std::uint8_t argument_length;
 			std::span<const std::reference_wrapper<const nox::reflection::Type>>(* const get_argument_type_list)(const Type& self)noexcept;
@@ -54,13 +55,9 @@ namespace nox::reflection
 			const Type& remove_element_type;
 			const Type& remove_all_element_type;
 			const Type& underlying_type;
-			const Type& add_const_type;
 			const Type& remove_const_type;
-			const Type& add_volatile_type;
 			const Type& remove_volatile_type;
 			const Type& remove_reference_type;
-			const Type& add_lvalue_reference_type;
-			const Type& add_rvalue_reference_type;
 			const Type& remove_all_modifiers_type;
 			const Type& owner_type;
 		};
@@ -80,27 +77,15 @@ namespace nox::reflection
 		/// @brief 基底型を取得
 		template<class T>
 		inline constexpr const Type& GetUnderlyingType()noexcept;
-		/// @brief const修飾した型を取得
-		template<class T>
-		inline constexpr const Type& GetAddConstType()noexcept;
 		/// @brief const を取り除いた型を取得
 		template<class T>
 		inline constexpr const Type& GetRemoveConstType()noexcept;
-		/// @brief volatile修飾した型を取得
-		template<class T>
-		inline constexpr const Type& GetAddVolatileType()noexcept;
 		/// @brief volatile を取り除いた型を取得
 		template<class T>
 		inline constexpr const Type& GetRemoveVolatileType()noexcept;
 		/// @brief 参照を取り除いた型を取得
 		template<class T>
 		inline constexpr const Type& GetRemoveReferenceType()noexcept;
-		/// @brief 左辺参照型を取得
-		template<class T>
-		inline constexpr const Type& GetAddLValueReferenceType()noexcept;
-		/// @brief 右辺参照型を取得
-		template<class T>
-		inline constexpr const Type& GetAddRValueReferenceType()noexcept;
 		/// @brief 全ての修飾子を取り除いた型を取得
 		template<class T>
 		inline constexpr const Type& GetRemoveAllModifiersType()noexcept;
@@ -110,6 +95,12 @@ namespace nox::reflection
 
 		template<class T>
 		inline constexpr const Type& GetOwnerType()noexcept;
+
+		/// @brief const / volatile / 参照の付き方 (12通り) の番号
+		[[nodiscard]] inline constexpr std::uint32_t GetModifierIndex(const bool is_const, const bool is_volatile, const bool is_lvalue_reference, const bool is_rvalue_reference)noexcept
+		{
+			return (is_const ? 1u : 0u) + (is_volatile ? 2u : 0u) + (is_lvalue_reference ? 4u : 0u) + (is_rvalue_reference ? 8u : 0u);
+		}
 
 		template<class T> requires(std::is_default_constructible_v<T>&& requires{ []()constexpr noexcept->void {T* _ = new T(); }(); })
 			inline constexpr void* CreateObject() noexcept(noexcept(new T()))
@@ -156,7 +147,10 @@ namespace nox::reflection
 
 	};
 
-	/// @brief 汎用型情報
+	/// @brief		汎用型情報
+	/// @details	const / volatile / 参照を外した型は持つが、付けた型は持たない。
+	///				付けた型も持つと互いに参照し合い、1つの型を使うだけで12通りの型情報が全て実体化される。
+	///				付けた型の情報は nox::reflection::Typeof<const T>() のように直接取る
 	class Type : public nox::reflection::IType
 	{
 	protected:
@@ -165,6 +159,7 @@ namespace nox::reflection
 			kind_(desc.kind),
 			attribute_flags_(desc.attribute_flags),
 			array_rank_(desc.array_rank),
+			convertible_mask_(desc.convertible_mask),
 			array_extent_(desc.array_extent),
 			size_(desc.size),
 			alignment_(desc.alignment),
@@ -173,19 +168,14 @@ namespace nox::reflection
 			create_object_placement_(desc.create_object_placement),
 			destroy_at_(desc.destroy_at),
 			get_argument_type_list_(desc.get_argument_type_list),
-			is_convertible_functor_(desc.is_convertible_functor),
 			remove_pointer_type_(desc.remove_pointer_type),
 			result_type_(desc.result_type),
 			remove_element_type_(desc.remove_element_type),
 			remove_all_element_type_(desc.remove_all_element_type),
 			type_(desc.underlying_type),
-			add_const_type_(desc.add_const_type),
 			remove_const_type_(desc.remove_const_type),
-			add_volatile_type_(desc.add_volatile_type),
 			remove_volatile_type_(desc.remove_volatile_type),
 			remove_reference_type_(desc.remove_reference_type),
-			add_lvalue_reference_type_(desc.add_lvalue_reference_type),
-			add_rvalue_reference_type_(desc.add_rvalue_reference_type),
 			remove_all_modifiers_type_(desc.remove_all_modifiers_type),
 			owner_type_(desc.owner_type)
 		{
@@ -196,10 +186,25 @@ namespace nox::reflection
 		inline constexpr Type& operator=(const Type&)noexcept = delete;
 
 	public:
-		/// @brief toへ変換可能かどうか
+		/// @brief		toへ変換可能かどうか
+		/// @details	同じ型か、const / volatile / 参照だけが違う型どうしだけを調べる (intからfloatや、派生クラスから基底クラスへの変換はfalse)。
+		///				修飾だけが違うときの答えは std::is_convertible と同じ
 		inline constexpr bool	IsConvertible(const Type& to)const noexcept
 		{
-			return this->is_convertible_functor_(*this, to);
+			if (*this == to)
+			{
+				return IsValid();
+			}
+
+			if (GetUnmodifiedType() != to.GetUnmodifiedType())
+			{
+				return false;
+			}
+
+			const Type& to_value = to.IsReference() ? to.remove_reference_type_ : to;
+			const std::uint32_t index = nox::reflection::detail::GetModifierIndex(
+				to_value.IsConstQualified(), to_value.IsTypeAttributeFlag(TypeAttributeFlag::Volatile), to.IsLValueReference(), to.IsRValueReference());
+			return ((convertible_mask_ >> index) & 1u) != 0u;
 		}
 
 		/// @brief 変換可能かどうか
@@ -259,26 +264,14 @@ namespace nox::reflection
 		/// @brief 基底型を取得
 		[[nodiscard]] inline constexpr const Type& GetUnderlyingType()const noexcept { return type_; }
 
-		/// @brief const修飾した型を取得
-		[[nodiscard]] inline constexpr const Type& GetAddConstType()const noexcept { return add_const_type_; }
-
 		/// @brief const を取り除いた型を取得
 		[[nodiscard]] inline constexpr const Type& GetRemoveConstType()const noexcept { return remove_const_type_; }
-
-		/// @brief volatile修飾した型を取得
-		[[nodiscard]] inline constexpr const Type& GetAddVolatileType()const noexcept { return add_volatile_type_; }
 
 		/// @brief volatile を取り除いた型を取得
 		[[nodiscard]] inline constexpr const Type& GetRemoveVolatileType()const noexcept { return remove_volatile_type_; }
 
 		/// @brief  参照型を取り除いた型を取得
 		[[nodiscard]] inline constexpr const Type& GetRemoveReferenceType()const noexcept { return remove_reference_type_; }
-
-		/// @brief 左辺参照型を取得
-		[[nodiscard]] inline constexpr const Type& GetAddLValueReferenceType()const noexcept { return add_lvalue_reference_type_; }
-
-		/// @brief 右辺参照型を取得
-		[[nodiscard]] inline constexpr const Type& GetAddRValueReferenceType()const noexcept { return add_rvalue_reference_type_; }
 
 		/// @brief 全ての修飾子を取り除いた型を取得
 		[[nodiscard]] inline constexpr const Type& GetRemoveAllModifiersType()const noexcept { return remove_all_modifiers_type_; }
@@ -385,6 +378,12 @@ namespace nox::reflection
 #pragma endregion
 
 	protected:
+		/// @brief const / volatile / 参照を全て外した型。元から付いていなければ自分自身
+		[[nodiscard]] inline constexpr const Type& GetUnmodifiedType()const noexcept
+		{
+			return remove_all_modifiers_type_.IsValid() ? remove_all_modifiers_type_ : *this;
+		}
+
 		/// @brief 無駄に増やさないためのダミー
 		static inline constexpr std::span<const std::reference_wrapper<const nox::reflection::Type>> GetArgumentTypeListInvalid([[maybe_unused]] const Type& self)noexcept
 		{
@@ -403,6 +402,9 @@ namespace nox::reflection
 
 		/// @brief 配列の次元数
 		const std::uint16_t array_rank_;
+
+		/// @brief const / volatile / 参照だけが違う型への変換の可否。ビットの番号はGetModifierIndex()
+		const std::uint16_t convertible_mask_;
 
 		const std::uint32_t array_extent_;
 
@@ -428,9 +430,6 @@ namespace nox::reflection
 		/// @brief 関数型の引数の型情報リスト取得関数
 		std::span<const std::reference_wrapper<const nox::reflection::Type>>(*const get_argument_type_list_)(const Type&)noexcept;
 
-		/// @brief 暗黙変換可能な型リスト取得する関数
-		bool (*is_convertible_functor_)(const nox::reflection::Type&, const nox::reflection::Type&);
-
 		/// @brief add_pointer_t
 		const nox::reflection::Type& remove_pointer_type_;
 		/// @brief 関数の戻り値の型
@@ -441,20 +440,12 @@ namespace nox::reflection
 		const nox::reflection::Type& remove_all_element_type_;
 		/// @brief 基底型 enumの場合など
 		const nox::reflection::Type& type_;
-		/// @brief add_const_t
-		const nox::reflection::Type& add_const_type_;
 		/// @brief remove_const_t
 		const nox::reflection::Type& remove_const_type_;
-		/// @brief add_volatile_t
-		const nox::reflection::Type& add_volatile_type_;
 		/// @brief remove_volatile_t
 		const nox::reflection::Type& remove_volatile_type_;
 		/// @brief remove_reference_t
 		const nox::reflection::Type& remove_reference_type_;
-		/// @brief add_lvalue_reference_t
-		const nox::reflection::Type& add_lvalue_reference_type_;
-		/// @brief add_rvalue_reference_t
-		const nox::reflection::Type& add_rvalue_reference_type_;
 		/// @brief remove_all_modifiers_t
 		const nox::reflection::Type& remove_all_modifiers_type_;
 		/// @brief 関数のクラスの型
@@ -480,7 +471,7 @@ namespace nox::reflection
 						.create_object = +[]()constexpr->void* {return nullptr; },
 						.create_object_placement = +[](void*)constexpr->void* {return nullptr; },
 						.destroy_at = +[](void*)constexpr->void {},
-						.is_convertible_functor = +[](const nox::reflection::Type&, const nox::reflection::Type&)constexpr noexcept->bool {return false; },
+						.convertible_mask = 0,
 						.argument_length = 0,
 						.get_argument_type_list = &Type::GetArgumentTypeListInvalid,
 						.remove_pointer_type = *this,
@@ -488,13 +479,9 @@ namespace nox::reflection
 						.remove_element_type = *this,
 						.remove_all_element_type = *this,
 						.underlying_type = *this,
-						.add_const_type = *this,
 						.remove_const_type = *this,
-						.add_volatile_type = *this,
 						.remove_volatile_type = *this,
 						.remove_reference_type = *this,
-						.add_lvalue_reference_type = *this,
-						.add_rvalue_reference_type = *this,
 						.remove_all_modifiers_type = *this,
 						.owner_type = *this
 					})
@@ -545,7 +532,7 @@ namespace nox::reflection
 						.create_object = &CreateObject,
 						.create_object_placement = &TypeImpl::ConstructAt,
 						.destroy_at = &TypeImpl::DestroyAt,
-						.is_convertible_functor = &IsConvertibleImpl,
+						.convertible_mask = MakeConvertibleMask(),
 						.argument_length = argument_length,
 						.get_argument_type_list = get_argument_type_list,
 						.remove_pointer_type = nox::reflection::detail::GetRemovePointerType<T>(),
@@ -553,13 +540,9 @@ namespace nox::reflection
 						.remove_element_type = nox::reflection::detail::GetRemoveExtentType<T>(),
 						.remove_all_element_type = nox::reflection::detail::GetRemoveAllExtentType<T>(),
 						.underlying_type = nox::reflection::detail::GetUnderlyingType<T>(),
-						.add_const_type = nox::reflection::detail::GetAddConstType<T>(),
 						.remove_const_type = nox::reflection::detail::GetRemoveConstType<T>(),
-						.add_volatile_type = nox::reflection::detail::GetAddVolatileType<T>(),
 						.remove_volatile_type = nox::reflection::detail::GetRemoveVolatileType<T>(),
 						.remove_reference_type = nox::reflection::detail::GetRemoveReferenceType<T>(),
-						.add_lvalue_reference_type = nox::reflection::detail::GetAddLValueReferenceType<T>(),
-						.add_rvalue_reference_type = nox::reflection::detail::GetAddRValueReferenceType<T>(),
 						.remove_all_modifiers_type = nox::reflection::detail::GetRemoveAllModifiersType<T>(),
 						.owner_type = nox::reflection::detail::GetOwnerType<T>()
 					})
@@ -582,113 +565,34 @@ namespace nox::reflection
 //				nox::reflection::detail::DestroyAt(static_cast<std::conditional_t<std::is_array_v<T>, std::decay_t<T>, std::add_pointer_t<T>>>(object));
 			}
 
-#pragma warning(push)
-#pragma warning(disable:4127)
-			static inline constexpr bool IsConvertibleImpl(const nox::reflection::Type& self, const nox::reflection::Type& other)noexcept
+			/// @brief Toへ変換できるなら、Toの修飾に当たるビットを立てる
+			template<class To>
+			[[nodiscard]] static consteval std::uint32_t MakeConvertibleBit()noexcept
 			{
-				if (self == other)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_const_t<T>> &&
-					self.GetAddConstType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_volatile_t<T>> &&
-					self.GetAddVolatileType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_lvalue_reference_t<T>> &&
-					self.GetAddLValueReferenceType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_rvalue_reference_t<T>> &&
-					self.GetAddRValueReferenceType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::remove_const_t<T>> &&
-					self.GetRemoveConstType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::remove_reference_t<T>> &&
-					self.GetRemoveReferenceType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::remove_volatile_t<T>> &&
-					self.GetRemoveVolatileType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_lvalue_reference_t<std::add_const_t<T>>> &&
-					self.GetAddConstType().GetAddLValueReferenceType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v < T, std::remove_const_t<std::remove_reference_t<T>>> &&
-					self.GetRemoveReferenceType().GetRemoveConstType() == other)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_rvalue_reference_t<std::add_const_t<T>>> &&
-					self.GetAddConstType().GetAddRValueReferenceType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::add_volatile_t<std::add_const_t<T>>> &&
-					self.GetAddConstType().GetAddVolatileType() == other
-					)
-				{
-					return true;
-				}
-
-				if (
-					std::is_convertible_v<T, std::remove_const_t<std::remove_volatile_t<T>>> &&
-					self.GetRemoveVolatileType().GetRemoveConstType() == other
-					)
-				{
-					return true;
-				}
-
-				return false;
+				using Value = std::remove_reference_t<To>;
+				return std::is_convertible_v<T, To>
+					? 1u << nox::reflection::detail::GetModifierIndex(std::is_const_v<Value>, std::is_volatile_v<Value>, std::is_lvalue_reference_v<To>, std::is_rvalue_reference_v<To>)
+					: 0u;
 			}
-#pragma warning(pop)
+
+			/// @brief const / volatile / 参照を付け替えた型への変換の可否を並べる
+			[[nodiscard]] static consteval std::uint16_t MakeConvertibleMask()noexcept
+			{
+				using V = std::remove_cvref_t<T>;
+				return static_cast<std::uint16_t>(
+					MakeConvertibleBit<V>() |
+					MakeConvertibleBit<std::add_const_t<V>>() |
+					MakeConvertibleBit<std::add_volatile_t<V>>() |
+					MakeConvertibleBit<std::add_cv_t<V>>() |
+					MakeConvertibleBit<std::add_lvalue_reference_t<V>>() |
+					MakeConvertibleBit<std::add_lvalue_reference_t<std::add_const_t<V>>>() |
+					MakeConvertibleBit<std::add_lvalue_reference_t<std::add_volatile_t<V>>>() |
+					MakeConvertibleBit<std::add_lvalue_reference_t<std::add_cv_t<V>>>() |
+					MakeConvertibleBit<std::add_rvalue_reference_t<V>>() |
+					MakeConvertibleBit<std::add_rvalue_reference_t<std::add_const_t<V>>>() |
+					MakeConvertibleBit<std::add_rvalue_reference_t<std::add_volatile_t<V>>>() |
+					MakeConvertibleBit<std::add_rvalue_reference_t<std::add_cv_t<V>>>());
+			}
 		};
 
 		template<nox::concepts::FunctionSignatureType T>
@@ -762,7 +666,7 @@ namespace nox::reflection
 template<class T>
 inline constexpr bool	nox::reflection::Type::IsConvertible()const noexcept
 {
-	return nox::reflection::Type::IsConvertible(*this, nox::reflection::Typeof<T>());
+	return IsConvertible(nox::reflection::Typeof<T>());
 }
 
 template<class T>
@@ -831,37 +735,11 @@ inline constexpr const nox::reflection::Type& nox::reflection::detail::GetUnderl
 }
 
 template<class T>
-inline constexpr const nox::reflection::Type& nox::reflection::detail::GetAddConstType()noexcept
-{
-	if constexpr (std::is_const_v<T> == false)
-	{
-		return nox::reflection::detail::ReflectionTypeHolder<std::add_const_t<T>>::value;
-	}
-	else
-	{
-		return nox::reflection::GetInvalidType();
-	}
-}
-
-template<class T>
 inline constexpr const nox::reflection::Type& nox::reflection::detail::GetRemoveConstType()noexcept
 {
 	if constexpr (std::is_const_v<T> == true)
 	{
 		return nox::reflection::detail::ReflectionTypeHolder<std::remove_const_t<T>>::value;
-	}
-	else
-	{
-		return nox::reflection::GetInvalidType();
-	}
-}
-
-template<class T>
-inline constexpr const nox::reflection::Type& nox::reflection::detail::GetAddVolatileType()noexcept
-{
-	if constexpr (std::is_volatile_v<T> == false)
-	{
-		return nox::reflection::detail::ReflectionTypeHolder<std::add_volatile_t<T>>::value;
 	}
 	else
 	{
@@ -888,32 +766,6 @@ inline constexpr const nox::reflection::Type& nox::reflection::detail::GetRemove
 	if constexpr (std::is_reference_v<T> == true)
 	{
 		return nox::reflection::detail::ReflectionTypeHolder<std::remove_reference_t<T>>::value;
-	}
-	else
-	{
-		return nox::reflection::GetInvalidType();
-	}
-}
-
-template<class T>
-inline constexpr const nox::reflection::Type& nox::reflection::detail::GetAddLValueReferenceType()noexcept
-{
-	if constexpr (std::is_lvalue_reference_v<T> == false)
-	{
-		return nox::reflection::detail::ReflectionTypeHolder<std::add_lvalue_reference_t<T>>::value;
-	}
-	else
-	{
-		return nox::reflection::GetInvalidType();
-	}
-}
-
-template<class T>
-inline constexpr const nox::reflection::Type& nox::reflection::detail::GetAddRValueReferenceType()noexcept
-{
-	if constexpr (std::is_rvalue_reference_v<T> == false)
-	{
-		return nox::reflection::detail::ReflectionTypeHolder<std::add_rvalue_reference_t<T>>::value;
 	}
 	else
 	{
