@@ -30,6 +30,7 @@
     <ClCompile Include="test_reflection.cpp" />
     <ClCompile Include="job_system_dispatch_test.cpp" />
     <ClCompile Include="reflection_variable_test.cpp" />
+    <ClCompile Include="reflection_function_test.cpp" />
     <ClCompile Include="reflection_derived_class_test.cpp" />
     <ClCompile Include="exit_after_frames_test.cpp" />
     <ClCompile Include="world_service_test.cpp" />

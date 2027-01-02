@@ -36,6 +36,7 @@ kernel の単体テストがエンジン全部とコード生成器を引きず�
 | `test_new_delete.cpp` | gtest の DLL とヒープを揃えるための標準 `operator new` / `delete`（`kernel/test/README.md` の説明と同じ理由。これが無いと `main` 到達前に落ちる） |
 | `core_self_test.cpp` | 同ディレクトリの `NOX_ASSERT` ベースのセルフテスト（`delegate_test.cpp` / `job_system_test.cpp` / `test_reflection.cpp`）を gtest のケースとして走らせる |
 | `reflection_variable_test.cpp` | `nox::reflection::VariableInfo` の getter / setter / アドレス取得の回帰テスト |
+| `reflection_function_test.cpp` | `nox::reflection::FunctionInfo` の呼び出しと `ClassInfo::GetConstructor` の、引数のチェックの回帰テスト |
 | `reflection_derived_class_test.cpp` | `nox::reflection::ForeachDerivedClassInfoList` が、派生クラスを漏れも重複もなく列挙することの検証 |
 | `exit_after_frames_test.cpp` | `--exit-after-frames=N` の解析規則の検証 |
 | `editor_remote_query_test.cpp` | `nox::dev::editor_remote::Query<T>` が、`GetExecuteHandler()` の返すラムダの引数 (自分自身・Service・応答) を型から解決することの検証 |
