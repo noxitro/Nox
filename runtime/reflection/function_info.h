@@ -239,8 +239,10 @@ namespace nox::reflection
 		template<class R, class... Args>
 		inline	constexpr	nox::reflection::ReflectionOptional<R>	TryInvokeImpl(Args&&... args)const
 		{
-			const std::uint8_t need_param_length = this->GetNonDefaultParamLength() + (IsStatic() ? 0 : 1);
-			if (sizeof...(Args) > need_param_length)
+			//	メンバ関数は、引数列の先頭にインスタンスを取る
+			const std::uint8_t offset = IsStatic() ? 0 : 1;
+			const std::uint8_t need_param_length = this->GetNonDefaultParamLength() + offset;
+			if (sizeof...(Args) < offset || sizeof...(Args) > need_param_length)
 			{
 				return std::nullopt;
 			}
@@ -255,15 +257,12 @@ namespace nox::reflection
 				}
 			}
 
+			for (std::uint8_t i = offset; i < sizeof...(Args); ++i)
 			{
-				const std::uint8_t offset = IsStatic() ? 0 : 1;
-				for (std::uint8_t i = offset; i < sizeof...(Args) + offset; ++i)
+				const nox::reflection::Type& type = invoke_type_list[i];
+				if (type.IsConvertible(this->GetFunctionParam(i - offset).GetType()) == false)
 				{
-					const nox::reflection::Type& type = invoke_type_list[i];
-					if (type.IsConvertible(this->GetFunctionParam(i - offset).GetType()) == false)
-					{
-						return std::nullopt;
-					}
+					return std::nullopt;
 				}
 			}
 

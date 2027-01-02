@@ -83,6 +83,7 @@ const nox::reflection::FunctionInfo* nox::reflection::ClassInfo::GetConstructor(
 		}
 		
 		//	型チェック
+		bool is_convertible = true;
 		for (nox::uint8 i = 0; i < numType; ++i)
 		{
 			const nox::reflection::FunctionArgumentInfo& argInfo = paramTypeList[i];
@@ -90,8 +91,15 @@ const nox::reflection::FunctionInfo* nox::reflection::ClassInfo::GetConstructor(
 
 			if (type.IsConvertible(argInfo.GetType()) == false)
 			{
-				continue;
+				is_convertible = false;
+				break;
 			}
+		}
+
+		//	変換できない引数があれば、次のコンストラクタを調べる
+		if (is_convertible == false)
+		{
+			continue;
 		}
 		
 		return &function_info;
